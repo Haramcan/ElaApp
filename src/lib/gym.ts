@@ -360,7 +360,10 @@ export function sessionLogsFromDay(state: AppState, day: PlanDay): GymExerciseLo
 
 /** Builds a new session from a previous one (same exercises, new pre-filled sets) */
 export function sessionLogsFromSession(state: AppState, session: GymSession): GymExerciseLog[] {
-  return session.exercises.map((l) => newSessionLog(state, l.exerciseId, { sets: l.sets.length, repsMin: l.repsMin, repsMax: l.repsMax, restSec: l.restSec }));
+  return session.exercises.map((l) => ({
+    ...newSessionLog(state, l.exerciseId, { sets: completedSets(l).length || l.sets.length, repsMin: l.repsMin, repsMax: l.repsMax, restSec: l.restSec }),
+    superset: l.superset,
+  }));
 }
 
 // ---------- plans ----------

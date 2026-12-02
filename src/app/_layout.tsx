@@ -77,6 +77,11 @@ function ThemedApp() {
           <Stack.Screen name="gym/muscles" options={{ title: 'Muskel-Übersicht' }} />
           <Stack.Screen name="gym/import" options={{ title: 'Plan importieren' }} />
           <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="supplements" options={{ title: 'Supplements' }} />
+          <Stack.Screen name="body" options={{ title: 'Körpermaße' }} />
+          <Stack.Screen name="drinks" options={{ title: 'Koffein & Alkohol' }} />
+          <Stack.Screen name="cycle" options={{ title: 'Zyklus' }} />
+          <Stack.Screen name="settings/appearance" options={{ title: 'Aussehen & Startseite' }} />
           <Stack.Screen name="duels" options={{ title: 'Duelle' }} />
           <Stack.Screen name="duel" options={{ title: 'Duell' }} />
           <Stack.Screen name="review" options={{ title: 'Wochenrückblick' }} />

@@ -21,6 +21,7 @@ import {
 import { useNow } from '../../lib/hooks';
 import { confirm, useHaptics } from '../../lib/platform';
 import { latestWeightKg } from '../../lib/selectors';
+import { say } from '../../lib/voice';
 import { useStore } from '../../lib/store';
 import { radius, useTheme } from '../../lib/theme';
 import type { GymExerciseLog, GymSession } from '../../lib/types';
@@ -144,7 +145,17 @@ function ActiveSession({ session }: { session: GymSession }) {
             log={log}
             index={i}
             count={session.exercises.length}
-            onSetDone={(restSec) => startRest(restSec)}
+            linkedFromPrev={!!session.exercises[i - 1]?.superset}
+            nextName={session.exercises[i + 1] ? getGymExercise(state, session.exercises[i + 1].exerciseId)?.name : undefined}
+            onSetDone={(restSec) => {
+              if (log.superset && session.exercises[i + 1]) {
+                const next = getGymExercise(state, session.exercises[i + 1].exerciseId)?.name ?? 'nächste Übung';
+                toast({ message: `Supersatz: weiter mit ${next} ➜`, icon: 'link-variant' });
+                say(`Weiter mit ${next}`, state.settings.voiceCues);
+                return;
+              }
+              startRest(restSec);
+            }}
           />
         ))}
 
@@ -170,7 +181,21 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; index: number; count: number; onSetDone: (restSec: number) => void }) {
+function ExerciseCard({
+  log,
+  index,
+  count,
+  onSetDone,
+  linkedFromPrev,
+  nextName,
+}: {
+  log: GymExerciseLog;
+  index: number;
+  count: number;
+  onSetDone: (restSec: number) => void;
+  linkedFromPrev: boolean;
+  nextName?: string;
+}) {
   const { state, actions } = useStore();
   const { colors } = useTheme();
   const haptics = useHaptics();
@@ -213,7 +238,8 @@ function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; i
           : { label: 'Halten', color: colors.textSecondary, bg: colors.cardAlt };
 
   return (
-    <Card style={{ gap: 10, padding: 14 }} testID={testBase}>
+    <Card style={{ gap: 10, padding: 14, borderLeftWidth: log.superset || linkedFromPrev ? 4 : undefined, borderLeftColor: colors.primary }} testID={testBase}>
+      {log.superset && nextName ? <Badge label={`Supersatz mit ${nextName} ↓`} /> : linkedFromPrev ? <Badge label="↑ Supersatz" /> : null}
       <Row gap={6} align="flex-start">
         <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/gym/exercise', params: { id: log.exerciseId } })} accessibilityRole="button">
           <Txt variant="h3" numberOfLines={2}>
@@ -228,6 +254,16 @@ function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; i
             <Txt variant="caption">Noch nie gemacht</Txt>
           )}
         </Pressable>
+        {index < count - 1 ? (
+          <IconButton
+            icon={log.superset ? 'link-variant' : 'link-variant-off'}
+            size={18}
+            color={log.superset ? colors.primary : colors.muted}
+            label={log.superset ? 'Supersatz aufheben' : 'Als Supersatz mit der nächsten Übung'}
+            testID={`${testBase}-superset`}
+            onPress={() => update((l) => ({ ...l, superset: !l.superset }))}
+          />
+        ) : null}
         <IconButton icon="arrow-up" size={18} label="Nach oben" onPress={() => actions.moveActiveLog(log.key, -1)} disabled={index === 0} />
         <IconButton icon="arrow-down" size={18} label="Nach unten" onPress={() => actions.moveActiveLog(log.key, 1)} disabled={index === count - 1} />
         <IconButton

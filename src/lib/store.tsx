@@ -9,6 +9,9 @@ import { latestWeightKg } from './selectors';
 import type {
   AppState,
   Challenge,
+  CycleState,
+  Measurement,
+  Supplement,
   Duel,
   FoodEntry,
   FoodItem,
@@ -479,6 +482,71 @@ export function createActions(set: (fn: (s: AppState) => AppState) => void) {
     },
     removePlannedMeal(date: string, id: string) {
       set((s) => ({ ...s, mealPlan: { ...s.mealPlan, [date]: (s.mealPlan[date] ?? []).filter((m) => m.id !== id) } }));
+    },
+
+    // ---------- supplements ----------
+    saveSupplement(sup: Omit<Supplement, 'id'> & { id?: string }) {
+      set((s) => {
+        if (sup.id && s.supplements.some((x) => x.id === sup.id)) {
+          return { ...s, supplements: s.supplements.map((x) => (x.id === sup.id ? ({ ...x, ...sup } as Supplement) : x)) };
+        }
+        return { ...s, supplements: [...s.supplements, { ...sup, id: uid('sp_') } as Supplement] };
+      });
+    },
+    removeSupplement(id: string) {
+      set((s) => ({ ...s, supplements: s.supplements.filter((x) => x.id !== id) }));
+    },
+    toggleSupplementTaken(date: string, id: string) {
+      set((s) => {
+        const day = { ...(s.suppLog[date] ?? {}) };
+        day[id] = !day[id];
+        return { ...s, suppLog: { ...s.suppLog, [date]: day } };
+      });
+    },
+
+    // ---------- body measurements ----------
+    addMeasurement(m: Omit<Measurement, 'id' | 'createdAt'>) {
+      set((s) => ({
+        ...s,
+        measurements: [...s.measurements.filter((x) => x.date !== m.date), { ...m, id: uid('ms_'), createdAt: Date.now() }],
+      }));
+    },
+    removeMeasurement(id: string) {
+      set((s) => ({ ...s, measurements: s.measurements.filter((x) => x.id !== id) }));
+    },
+
+    // ---------- caffeine & alcohol ----------
+    addDrink(date: string, caffeineMg: number, alcoholG: number) {
+      set((s) => {
+        const cur = s.drinks[date] ?? { caffeineMg: 0, alcoholG: 0 };
+        return {
+          ...s,
+          drinks: { ...s.drinks, [date]: { caffeineMg: Math.max(0, cur.caffeineMg + caffeineMg), alcoholG: Math.max(0, cur.alcoholG + alcoholG) } },
+        };
+      });
+    },
+    resetDrinks(date: string) {
+      set((s) => {
+        const drinks = { ...s.drinks };
+        delete drinks[date];
+        return { ...s, drinks };
+      });
+    },
+
+    // ---------- cycle ----------
+    updateCycle(patch: Partial<CycleState>) {
+      set((s) => ({ ...s, cycle: { ...s.cycle, ...patch } }));
+    },
+    togglePeriodStart(date: string) {
+      set((s) => {
+        const has = s.cycle.periodStarts.includes(date);
+        const periodStarts = has ? s.cycle.periodStarts.filter((d) => d !== date) : [...s.cycle.periodStarts, date].sort();
+        return { ...s, cycle: { ...s.cycle, periodStarts } };
+      });
+    },
+
+    markBackup() {
+      set((s) => ({ ...s, lastBackupAt: Date.now() }));
     },
 
     // ---------- duels ----------

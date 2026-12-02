@@ -1,5 +1,5 @@
 import { calorieGoal, defaultMacroSplit, waterGoalMl } from './calc';
-import type { AppState, Challenge, Goals, Profile, Reminder, Settings } from './types';
+import type { AppState, Challenge, DashboardCardId, Goals, Profile, Reminder, Settings } from './types';
 
 export const STATE_VERSION = 1;
 
@@ -14,6 +14,21 @@ export const DEFAULT_PROFILE: Profile = {
   goal: 'lose',
   weeklyRateKg: 0.5,
 };
+
+export const DEFAULT_CARDS: DashboardCardId[] = [
+  'calories',
+  'quick',
+  'water',
+  'challenges',
+  'stats',
+  'supplements',
+  'drinks',
+  'cycle',
+  'fastWeight',
+  'wellbeing',
+  'shortcuts',
+  'tip',
+];
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
@@ -36,6 +51,21 @@ export const DEFAULT_SETTINGS: Settings = {
   gymAutoRest: true,
   voiceCues: true,
   streakFreeze: true,
+  caffeineLimitMg: 400,
+  alcoholWeeklyLimit: 7,
+  drinksToDiary: true,
+  inactivityDays: 3,
+  accent: 'green',
+  amoled: false,
+  fontScale: 'normal',
+  dashboardCards: [...DEFAULT_CARDS],
+  hiddenCards: ['drinks', 'cycle', 'supplements'],
+  ringMode: 'remaining',
+  avatar: '',
+  quietHours: { enabled: false, start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } },
+  appLock: false,
+  celebrations: true,
+  compact: false,
   healthSync: false,
   widgetMetric: 'overview',
   liveStatus: false,
@@ -159,6 +189,21 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     weekdays: [7],
   }),
   reminder({
+    id: 'rem_inactivity',
+    type: 'inactivity',
+    title: 'Zeit fürs Training? 🏋️',
+    body: 'Du warst ein paar Tage nicht beim Training – schon 20 Minuten bringen dich wieder rein.',
+    times: [{ hour: 18, minute: 0 }],
+  }),
+  reminder({
+    id: 'rem_backup',
+    type: 'backup',
+    title: 'Backup machen 💾',
+    body: 'Deine Daten liegen nur auf diesem Handy. Sichere sie kurz unter „Mehr → Daten & Backup“.',
+    times: [{ hour: 11, minute: 0 }],
+    weekdays: [7],
+  }),
+  reminder({
     id: 'rem_fasting',
     type: 'fasting',
     title: 'Fasten',
@@ -198,6 +243,11 @@ export function createInitialState(): AppState {
     shopping: [],
     mealPlan: {},
     duels: [],
+    supplements: [],
+    suppLog: {},
+    measurements: [],
+    drinks: {},
+    cycle: { enabled: false, periodStarts: [], cycleLength: 28, periodLength: 5 },
   };
 }
 
@@ -222,7 +272,12 @@ export function migrateState(raw: unknown): AppState {
     onboarded: !!r.onboarded,
     profile: { ...base.profile, ...obj(r.profile, {}) },
     goals: { ...base.goals, ...obj(r.goals, {}) },
-    settings: { ...base.settings, ...obj(r.settings, {}) },
+    settings: (() => {
+      const st = { ...base.settings, ...obj<Partial<Settings>>(r.settings, {}) };
+      const known = new Set(st.dashboardCards);
+      const missing = DEFAULT_CARDS.filter((c) => !known.has(c));
+      return { ...st, dashboardCards: [...st.dashboardCards.filter((c) => DEFAULT_CARDS.includes(c)), ...missing] };
+    })(),
     foodLog: arr(r.foodLog, []),
     customFoods: arr(r.customFoods, []),
     recentFoods: arr(r.recentFoods, []),
@@ -254,6 +309,12 @@ export function migrateState(raw: unknown): AppState {
     photos: arr(r.photos, []),
     shopping: arr(r.shopping, []),
     duels: arr(r.duels, []),
+    supplements: arr(r.supplements, []),
+    suppLog: obj(r.suppLog, {}),
+    measurements: arr(r.measurements, []),
+    drinks: obj(r.drinks, {}),
+    cycle: { ...base.cycle, ...obj(r.cycle, base.cycle), periodStarts: arr(r.cycle?.periodStarts, []) },
+    lastBackupAt: typeof r.lastBackupAt === 'number' ? r.lastBackupAt : undefined,
     mealPlan: obj(r.mealPlan, {}),
     healthSyncedAt: typeof r.healthSyncedAt === 'number' ? r.healthSyncedAt : undefined,
   };

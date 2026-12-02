@@ -1,5 +1,5 @@
 import { formatNumber } from './calc';
-import { addDays, dateKey, isoWeekday, parseKey } from './date';
+import { addDays, dateKey, daysBetween, isoWeekday, parseKey } from './date';
 import { weekSummaryLine } from './review';
 import { challengeProgress, daySummary, entriesFor } from './selectors';
 import type { AppState, Reminder, ReminderTime } from './types';
@@ -53,6 +53,10 @@ function urlFor(r: Reminder): string {
       return '/fasting';
     case 'weekly':
       return '/review';
+    case 'inactivity':
+      return '/training';
+    case 'backup':
+      return '/settings/data';
     default:
       return '/';
   }
@@ -108,6 +112,24 @@ function todaysBody(r: Reminder, state: AppState, today: string): string | null 
   }
 }
 
+/** "you haven't trained for X days" – only once the configured pause is reached */
+function inactivityBody(state: AppState, today: string, day: string): string | null {
+  const dates = state.workouts.map((w) => w.date).filter((d) => d <= today);
+  if (dates.length === 0) return null;
+  const last = dates.sort()[dates.length - 1];
+  const since = daysBetween(last, day);
+  if (since < Math.max(1, state.settings.inactivityDays)) return null;
+  return `Dein letztes Training ist ${since} Tage her. Schon 20 Minuten bringen dich wieder in den Rhythmus! 💪`;
+}
+
+/** monthly-ish nudge: only if the last backup is older than 30 days */
+function backupBody(state: AppState, _now: Date, day: string): string | null {
+  const last = state.lastBackupAt ?? 0;
+  const dayTime = parseKey(day).getTime();
+  if (dayTime - last < 30 * 86400000) return null;
+  return 'Deine Daten liegen nur auf diesem Handy. Sichere sie kurz unter „Mehr → Daten & Backup“.';
+}
+
 export function planNotifications(state: AppState, now: Date = new Date()): PlannedNotification[] {
   const today = dateKey(now);
   const minTime = now.getTime() + 30 * 1000;
@@ -144,7 +166,9 @@ export function planNotifications(state: AppState, now: Date = new Date()): Plan
     const wd = isoWeekday(parseKey(day));
     for (const r of reminders) {
       if (!r.weekdays.includes(wd)) continue;
-      const body = d === 0 ? todaysBody(r, state, today) : r.body;
+      let body = d === 0 ? todaysBody(r, state, today) : r.body;
+      if (r.type === 'inactivity') body = inactivityBody(state, today, day);
+      if (r.type === 'backup') body = backupBody(state, now, day);
       if (body == null) continue;
       for (const t of reminderTimes(r)) {
         const date = at(day, t);
@@ -160,8 +184,36 @@ export function planNotifications(state: AppState, now: Date = new Date()): Plan
     }
   }
 
+  // supplements (each with its own times); skipped today once taken
+  for (let d = 0; d < horizon; d++) {
+    const day = addDays(today, d);
+    for (const sp of state.supplements) {
+      if (!sp.enabled || !sp.remind) continue;
+      if (d === 0 && state.suppLog[today]?.[sp.id]) continue;
+      for (const t of sp.times) {
+        const date = at(day, t);
+        if (date.getTime() < minTime) continue;
+        planned.push({
+          key: `sup-${sp.id}-${day}-${t.hour}-${t.minute}`,
+          date,
+          title: `${sp.name} nehmen 💊`,
+          body: sp.dose ? `Zeit für ${sp.name} (${sp.dose}). Abhaken in der App.` : `Zeit für ${sp.name}. Abhaken in der App.`,
+          url: '/supplements',
+        });
+      }
+    }
+  }
+
   planned.sort((a, b) => a.date.getTime() - b.date.getTime());
-  const result = [...fixed, ...planned.slice(0, budget)];
+  const qh = state.settings.quietHours;
+  const quiet = (date: Date) => {
+    if (!qh?.enabled) return false;
+    const m = date.getHours() * 60 + date.getMinutes();
+    const s = qh.start.hour * 60 + qh.start.minute;
+    const e = qh.end.hour * 60 + qh.end.minute;
+    return s <= e ? m >= s && m < e : m >= s || m < e;
+  };
+  const result = [...fixed, ...planned.filter((p) => !quiet(p.date)).slice(0, budget)];
 
   if (reminders.length > 0) {
     const lastDay = addDays(today, horizon);

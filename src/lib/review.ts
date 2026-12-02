@@ -1,6 +1,6 @@
 import { formatNumber } from './calc';
 import { addDays, dateKey, startOfWeek } from './date';
-import { sessionVolume } from './gym';
+import { personalRecords, sessionVolume } from './gym';
 import { challengeProgress, daySummary, sortedWeights } from './selectors';
 import type { AppState } from './types';
 
@@ -37,8 +37,20 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.le
 
 export function weekReview(state: AppState, anyDayInWeek: string, today: string = dateKey()): WeekReview {
   const start = startOfWeek(anyDayInWeek, state.settings.weekStartsMonday);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const end = days[6];
+  return rangeReview(state, start, addDays(start, 6), today);
+}
+
+/** review of a calendar month (the month containing `anyDayInMonth`) */
+export function monthReview(state: AppState, anyDayInMonth: string, today: string = dateKey()): WeekReview {
+  const [y, m] = anyDayInMonth.split('-').map(Number);
+  const start = `${y}-${String(m).padStart(2, '0')}-01`;
+  const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  return rangeReview(state, start, addDays(next, -1), today);
+}
+
+export function rangeReview(state: AppState, start: string, end: string, today: string = dateKey()): WeekReview {
+  const days: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
   const past = days.filter((d) => d <= today);
   const sums = past.map((d) => daySummary(state, d));
   const logged = sums.filter((s) => s.eaten > 0);
@@ -75,7 +87,7 @@ export function weekReview(state: AppState, anyDayInWeek: string, today: string 
     avgSteps: avg(stepDays.map((s) => s.steps)),
     stepGoalDays: sums.filter((s) => s.steps >= s.stepsGoal).length,
     workouts: workoutDays,
-    workoutGoal: state.goals.workoutsPerWeek,
+    workoutGoal: Math.round((state.goals.workoutsPerWeek * days.length) / 7),
     burned,
     gymSessions: gym.length,
     gymVolume: gym.reduce((a, s) => a + sessionVolume(s), 0),
@@ -90,9 +102,11 @@ export function weekReview(state: AppState, anyDayInWeek: string, today: string 
 
   // highlights
   if (r.workouts >= r.workoutGoal) r.highlights.push(`Trainingsziel geschafft: ${r.workouts} von ${r.workoutGoal} Tagen 💪`);
-  if (r.onTargetDays >= 4) r.highlights.push(`${r.onTargetDays} Tage im Kalorienziel – sehr konstant!`);
-  if (r.waterGoalDays >= 5) r.highlights.push(`${r.waterGoalDays} Tage genug getrunken 💧`);
-  if (r.challengeDays >= 5) r.highlights.push(`Challenges an ${r.challengeDays} Tagen komplett erledigt`);
+  if (r.onTargetDays >= Math.max(4, Math.round(days.length * 0.55))) r.highlights.push(`${r.onTargetDays} Tage im Kalorienziel – sehr konstant!`);
+  if (r.waterGoalDays >= Math.max(5, Math.round(days.length * 0.7))) r.highlights.push(`${r.waterGoalDays} Tage genug getrunken 💧`);
+  if (r.challengeDays >= Math.max(5, Math.round(days.length * 0.7))) r.highlights.push(`Challenges an ${r.challengeDays} Tagen komplett erledigt`);
+  const prs = gym.reduce((n, s) => n + personalRecords(state, s).length, 0);
+  if (prs > 0) r.highlights.push(`${prs} ${prs === 1 ? 'neuer Gewichtsrekord' : 'neue Gewichtsrekorde'} im Studio 🏆`);
   if (r.gymVolume > 0) r.highlights.push(`${formatNumber(r.gymVolume)} kg im Studio bewegt`);
   if (weightStart != null && weightEnd != null) {
     const diff = weightEnd - weightStart;
@@ -101,14 +115,14 @@ export function weekReview(state: AppState, anyDayInWeek: string, today: string 
   }
 
   // tips
-  if (r.loggedDays < Math.min(5, r.elapsedDays)) r.tips.push('Trage an mehr Tagen dein Essen ein – schon die Hauptmahlzeiten helfen.');
+  if (r.loggedDays < Math.min(Math.round(days.length * 0.7), r.elapsedDays)) r.tips.push('Trage an mehr Tagen dein Essen ein – schon die Hauptmahlzeiten helfen.');
   if (r.loggedDays > 0 && r.avgProtein < r.proteinGoal * 0.8)
     r.tips.push(`Ø ${formatNumber(r.avgProtein)} g Eiweiß – Ziel ${formatNumber(r.proteinGoal)} g. Quark, Skyr, Eier oder Hähnchen helfen.`);
   if (r.loggedDays > 0 && r.avgKcal > r.avgGoal * 1.1) r.tips.push('Du lagst im Schnitt über deinem Kalorienziel. Plane Snacks vor oder nutze „Was kann ich noch essen?“.');
   if (r.workouts < r.workoutGoal) r.tips.push(`Plane deine ${r.workoutGoal - r.workouts} fehlenden Trainingstage fest in den Kalender ein.`);
   if (r.waterGoalDays < 3) r.tips.push('Stell dir eine Wasserflasche sichtbar hin – und nutze die Trink-Erinnerung.');
   if (r.avgSleep != null && r.avgSleep < 7) r.tips.push(`Ø ${formatNumber(r.avgSleep, 1)} h Schlaf – 7–9 Stunden fördern Regeneration und weniger Heißhunger.`);
-  if (r.tips.length === 0) r.tips.push('Weiter so! Versuche nächste Woche, bei einer Übung das Gewicht zu steigern.');
+  if (r.tips.length === 0) r.tips.push(`Weiter so! Versuche ${days.length > 7 ? 'nächsten Monat' : 'nächste Woche'}, bei einer Übung das Gewicht zu steigern.`);
   return r;
 }
 

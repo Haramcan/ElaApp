@@ -32,12 +32,14 @@ export default function DataSettings() {
   const exportJson = async () => {
     const json = JSON.stringify({ app: 'FitLife', exportedAt: new Date().toISOString(), data: state });
     if (Platform.OS === 'web') {
+      actions.markBackup();
       download(`fitlife-backup-${new Date().toISOString().slice(0, 10)}.json`, json, 'application/json');
       toast('Backup heruntergeladen');
       return;
     }
     try {
-      await Share.share({ title: 'FitLife Backup', message: json });
+      const res = await Share.share({ title: 'FitLife Backup', message: json });
+      if (res.action === Share.sharedAction) actions.markBackup();
     } catch {
       notify('Fehler', 'Das Backup konnte nicht geteilt werden.');
     }

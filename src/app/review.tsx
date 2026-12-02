@@ -2,11 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BarChart } from '../components/charts';
-import { Card, Icon, IconButton, Row, Screen, SectionHeader, StatTile, Txt } from '../components/ui';
+import { Card, Icon, IconButton, Row, Screen, SectionHeader, Segmented, StatTile, Txt } from '../components/ui';
 import { energyValue, formatNumber } from '../lib/calc';
 import { addDays, formatShortDate, weekdayShort } from '../lib/date';
 import { useToday } from '../lib/hooks';
-import { weekReview } from '../lib/review';
+import { monthReview, weekReview } from '../lib/review';
 import { daySummary } from '../lib/selectors';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -16,23 +16,44 @@ export default function Review() {
   const { colors } = useTheme();
   const today = useToday();
   const [offset, setOffset] = useState(0);
-  const anchor = addDays(today, -7 * offset);
-  const r = useMemo(() => weekReview(state, anchor, today), [state, anchor, today]);
+  const [mode, setMode] = useState<'week' | 'month'>('week');
+  const anchor = useMemo(() => {
+    if (mode === 'week') return addDays(today, -7 * offset);
+    const [y, m] = today.split('-').map(Number);
+    const total = y * 12 + (m - 1) - offset;
+    return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}-15`;
+  }, [mode, offset, today]);
+  const r = useMemo(() => (mode === 'week' ? weekReview(state, anchor, today) : monthReview(state, anchor, today)), [state, anchor, today, mode]);
+  const monthName = new Date(`${anchor}T12:00:00`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   const eu = state.settings.energyUnit;
-  const kcalData = r.days.map((d) => ({ label: weekdayShort(d), value: d <= today ? energyValue(daySummary(state, d).eaten, eu) : 0 }));
+  const kcalData = r.days.map((d) => ({ label: mode === 'week' ? weekdayShort(d) : String(Number(d.slice(8))), value: d <= today ? energyValue(daySummary(state, d).eaten, eu) : 0 }));
   const weightDiff = r.weightStart != null && r.weightEnd != null ? r.weightEnd - r.weightStart : undefined;
 
   return (
     <Screen edges={['bottom']}>
+      <Segmented
+        testIDPrefix="review-mode"
+        options={[
+          { value: 'week', label: 'Woche' },
+          { value: 'month', label: 'Monat' },
+        ]}
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setOffset(0);
+        }}
+      />
       <Row justify="space-between">
-        <IconButton icon="chevron-left" label="Vorherige Woche" onPress={() => setOffset(offset + 1)} testID="review-prev" />
+        <IconButton icon="chevron-left" label="Zurück" onPress={() => setOffset(offset + 1)} testID="review-prev" />
         <View style={{ alignItems: 'center' }}>
-          <Txt variant="h3">{offset === 0 ? 'Diese Woche' : offset === 1 ? 'Letzte Woche' : `vor ${offset} Wochen`}</Txt>
+          <Txt variant="h3">
+            {mode === 'month' ? monthName : offset === 0 ? 'Diese Woche' : offset === 1 ? 'Letzte Woche' : `vor ${offset} Wochen`}
+          </Txt>
           <Txt variant="caption">
             {formatShortDate(r.start)} – {formatShortDate(r.end)}
           </Txt>
         </View>
-        <IconButton icon="chevron-right" label="Nächste Woche" onPress={() => setOffset(Math.max(0, offset - 1))} disabled={offset === 0} />
+        <IconButton icon="chevron-right" label="Vor" onPress={() => setOffset(Math.max(0, offset - 1))} disabled={offset === 0} />
       </Row>
 
       {r.highlights.length > 0 ? (
@@ -81,7 +102,7 @@ export default function Review() {
         <BarChart data={kcalData} goal={energyValue(r.avgGoal, eu)} unit={eu} overColor={colors.danger} height={160} />
       </Card>
 
-      <SectionHeader title="Tipps für nächste Woche" />
+      <SectionHeader title={mode === 'week' ? 'Tipps für nächste Woche' : 'Tipps für nächsten Monat'} />
       <Card style={{ gap: 8 }} testID="review-tips">
         {r.tips.map((t) => (
           <Row key={t} gap={8} align="flex-start">

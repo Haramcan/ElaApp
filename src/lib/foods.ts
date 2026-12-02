@@ -121,7 +121,41 @@ const ROWS: Row[] = [
   ['ketchup', 'Ketchup', 100, 1.2, 23, 0.1, 22, 0.3, 15, '1 EL'],
 ];
 
-export const BUILTIN_FOODS: FoodItem[] = ROWS.map(
+/** Typical restaurant / takeaway dishes with realistic portions (per 100 g, portion = 1 serving) */
+const RESTAURANT_ROWS: Row[] = [
+  ['r_doener', 'Döner im Brot', 215, 12, 20, 9.5, 3, 2, 400, '1 Döner'],
+  ['r_duerum', 'Dürüm Döner', 210, 12, 19, 9.5, 2.5, 2, 450, '1 Dürüm'],
+  ['r_doenerteller', 'Dönerteller mit Pommes', 190, 9, 17, 10, 1.5, 2, 550, '1 Teller'],
+  ['r_lahmacun', 'Lahmacun mit Salat', 190, 9, 26, 5, 3, 2.5, 300, '1 Stück'],
+  ['r_falafel', 'Falafel im Brot', 220, 7, 27, 9, 3, 5, 350, '1 Portion'],
+  ['r_pizza_salami', 'Pizza Salami', 260, 11, 29, 11, 3, 2, 400, '1 Pizza (Ø 30 cm)'],
+  ['r_pizza_tonno', 'Pizza Tonno', 235, 12, 28, 8, 3, 2, 420, '1 Pizza'],
+  ['r_pasta_carbonara', 'Spaghetti Carbonara', 190, 8, 22, 8, 1.5, 1.5, 400, '1 Teller'],
+  ['r_lasagne', 'Lasagne', 160, 8, 13, 8.5, 3, 1, 400, '1 Portion'],
+  ['r_schnitzel', 'Schnitzel mit Pommes', 230, 12, 21, 11, 0.5, 2, 450, '1 Teller'],
+  ['r_currywurst_pommes', 'Currywurst mit Pommes', 245, 7, 24, 13, 5, 2.5, 450, '1 Portion'],
+  ['r_burger_menu', 'Burger mit Pommes', 255, 10, 27, 12, 4, 2, 450, '1 Menü (ohne Getränk)'],
+  ['r_cheeseburger', 'Cheeseburger (Fast Food)', 255, 13, 28, 10, 6, 1.5, 120, '1 Burger'],
+  ['r_big_burger', 'Großer Burger (Fast Food)', 245, 12, 20, 13, 4, 1.5, 220, '1 Burger'],
+  ['r_nuggets', 'Chicken Nuggets', 260, 15, 17, 15, 0.5, 1, 110, '6 Stück'],
+  ['r_pommes_gross', 'Pommes groß', 300, 3.5, 38, 15, 0.3, 3.5, 160, '1 große Portion'],
+  ['r_sushi', 'Sushi-Mix (Maki/Nigiri)', 150, 6, 28, 1.5, 4, 1, 300, '12 Stück'],
+  ['r_bowl', 'Poke Bowl mit Lachs', 140, 8, 17, 4.5, 3, 2, 450, '1 Bowl'],
+  ['r_ramen', 'Ramen', 90, 5, 11, 3, 1, 1, 600, '1 Schüssel'],
+  ['r_curry_reis', 'Hähnchen-Curry mit Reis', 150, 8, 18, 5, 2, 1.5, 450, '1 Teller'],
+  ['r_pad_thai', 'Pad Thai', 165, 7, 22, 5.5, 5, 1.5, 400, '1 Teller'],
+  ['r_gyros', 'Gyros-Teller mit Pommes & Tzatziki', 210, 11, 15, 12, 1.5, 2, 550, '1 Teller'],
+  ['r_salat_haehnchen', 'Salat mit Hähnchenstreifen', 95, 9, 4, 5, 3, 1.5, 350, '1 Schüssel'],
+  ['r_bratwurst', 'Bratwurst im Brötchen', 280, 11, 22, 16, 2, 1, 180, '1 Stück'],
+  ['r_kebab_box', 'Dönerbox', 230, 11, 18, 13, 1, 2, 400, '1 Box'],
+  ['r_wrap', 'Wrap (Hähnchen)', 190, 11, 20, 7, 2, 2, 280, '1 Wrap'],
+  ['r_croissant_bakery', 'Butter-Croissant (Bäcker)', 410, 8, 45, 22, 8, 2.5, 70, '1 Stück'],
+  ['r_franzbroetchen', 'Franzbrötchen', 380, 6, 52, 16, 20, 2, 100, '1 Stück'],
+];
+
+export const RESTAURANT_IDS = new Set(RESTAURANT_ROWS.map((r) => `builtin:${r[0]}`));
+
+export const BUILTIN_FOODS: FoodItem[] = [...ROWS, ...RESTAURANT_ROWS].map(
   ([id, name, kcal, protein, carbs, fat, sugar, fiber, serving, servingLabel, unit]) => ({
     id: `builtin:${id}`,
     name,

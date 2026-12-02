@@ -11,6 +11,8 @@ export const REMINDER_ICONS: Record<ReminderType, string> = {
   goalcheck: 'check-decagram',
   fasting: 'timer-sand',
   weekly: 'chart-box-outline',
+  inactivity: 'sofa-outline',
+  backup: 'cloud-upload-outline',
   custom: 'bell-outline',
 };
 

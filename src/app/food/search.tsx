@@ -7,7 +7,7 @@ import { useToast } from '../../components/Toast';
 import { Chip, Icon, IconButton, Input, NutriScore, Row, Txt } from '../../components/ui';
 import { energyValue, formatNumber } from '../../lib/calc';
 import { putFood } from '../../lib/foodCache';
-import { BUILTIN_FOODS, searchLocal } from '../../lib/foods';
+import { BUILTIN_FOODS, RESTAURANT_IDS, searchLocal } from '../../lib/foods';
 import { useToday } from '../../lib/hooks';
 import { OffError, searchProducts } from '../../lib/openfoodfacts';
 import { useHaptics } from '../../lib/platform';
@@ -17,7 +17,7 @@ import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 import type { FoodItem, MealType } from '../../lib/types';
 
-type Tab = 'recent' | 'favorites' | 'custom' | 'recipes';
+type Tab = 'recent' | 'favorites' | 'custom' | 'recipes' | 'restaurant';
 
 export default function FoodSearch() {
   const params = useLocalSearchParams<{ meal?: string; date?: string; recipeId?: string }>();
@@ -96,7 +96,9 @@ export default function FoodSearch() {
         ? state.favorites
         : tab === 'recipes'
           ? state.recipes.map(recipeToFood).filter((f): f is FoodItem => !!f)
-          : state.customFoods;
+          : tab === 'restaurant'
+            ? BUILTIN_FOODS.filter((f) => RESTAURANT_IDS.has(f.id))
+            : state.customFoods;
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -130,6 +132,11 @@ export default function FoodSearch() {
             <Chip label="Favoriten" selected={tab === 'favorites'} onPress={() => setTab('favorites')} icon="star" />
             <Chip label="Eigene" selected={tab === 'custom'} onPress={() => setTab('custom')} icon="account" />
             {!recipeId ? <Chip label="Rezepte" selected={tab === 'recipes'} onPress={() => setTab('recipes')} icon="chef-hat" testID="tab-recipes" /> : null}
+          </Row>
+        ) : null}
+        {!searching && !recipeId ? (
+          <Row gap={6}>
+            <Chip label="Restaurant & Imbiss" selected={tab === 'restaurant'} onPress={() => setTab('restaurant')} icon="silverware-fork-knife" testID="tab-restaurant" />
           </Row>
         ) : null}
         {!recipeId ? (

@@ -64,6 +64,32 @@ export interface Settings {
   voiceCues: boolean;
   /** one missed day per week doesn't break the streak */
   streakFreeze: boolean;
+  // ---- drinks ----
+  caffeineLimitMg: number;
+  /** weekly alcohol limit in standard drinks (10 g alcohol each) */
+  alcoholWeeklyLimit: number;
+  /** also log calorie-containing drinks in the food diary */
+  drinksToDiary: boolean;
+  // ---- training reminders ----
+  inactivityDays: number;
+  // ---- look & feel ----
+  accent: AccentColor;
+  /** pure black background in dark mode (OLED) */
+  amoled: boolean;
+  fontScale: FontScale;
+  /** order and visibility of the cards on the "Today" screen */
+  dashboardCards: DashboardCardId[];
+  hiddenCards: DashboardCardId[];
+  /** calorie ring shows remaining or eaten calories */
+  ringMode: 'remaining' | 'eaten';
+  avatar: string;
+  /** no reminders during these hours */
+  quietHours: { enabled: boolean; start: ReminderTime; end: ReminderTime };
+  /** lock the app with Face ID / fingerprint */
+  appLock: boolean;
+  /** celebrate reached goals with a short animation */
+  celebrations: boolean;
+  compact: boolean;
   /** sync steps, sleep, weight and workouts with Apple Health / Health Connect */
   healthSync: boolean;
   /** what the home screen widget shows (iPhone: default, can also be chosen per widget) */
@@ -73,6 +99,22 @@ export interface Settings {
   /** what the Live Activity / ongoing notification shows */
   liveMetric: WidgetMetric;
 }
+
+export type AccentColor = 'green' | 'blue' | 'purple' | 'pink' | 'orange' | 'red' | 'teal';
+export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
+export type DashboardCardId =
+  | 'calories'
+  | 'quick'
+  | 'water'
+  | 'challenges'
+  | 'stats'
+  | 'fastWeight'
+  | 'supplements'
+  | 'drinks'
+  | 'cycle'
+  | 'wellbeing'
+  | 'shortcuts'
+  | 'tip';
 
 export type WidgetMetric = 'overview' | 'steps' | 'kcal' | 'water' | 'protein' | 'challenge';
 
@@ -139,6 +181,44 @@ export interface Duel {
   opponentScore?: number;
   opponentUpdatedAt?: number;
   createdAt: number;
+}
+
+export interface Supplement {
+  id: string;
+  name: string;
+  dose: string;
+  times: ReminderTime[];
+  enabled: boolean;
+  /** send a reminder notification */
+  remind: boolean;
+}
+
+export interface Measurement {
+  id: string;
+  date: string;
+  /** cm */
+  waist?: number;
+  hips?: number;
+  chest?: number;
+  arm?: number;
+  thigh?: number;
+  neck?: number;
+  bodyFat?: number;
+  createdAt: number;
+}
+
+export interface DrinkDay {
+  caffeineMg: number;
+  /** grams of pure alcohol */
+  alcoholG: number;
+}
+
+export interface CycleState {
+  enabled: boolean;
+  /** first days of periods (date keys) */
+  periodStarts: string[];
+  cycleLength: number;
+  periodLength: number;
 }
 
 export type PhotoPose = 'front' | 'side' | 'back';
@@ -229,6 +309,8 @@ export type ReminderType =
   | 'goalcheck'
   | 'fasting'
   | 'weekly'
+  | 'inactivity'
+  | 'backup'
   | 'custom';
 
 export interface ReminderTime {
@@ -297,6 +379,8 @@ export interface GymExerciseLog {
   repsMin?: number;
   repsMax?: number;
   restSec?: number;
+  /** superset: performed back-to-back with the next exercise (no rest in between) */
+  superset?: boolean;
 }
 
 export interface GymSession {
@@ -375,6 +459,12 @@ export interface AppState {
   photos: ProgressPhoto[];
   shopping: ShoppingItem[];
   duels: Duel[];
+  supplements: Supplement[];
+  suppLog: Record<string, Record<string, boolean>>;
+  measurements: Measurement[];
+  drinks: Record<string, DrinkDay>;
+  cycle: CycleState;
+  lastBackupAt?: number;
   /** planned meals per date */
   mealPlan: Record<string, PlannedMeal[]>;
   /** last successful health sync (ms) */
