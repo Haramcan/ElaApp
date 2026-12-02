@@ -1,0 +1,17 @@
+// Redirects Maven Central (repo.maven.apache.org / repo1.maven.org) to Google's official Maven Central mirror.
+// Used when the default host rate-limits (HTTP 429). Install: copy into $GRADLE_USER_HOME/init.d/
+def MIRROR = 'https://storage.googleapis.com/maven-central/maven2/'
+def redirect = { repos ->
+  repos.configureEach { r ->
+    if (r instanceof MavenArtifactRepository && (r.url.toString().contains('repo.maven.apache.org') || r.url.toString().contains('repo1.maven.org'))) r.url = MIRROR
+  }
+}
+beforeSettings { settings ->
+  redirect(settings.pluginManagement.repositories)
+  redirect(settings.dependencyResolutionManagement.repositories)
+  redirect(settings.buildscript.repositories)
+}
+allprojects {
+  redirect(buildscript.repositories)
+  redirect(repositories)
+}
