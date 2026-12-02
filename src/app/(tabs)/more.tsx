@@ -30,6 +30,8 @@ export default function More() {
       items: [
         { title: 'Krafttraining & Trainingspläne', subtitle: `${state.gym.plans.length} Pläne · ${state.gym.sessions.length} Trainings`, icon: 'weight-lifter', href: '/gym' },
         { title: 'Rezepte & Mahlzeit-Vorlagen', subtitle: `${state.recipes.length} gespeichert`, icon: 'chef-hat', href: '/food/recipes' },
+        { title: 'Essensplan & Einkaufsliste', subtitle: `${state.shopping.filter((x) => !x.checked).length} offene Artikel`, icon: 'cart-outline', href: '/food/shopping' },
+        { title: 'Duelle', subtitle: 'Gegen Freunde antreten', icon: 'sword-cross', href: '/duels' },
         { title: 'Wochenrückblick', icon: 'chart-box-outline', href: '/review' },
         { title: 'Schlaf & Stimmung', icon: 'weather-night', href: '/wellbeing' },
         { title: 'Fortschrittsfotos', subtitle: `${state.photos.length} Fotos`, icon: 'camera-outline', href: '/photos' },

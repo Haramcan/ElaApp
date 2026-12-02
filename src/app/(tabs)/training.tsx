@@ -58,6 +58,21 @@ export default function Training() {
 
       <Button title="Andere Aktivität eintragen" icon="plus" variant="secondary" onPress={() => router.push('/workout/log')} testID="log-workout" />
 
+      <Card onPress={() => router.push('/duels')} testID="training-duels">
+        <Row gap={12}>
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="sword-cross" color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt variant="h3">Duelle</Txt>
+            <Txt variant="small">
+              {state.duels.filter((d) => d.end >= today).length > 0 ? `${state.duels.filter((d) => d.end >= today).length} laufend` : 'Fordere deine Freundin heraus'}
+            </Txt>
+          </View>
+          <Icon name="chevron-right" color={colors.muted} />
+        </Row>
+      </Card>
+
       <Card onPress={() => router.push('/challenge')} testID="training-challenges">
         <Row gap={12}>
           <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>

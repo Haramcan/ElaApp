@@ -1,5 +1,5 @@
-import { Gauge, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, gaugeStyle, lineLimit, minimumScaleFactor, padding, tint, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { Button, Gauge, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { buttonStyle, containerBackground, controlSize, font, foregroundStyle, gaugeStyle, lineLimit, minimumScaleFactor, padding, tint, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import { PlatformColor } from 'react-native';
 
@@ -16,6 +16,21 @@ const FitWidget = (props: FitWidgetProps, environment: WidgetEnvironment<Config>
   const item = (props.items as unknown as Record<string, FitWidgetProps['items']['kcal']>)[key];
   const bg = containerBackground(PlatformColor('systemBackground'), 'widget');
   const family = environment.widgetFamily;
+  // "+ glass" button: the widget updates itself; the app picks up `pendingMl` the next time it opens
+  const w = props.water;
+  const addWater = () => {
+    const ml = (w?.ml ?? 0) + (w?.glassMl ?? 250);
+    const goal = w?.goalMl || 2500;
+    const liters = (ml / 1000).toFixed(2).replace('.', ',');
+    return {
+      ...props,
+      water: { ...w, ml, pendingMl: (w?.pendingMl ?? 0) + (w?.glassMl ?? 250) },
+      items: { ...props.items, water: { ...props.items.water, value: `${liters} l`, progress: Math.min(1, ml / goal) } },
+    };
+  };
+  const waterButton = w ? (
+    <Button label={`+${w.glassMl} ml`} target="add-water" onPress={addWater} modifiers={[buttonStyle('borderedProminent'), controlSize('small'), tint('#2a78d6')]} />
+  ) : null;
 
   if (family === 'accessoryCircular') {
     return (
@@ -65,6 +80,7 @@ const FitWidget = (props: FitWidgetProps, environment: WidgetEnvironment<Config>
             <Gauge value={Math.min(1, r.v.progress)} modifiers={[gaugeStyle('linearCapacity'), tint(GREEN)]} />
           </VStack>
         ))}
+        {family !== 'systemSmall' ? waterButton : null}
       </VStack>
     );
   }
@@ -81,6 +97,7 @@ const FitWidget = (props: FitWidgetProps, environment: WidgetEnvironment<Config>
       <Text modifiers={[font({ weight: 'medium', size: 13 })]}>{item.label}</Text>
       <Text modifiers={[font({ size: 11 }), foregroundStyle('secondary' as never), lineLimit(1)]}>{item.sub}</Text>
       <Gauge value={Math.min(1, item.progress)} modifiers={[gaugeStyle('linearCapacity'), tint(GREEN)]} />
+      {key === 'water' ? waterButton : null}
     </VStack>
   );
 };

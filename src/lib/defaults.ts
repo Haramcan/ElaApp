@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
   gymWeightStep: 2.5,
   gymRestSec: 90,
   gymAutoRest: true,
+  voiceCues: true,
+  streakFreeze: true,
   healthSync: false,
   widgetMetric: 'overview',
   liveStatus: false,
@@ -193,6 +195,9 @@ export function createInitialState(): AppState {
     sleep: {},
     mood: {},
     photos: [],
+    shopping: [],
+    mealPlan: {},
+    duels: [],
   };
 }
 
@@ -247,6 +252,9 @@ export function migrateState(raw: unknown): AppState {
     sleep: obj(r.sleep, {}),
     mood: obj(r.mood, {}),
     photos: arr(r.photos, []),
+    shopping: arr(r.shopping, []),
+    duels: arr(r.duels, []),
+    mealPlan: obj(r.mealPlan, {}),
     healthSyncedAt: typeof r.healthSyncedAt === 'number' ? r.healthSyncedAt : undefined,
   };
 }

@@ -11,6 +11,7 @@ import { dateKey, formatClock } from '../../lib/date';
 import { getExercise, getPlan, type WorkoutPlan } from '../../lib/exercises';
 import { confirm, useHaptics } from '../../lib/platform';
 import { latestWeightKg } from '../../lib/selectors';
+import { say } from '../../lib/voice';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 
@@ -111,6 +112,7 @@ function SessionInner({ plan }: { plan: WorkoutPlan }) {
     (next: number) => {
       if (next >= phases.length) {
         idxRef.current = phases.length;
+        say('Geschafft! Super Training.', settings.voiceCues);
         setDone(true);
         haptics.success();
         return;
@@ -121,10 +123,13 @@ function SessionInner({ plan }: { plan: WorkoutPlan }) {
       setRemaining(p.sec);
       endAt.current = Date.now() + p.sec * 1000;
       lastBeep.current = -1;
+      const voice = settings.voiceCues;
+      if (p.type === 'work') say(getExercise(p.exerciseId ?? '')?.name ?? 'Los', voice);
+      else if (p.type === 'rest') say(`Pause. Als Nächstes: ${getExercise(p.nextId ?? '')?.name ?? ''}`, voice);
       if (p.type === 'work') haptics.medium();
       else haptics.tap();
     },
-    [phases, haptics],
+    [phases, haptics, settings.voiceCues],
   );
 
   useEffect(() => {
@@ -137,6 +142,7 @@ function SessionInner({ plan }: { plan: WorkoutPlan }) {
       if (whole <= 3 && whole > 0 && whole !== lastBeep.current) {
         lastBeep.current = whole;
         haptics.tap();
+        if (phases[idx]?.type !== 'work') say(['eins', 'zwei', 'drei'][whole - 1], settings.voiceCues);
       }
       if (left <= 0) {
         if (phases[idx]?.type === 'work') elapsedWork.current += phases[idx].sec;
@@ -144,7 +150,7 @@ function SessionInner({ plan }: { plan: WorkoutPlan }) {
       }
     }, 200);
     return () => clearInterval(t);
-  }, [paused, done, idx, goTo, phases, haptics]);
+  }, [paused, done, idx, goTo, phases, haptics, settings.voiceCues]);
 
   const togglePause = () => {
     if (paused) {

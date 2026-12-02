@@ -8,7 +8,7 @@ import { Button, Card, Divider, EmptyState, IconButton, Input, NumberInput, Row,
 import { energyValue, formatNumber, nutrientsFor } from '../../lib/calc';
 import { putFood } from '../../lib/foodCache';
 import { confirm } from '../../lib/platform';
-import { recipeToFood, recipeTotals } from '../../lib/recipes';
+import { recipeToFood, recipeTotals, shoppingFromRecipe } from '../../lib/recipes';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 
@@ -101,6 +101,17 @@ export default function RecipeEdit() {
           <Button title="Scannen" icon="barcode-scan" variant="soft" full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/scan', params: { recipeId: r.id } })} />
         </Row>
 
+        <Button
+          title="Zutaten auf die Einkaufsliste"
+          icon="cart-plus"
+          variant="secondary"
+          disabled={r.ingredients.length === 0}
+          onPress={() => {
+            actions.addShopping(shoppingFromRecipe(r, r.servings));
+            toast({ message: `${r.ingredients.length} Zutaten auf die Einkaufsliste`, icon: 'cart', actionLabel: 'Öffnen', onAction: () => router.push('/food/shopping') });
+          }}
+          testID="recipe-to-shopping"
+        />
         <Button
           title="Portion eintragen"
           icon="plus"

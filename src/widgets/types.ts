@@ -18,6 +18,8 @@ export interface FitWidgetProps {
   metric: WidgetMetric;
   items: Record<Exclude<WidgetMetric, 'overview'>, MetricView>;
   updated: string;
+  /** water quick-add from the widget (iPhone) */
+  water: { ml: number; goalMl: number; glassMl: number; pendingMl: number; date: string };
 }
 
 export interface LiveStatusProps {

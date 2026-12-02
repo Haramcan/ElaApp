@@ -10,6 +10,7 @@ import { readHealth, writeWeight, writeWorkout } from '../lib/health';
 import { buildLiveProps, buildWidgetProps } from '../lib/widgetData';
 import FitWidget from '../widgets/FitWidget';
 import { hideLiveStatus, liveSupported, showLiveStatus } from '../widgets/liveController';
+import { onWidgetWaterTap, takePendingWidgetWater } from '../widgets/widgetSync';
 import { useToday } from '../lib/hooks';
 import { notificationsSupported, setupNotificationHandler, syncNotifications } from '../lib/notifications';
 import { useHaptics } from '../lib/platform';
@@ -113,6 +114,28 @@ export function AppEffects() {
     }, 1200);
     return () => clearTimeout(t);
   }, [ready, state, today]);
+
+  // --- water added with the widget button (iPhone)
+  useEffect(() => {
+    if (!ready || !state.onboarded || Platform.OS !== 'ios') return;
+    const pull = () => {
+      void takePendingWidgetWater().then((p) => {
+        if (p) {
+          actions.addWater(p.date, p.ml);
+          lastWidget.current = '';
+        }
+      });
+    };
+    pull();
+    const sub = RNAppState.addEventListener('change', (s) => {
+      if (s === 'active') pull();
+    });
+    const off = onWidgetWaterTap(pull);
+    return () => {
+      sub.remove();
+      off();
+    };
+  }, [ready, state.onboarded, actions]);
 
   // --- Apple Health / Health Connect: read on start + foreground, write new weights & workouts
   const healthOn = state.settings.healthSync && state.onboarded && ready;

@@ -9,6 +9,7 @@ import { latestWeightKg } from './selectors';
 import type {
   AppState,
   Challenge,
+  Duel,
   FoodEntry,
   FoodItem,
   Goals,
@@ -18,6 +19,7 @@ import type {
   MoodEntry,
   PlanDay,
   PlanExercise,
+  PlannedMeal,
   ProgressPhoto,
   Recipe,
   SleepEntry,
@@ -432,6 +434,59 @@ export function createActions(set: (fn: (s: AppState) => AppState) => void) {
     },
     deleteRecipe(id: string) {
       set((s) => ({ ...s, recipes: s.recipes.filter((r) => r.id !== id) }));
+    },
+
+    // ---------- shopping list ----------
+    addShopping(items: { name: string; amount?: string; from?: string }[]) {
+      set((s) => {
+        const list = s.shopping.map((x) => ({ ...x }));
+        for (const it of items) {
+          const name = it.name.trim();
+          if (!name) continue;
+          const existing = list.find((x) => !x.checked && x.name.toLowerCase() === name.toLowerCase());
+          if (existing && it.amount && existing.amount) {
+            // merge "300 g" + "150 g" → "450 g"
+            const a = existing.amount.match(/^([\d.,]+)\s*(\D*)$/);
+            const b = it.amount.match(/^([\d.,]+)\s*(\D*)$/);
+            if (a && b && a[2].trim() === b[2].trim()) {
+              const sum = Number(a[1].replace(',', '.')) + Number(b[1].replace(',', '.'));
+              existing.amount = `${Math.round(sum)} ${a[2].trim()}`.trim();
+              continue;
+            }
+          }
+          if (existing && !it.amount) continue;
+          list.push({ id: uid('sh_'), name, amount: it.amount, checked: false, from: it.from });
+        }
+        return { ...s, shopping: list };
+      });
+    },
+    toggleShopping(id: string) {
+      set((s) => ({ ...s, shopping: s.shopping.map((x) => (x.id === id ? { ...x, checked: !x.checked } : x)) }));
+    },
+    removeShopping(id: string) {
+      set((s) => ({ ...s, shopping: s.shopping.filter((x) => x.id !== id) }));
+    },
+    clearShopping(onlyChecked: boolean) {
+      set((s) => ({ ...s, shopping: onlyChecked ? s.shopping.filter((x) => !x.checked) : [] }));
+    },
+
+    // ---------- meal plan ----------
+    planMeal(date: string, meal: PlannedMeal['meal'], recipeId: string, servings = 1) {
+      set((s) => ({ ...s, mealPlan: { ...s.mealPlan, [date]: [...(s.mealPlan[date] ?? []), { id: uid('pm_'), meal, recipeId, servings }] } }));
+    },
+    updatePlannedMeal(date: string, id: string, patch: Partial<PlannedMeal>) {
+      set((s) => ({ ...s, mealPlan: { ...s.mealPlan, [date]: (s.mealPlan[date] ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)) } }));
+    },
+    removePlannedMeal(date: string, id: string) {
+      set((s) => ({ ...s, mealPlan: { ...s.mealPlan, [date]: (s.mealPlan[date] ?? []).filter((m) => m.id !== id) } }));
+    },
+
+    // ---------- duels ----------
+    saveDuel(duel: Duel) {
+      set((s) => ({ ...s, duels: s.duels.some((d) => d.id === duel.id) ? s.duels.map((d) => (d.id === duel.id ? { ...d, ...duel } : d)) : [duel, ...s.duels] }));
+    },
+    removeDuel(id: string) {
+      set((s) => ({ ...s, duels: s.duels.filter((d) => d.id !== id) }));
     },
 
     // ---------- sleep & mood ----------

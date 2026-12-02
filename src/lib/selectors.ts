@@ -1,5 +1,5 @@
 import { calorieGoal, macroGrams, sumEntries } from './calc';
-import { addDays, dateKey, startOfWeek } from './date';
+import { addDays, dateKey, parseKey, startOfWeek } from './date';
 import type { AppState, FoodEntry, MealType } from './types';
 
 export const MEALS: { id: MealType; label: string; icon: string }[] = [
@@ -115,37 +115,80 @@ export function hasLoggedDay(state: AppState, date: string): boolean {
 }
 
 /** Consecutive days with any activity; today counts if logged, otherwise the streak until yesterday is kept */
-export function currentStreak(state: AppState, today: string = dateKey()): number {
+function activeDays(state: AppState): Set<string> {
   const days = new Set<string>();
   for (const e of state.foodLog) days.add(e.date);
   for (const w of state.workouts) days.add(w.date);
   for (const [d, v] of Object.entries(state.water)) if (v > 0) days.add(d);
   for (const [d, log] of Object.entries(state.challengeLog)) if (Object.values(log).some((v) => v > 0)) days.add(d);
+  return days;
+}
+
+export interface StreakInfo {
+  days: number;
+  /** missed days that were covered by a joker (max. one per calendar week) */
+  frozen: string[];
+}
+
+/**
+ * Consecutive active days. A single missed day is bridged by a "joker" (once per calendar week)
+ * when the streak freeze is enabled. If today isn't logged yet, the streak until yesterday is kept.
+ */
+export function streakInfo(state: AppState, today: string = dateKey()): StreakInfo {
+  const days = activeDays(state);
+  const freeze = state.settings.streakFreeze !== false;
+  const usedWeeks = new Set<string>();
+  const frozen: string[] = [];
   let cursor = days.has(today) ? today : addDays(today, -1);
   let n = 0;
-  while (days.has(cursor)) {
-    n++;
-    cursor = addDays(cursor, -1);
+  for (;;) {
+    if (days.has(cursor)) {
+      n++;
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    const week = startOfWeek(cursor, state.settings.weekStartsMonday);
+    if (freeze && n > 0 && !usedWeeks.has(week) && days.has(addDays(cursor, -1))) {
+      usedWeeks.add(week);
+      frozen.push(cursor);
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    break;
   }
-  return n;
+  return { days: n, frozen };
+}
+
+export function currentStreak(state: AppState, today: string = dateKey()): number {
+  return streakInfo(state, today).days;
 }
 
 export function longestStreak(state: AppState): number {
-  const days = new Set<string>();
-  for (const e of state.foodLog) days.add(e.date);
-  for (const w of state.workouts) days.add(w.date);
-  for (const [d, v] of Object.entries(state.water)) if (v > 0) days.add(d);
-  for (const [d, log] of Object.entries(state.challengeLog)) if (Object.values(log).some((v) => v > 0)) days.add(d);
+  const days = activeDays(state);
+  if (days.size === 0) return 0;
+  const freeze = state.settings.streakFreeze !== false;
+  const sorted = [...days].sort();
   let best = 0;
-  for (const d of days) {
-    if (days.has(addDays(d, -1))) continue;
-    let n = 0;
-    let c = d;
-    while (days.has(c)) {
-      n++;
-      c = addDays(c, 1);
+  let run = 0;
+  let usedWeeks = new Set<string>();
+  let prev: string | null = null;
+  for (const d of sorted) {
+    if (prev == null) run = 1;
+    else {
+      const gap = Math.round((parseKey(d).getTime() - parseKey(prev).getTime()) / 86400000);
+      const missed = addDays(prev, 1);
+      const week = startOfWeek(missed, state.settings.weekStartsMonday);
+      if (gap === 1) run++;
+      else if (gap === 2 && freeze && !usedWeeks.has(week)) {
+        usedWeeks.add(week);
+        run++;
+      } else {
+        run = 1;
+        usedWeeks = new Set();
+      }
     }
-    best = Math.max(best, n);
+    best = Math.max(best, run);
+    prev = d;
   }
   return best;
 }

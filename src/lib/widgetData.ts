@@ -70,6 +70,13 @@ export function buildWidgetProps(state: AppState, date: string, now: Date = new 
   return {
     metric: state.settings.widgetMetric,
     items: buildMetricViews(state, date),
+    water: {
+      ml: state.water[date] ?? 0,
+      goalMl: state.goals.waterMl,
+      glassMl: state.settings.glassSizeMl,
+      pendingMl: 0,
+      date,
+    },
     updated: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
   };
 }

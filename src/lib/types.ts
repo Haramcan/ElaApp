@@ -60,6 +60,10 @@ export interface Settings {
   gymRestSec: number;
   /** start the rest timer automatically after a set is checked */
   gymAutoRest: boolean;
+  /** spoken cues in timers (rest timer, guided workouts) */
+  voiceCues: boolean;
+  /** one missed day per week doesn't break the streak */
+  streakFreeze: boolean;
   /** sync steps, sleep, weight and workouts with Apple Health / Health Connect */
   healthSync: boolean;
   /** what the home screen widget shows (iPhone: default, can also be chosen per widget) */
@@ -101,6 +105,40 @@ export interface MoodEntry {
   /** 1–5 */
   energy?: number;
   note?: string;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  /** e.g. "450 g" or "2 Stück" */
+  amount?: string;
+  checked: boolean;
+  /** recipe or plan this item came from */
+  from?: string;
+}
+
+export interface PlannedMeal {
+  id: string;
+  meal: MealType;
+  recipeId: string;
+  /** portions to eat */
+  servings: number;
+  logged?: boolean;
+}
+
+export type DuelMetric = 'pushups' | 'squats' | 'steps' | 'workouts' | 'water' | 'challenges';
+
+export interface Duel {
+  id: string;
+  metric: DuelMetric;
+  /** inclusive date keys */
+  start: string;
+  end: string;
+  myName: string;
+  opponentName?: string;
+  opponentScore?: number;
+  opponentUpdatedAt?: number;
+  createdAt: number;
 }
 
 export type PhotoPose = 'front' | 'side' | 'back';
@@ -245,6 +283,9 @@ export interface GymSet {
   weightKg: number | null;
   reps: number | null;
   done: boolean;
+  /** warm-up sets don't count for volume, records and progression */
+  warmup?: boolean;
+  note?: string;
 }
 
 export interface GymExerciseLog {
@@ -332,6 +373,10 @@ export interface AppState {
   sleep: Record<string, SleepEntry>;
   mood: Record<string, MoodEntry>;
   photos: ProgressPhoto[];
+  shopping: ShoppingItem[];
+  duels: Duel[];
+  /** planned meals per date */
+  mealPlan: Record<string, PlannedMeal[]>;
   /** last successful health sync (ms) */
   healthSyncedAt?: number;
 }

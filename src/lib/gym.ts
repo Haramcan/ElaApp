@@ -148,7 +148,13 @@ export function searchGymExercises(list: GymExercise[], query: string, muscle?: 
 
 // ---------- statistics ----------
 
+/** finished working sets (warm-ups excluded) – basis for volume, records and progression */
 export function completedSets(log: GymExerciseLog): GymSet[] {
+  return log.sets.filter((s) => s.done && (s.reps ?? 0) > 0 && !s.warmup);
+}
+
+/** all finished sets including warm-ups (for display) */
+export function doneSets(log: GymExerciseLog): GymSet[] {
   return log.sets.filter((s) => s.done && (s.reps ?? 0) > 0);
 }
 

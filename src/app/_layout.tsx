@@ -70,10 +70,15 @@ function ThemedApp() {
           <Stack.Screen name="food/my-foods" options={{ title: 'Meine Lebensmittel' }} />
           <Stack.Screen name="food/recipes" options={{ title: 'Rezepte & Vorlagen' }} />
           <Stack.Screen name="food/recipe-edit" options={{ title: 'Rezept' }} />
+          <Stack.Screen name="food/shopping" options={{ title: 'Einkaufsliste' }} />
+          <Stack.Screen name="food/meal-plan" options={{ title: 'Essensplan' }} />
           <Stack.Screen name="food/suggest" options={{ title: 'Essens-Ideen' }} />
           <Stack.Screen name="food/photo" options={{ title: 'Kalorien per Foto' }} />
           <Stack.Screen name="gym/muscles" options={{ title: 'Muskel-Übersicht' }} />
           <Stack.Screen name="gym/import" options={{ title: 'Plan importieren' }} />
+          <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="duels" options={{ title: 'Duelle' }} />
+          <Stack.Screen name="duel" options={{ title: 'Duell' }} />
           <Stack.Screen name="review" options={{ title: 'Wochenrückblick' }} />
           <Stack.Screen name="wellbeing" options={{ title: 'Schlaf & Stimmung' }} />
           <Stack.Screen name="photos" options={{ title: 'Fortschrittsfotos' }} />

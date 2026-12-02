@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RestTimer, SetField, useStartGym } from '../../components/gym';
 import { useToast } from '../../components/Toast';
-import { Badge, Button, Card, EmptyState, Icon, IconButton, Row, Txt } from '../../components/ui';
+import { Badge, Button, Card, Chip, EmptyState, Icon, IconButton, Row, Txt } from '../../components/ui';
 import { displayWeight, formatNumber, toKg } from '../../lib/calc';
 import { formatClock } from '../../lib/date';
 import {
@@ -181,6 +181,7 @@ function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; i
   const sug = suggestNext(last?.log, { repsMin: log.repsMin, repsMax: log.repsMax, step: state.settings.gymWeightStep, bodyweight: ex?.bodyweight });
   const note = state.gym.notes[log.exerciseId] ?? '';
   const [showNote, setShowNote] = useState(note.length > 0);
+  const [openSet, setOpenSet] = useState<number | null>(null);
   const fmtW = (kg: number) => `${formatNumber(displayWeight(kg, wu), 1)}`;
   const repsHint = log.repsMin && log.repsMax ? `${log.repsMin}–${log.repsMax}` : undefined;
   const testBase = `gym-ex-${index}`;
@@ -295,11 +296,22 @@ function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; i
       </Row>
       {log.sets.map((s, i) => {
         const prev = lastSets[i];
+        const workingNo = log.sets.slice(0, i + 1).filter((x) => !x.warmup).length;
         return (
-          <Row key={i} gap={8}>
-            <Txt bold style={{ width: 26, textAlign: 'center' }} color={s.done ? colors.success : colors.text}>
-              {i + 1}
-            </Txt>
+          <View key={i} style={{ gap: 6 }}>
+          <Row gap={8}>
+            <Pressable
+              onPress={() => setOpenSet(openSet === i ? null : i)}
+              accessibilityRole="button"
+              accessibilityLabel={`Satz ${i + 1}: Aufwärmsatz oder Notiz`}
+              testID={`${testBase}-set-${i}`}
+              style={{ width: 26, alignItems: 'center' }}
+            >
+              <Txt bold color={s.warmup ? colors.warning : s.done ? colors.success : colors.text}>
+                {s.warmup ? 'W' : workingNo}
+              </Txt>
+              {s.note ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: colors.primary }} /> : null}
+            </Pressable>
             <Pressable
               style={{ flex: 1.2 }}
               disabled={!prev}
@@ -346,6 +358,37 @@ function ExerciseCard({ log, index, count, onSetDone }: { log: GymExerciseLog; i
               <Icon name="check" size={20} color={s.done ? colors.onPrimary : colors.muted} />
             </Pressable>
           </Row>
+          {openSet === i ? (
+            <View style={{ gap: 6, backgroundColor: colors.cardAlt, borderRadius: radius.sm, padding: 8 }}>
+              <Row gap={8}>
+                <Chip
+                  label="Aufwärmsatz"
+                  icon="fire"
+                  selected={!!s.warmup}
+                  onPress={() => setValue(i, { warmup: !s.warmup })}
+                  testID={`${testBase}-warmup-${i}`}
+                />
+                <Txt variant="caption" style={{ flex: 1 }}>
+                  Zählt nicht für Volumen, Rekorde und Empfehlung.
+                </Txt>
+              </Row>
+              <TextInput
+                value={s.note ?? ''}
+                onChangeText={(t) => setValue(i, { note: t || undefined })}
+                placeholder="Notiz zum Satz, z. B. Schulter hat gezwickt"
+                placeholderTextColor={colors.muted}
+                maxLength={100}
+                accessibilityLabel={`Notiz zu Satz ${i + 1}`}
+                testID={`${testBase}-note-${i}`}
+                style={[{ color: colors.text, fontSize: 13, paddingVertical: 6 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
+              />
+            </View>
+          ) : s.note ? (
+            <Txt variant="caption" style={{ paddingLeft: 34 }}>
+              📝 {s.note}
+            </Txt>
+          ) : null}
+          </View>
         );
       })}
       <Row gap={8}>

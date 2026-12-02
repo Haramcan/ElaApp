@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import React from 'react';
 import { Linking, View } from 'react-native';
 
@@ -25,6 +26,9 @@ export default function About() {
         </View>
         <Txt variant="h1">FitLife</Txt>
         <Txt variant="small">Version {version}</Txt>
+      </Card>
+      <Card padded={false} style={{ paddingHorizontal: 14 }}>
+        <ListItem title="Einführung ansehen" subtitle="Die wichtigsten Funktionen in 1 Minute" icon="play-circle-outline" chevron onPress={() => router.push('/tour')} />
       </Card>
       <Txt variant="label">Häufige Fragen</Txt>
       {FAQ.map(([q, a]) => (

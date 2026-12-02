@@ -10,7 +10,7 @@ import { addDays, formatDayLabel } from '../../lib/date';
 import { useToday } from '../../lib/hooks';
 import { useHaptics } from '../../lib/platform';
 import { ingredientsFromEntries } from '../../lib/recipes';
-import { MEALS, daySummary, entriesFor } from '../../lib/selectors';
+import { MEALS, daySummary, entriesFor, mealLabel } from '../../lib/selectors';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 import type { FoodEntry, MealType } from '../../lib/types';
@@ -73,6 +73,34 @@ export default function Nutrition() {
         <Button title="Rezepte" icon="chef-hat" variant="secondary" small full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/food/recipes', params: { date } })} testID="nut-recipes" />
         <Button title="Ideen" icon="lightbulb-on-outline" variant="secondary" small full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/food/suggest', params: { date } })} testID="nut-suggest" />
       </Row>
+      <Row gap={10}>
+        <Button title="Essensplan" icon="calendar-month-outline" variant="secondary" small full={false} style={{ flex: 1 }} onPress={() => router.push('/food/meal-plan')} testID="nut-mealplan" />
+        <Button
+          title={`Einkaufsliste${state.shopping.filter((x) => !x.checked).length ? ` (${state.shopping.filter((x) => !x.checked).length})` : ''}`}
+          icon="cart-outline"
+          variant="secondary"
+          small
+          full={false}
+          style={{ flex: 1 }}
+          onPress={() => router.push('/food/shopping')}
+          testID="nut-shopping"
+        />
+      </Row>
+      {(state.mealPlan[date] ?? []).filter((m) => !m.logged).length > 0 ? (
+        <Card style={{ gap: 6, backgroundColor: colors.primarySoft }} onPress={() => router.push('/food/meal-plan')} testID="nut-planned">
+          <Txt variant="small" bold>
+            Für {formatDayLabel(date, today).toLowerCase() === 'heute' ? 'heute' : formatDayLabel(date, today)} geplant:
+          </Txt>
+          {(state.mealPlan[date] ?? [])
+            .filter((m) => !m.logged)
+            .map((m) => (
+              <Txt key={m.id} variant="small">
+                • {mealLabel(m.meal)}: {state.recipes.find((r) => r.id === m.recipeId)?.name ?? '–'}
+              </Txt>
+            ))}
+          <Txt variant="caption">Tippen zum Eintragen im Essensplan</Txt>
+        </Card>
+      ) : null}
 
       {MEALS.map((m) => (
         <MealCard

@@ -85,6 +85,7 @@ export default function Onboarding() {
     else if (notificationsSupported) await requestPermission();
     setBusy(false);
     router.replace('/');
+    setTimeout(() => router.push('/tour'), 300);
   };
 
   const next = () => {

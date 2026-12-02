@@ -7,7 +7,7 @@ import { useToast } from '../../components/Toast';
 import { Badge, Button, Card, EmptyState, Row, Screen, StatTile, Txt } from '../../components/ui';
 import { displayWeight, formatNumber } from '../../lib/calc';
 import { formatDayLabel } from '../../lib/date';
-import { completedSets, estimate1RM, getGymExercise, personalRecords, sessionLogsFromSession, sessionSetCount, sessionVolume } from '../../lib/gym';
+import { doneSets, estimate1RM, getGymExercise, personalRecords, sessionLogsFromSession, sessionSetCount, sessionVolume } from '../../lib/gym';
 import { useToday } from '../../lib/hooks';
 import { confirm } from '../../lib/platform';
 import { useStore } from '../../lib/store';
@@ -58,7 +58,7 @@ export default function GymSessionDetail() {
       ) : null}
 
       {s.exercises.map((log) => {
-        const sets = completedSets(log);
+        const sets = doneSets(log);
         return (
           <Card key={log.key} style={{ gap: 8 }} onPress={() => router.push({ pathname: '/gym/exercise', params: { id: log.exerciseId } })}>
             <Row justify="space-between">
@@ -68,15 +68,18 @@ export default function GymSessionDetail() {
               {prs.has(log.exerciseId) ? <Badge label="Rekord" color={colors.warning} bg={colors.warningSoft} /> : null}
             </Row>
             {sets.map((st, i) => (
-              <Row key={i} justify="space-between">
-                <Txt variant="small">Satz {i + 1}</Txt>
+              <View key={i}>
+              <Row justify="space-between">
+                <Txt variant="small" color={st.warmup ? colors.warning : undefined}>{st.warmup ? 'Aufwärmen' : `Satz ${sets.slice(0, i + 1).filter((x) => !x.warmup).length}`}</Txt>
                 <Txt variant="small" bold>
                   {(st.weightKg ?? 0) > 0 ? fmt(st.weightKg ?? 0) : 'Körpergewicht'} × {st.reps}
                 </Txt>
                 <Txt variant="caption" style={{ width: 90, textAlign: 'right' }}>
-                  {(st.weightKg ?? 0) > 0 ? `1RM ≈ ${formatNumber(displayWeight(estimate1RM(st.weightKg ?? 0, st.reps ?? 0), wu), 1)}` : ''}
+                  {(st.weightKg ?? 0) > 0 && !st.warmup ? `1RM ≈ ${formatNumber(displayWeight(estimate1RM(st.weightKg ?? 0, st.reps ?? 0), wu), 1)}` : ''}
                 </Txt>
               </Row>
+              {st.note ? <Txt variant="caption">📝 {st.note}</Txt> : null}
+              </View>
             ))}
           </Card>
         );

@@ -50,3 +50,13 @@ export function recipeToFood(r: Recipe): FoodItem | null {
 export function ingredientsFromEntries(entries: FoodEntry[]) {
   return entries.map((e) => ({ food: e.food, amount: e.amount }));
 }
+
+/** Shopping list entries for a recipe scaled to the given number of portions */
+export function shoppingFromRecipe(r: Recipe, portions: number): { name: string; amount: string; from: string }[] {
+  const f = portions / Math.max(1, r.servings);
+  return r.ingredients.map((i) => ({
+    name: i.food.name,
+    amount: `${Math.max(1, Math.round((i.amount * f) / 5) * 5)} ${i.food.unit}`,
+    from: r.name,
+  }));
+}

@@ -68,6 +68,7 @@ export default function AppSettings() {
             <Stepper value={s.eatBackPercent} onChange={(v) => set({ eatBackPercent: v })} step={10} min={10} max={100} format={(v) => `${v} %`} label="Anteil" />
           </Row>
         ) : null}
+        <SwitchRow title="Joker-Tag für die Serie" subtitle="Ein verpasster Tag pro Woche lässt deine Serie nicht reißen ❄️" value={s.streakFreeze} onChange={(v) => set({ streakFreeze: v })} icon="snowflake" />
         <SwitchRow title="Nutri-Score anzeigen" value={s.showNutriScore} onChange={(v) => set({ showNutriScore: v })} icon="alpha-a-box" />
       </Card>
 
@@ -107,6 +108,7 @@ export default function AppSettings() {
           <Txt style={{ flex: 1 }}>Standard-Satzpause</Txt>
           <Stepper value={s.gymRestSec} onChange={(v) => set({ gymRestSec: v })} step={15} min={15} max={300} format={(v) => `${v} s`} label="Satzpause" />
         </Row>
+        <SwitchRow title="Sprachansagen" subtitle="„Noch zehn Sekunden“, Übungsnamen im Workout" value={s.voiceCues} onChange={(v) => set({ voiceCues: v })} icon="account-voice" />
         <SwitchRow title="Pausen-Timer automatisch" subtitle="Startet, sobald du einen Satz abhakst" value={s.gymAutoRest} onChange={(v) => set({ gymAutoRest: v })} icon="timer-outline" />
       </Card>
 

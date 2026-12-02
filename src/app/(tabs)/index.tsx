@@ -9,7 +9,7 @@ import { energyValue, formatNumber, formatWeight } from '../../lib/calc';
 import { dateKey, formatDuration, greeting, parseKey } from '../../lib/date';
 import { useNow, useToday } from '../../lib/hooks';
 import { useHaptics } from '../../lib/platform';
-import { challengeProgress, currentStreak, daySummary, latestWeightKg, workoutsThisWeek } from '../../lib/selectors';
+import { challengeProgress, streakInfo, daySummary, latestWeightKg, workoutsThisWeek } from '../../lib/selectors';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 
@@ -33,7 +33,8 @@ export default function Today() {
   const today = useToday();
   const s = useMemo(() => daySummary(state, today), [state, today]);
   const cp = useMemo(() => challengeProgress(state, today), [state, today]);
-  const streak = useMemo(() => currentStreak(state, today), [state, today]);
+  const streakData = useMemo(() => streakInfo(state, today), [state, today]);
+  const streak = streakData.days;
   const unit = state.settings.energyUnit;
   const over = s.remaining < 0;
   const [editSteps, setEditSteps] = useState(false);
@@ -61,6 +62,7 @@ export default function Today() {
           <Row gap={4} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border }}>
             <Icon name="fire" size={18} color={streak > 0 ? colors.fire : colors.muted} />
             <Txt bold testID="streak">{streak}</Txt>
+            {streakData.frozen.length > 0 ? <Txt variant="small">❄️</Txt> : null}
           </Row>
         </Pressable>
       </Row>

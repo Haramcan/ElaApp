@@ -7,6 +7,7 @@ import { displayWeight, formatNumber, parseNumber } from '../lib/calc';
 import { formatClock } from '../lib/date';
 import { formatSets, getGymExercise, lastPerformance, sessionLogsFromDay } from '../lib/gym';
 import { useNow } from '../lib/hooks';
+import { say } from '../lib/voice';
 import { confirm, useHaptics } from '../lib/platform';
 import { useStore } from '../lib/store';
 import { radius, useTheme } from '../lib/theme';
@@ -85,15 +86,26 @@ export function RestTimer({ endAt, total, onChange }: { endAt: number; total: nu
   const now = useNow(250);
   const remaining = Math.max(0, Math.ceil((endAt - now) / 1000));
   const fired = useRef(false);
+  const warned = useRef(false);
+  const { state: st } = useStore();
+  const voice = st.settings.voiceCues;
+
+  useEffect(() => {
+    if (remaining === 10 && !warned.current && total > 15) {
+      warned.current = true;
+      say('Noch zehn Sekunden', voice);
+    }
+  }, [remaining, total, voice]);
 
   useEffect(() => {
     if (remaining === 0 && !fired.current && now > 0) {
       fired.current = true;
+      say('Pause vorbei. Nächster Satz!', voice);
       haptics.success();
       toast({ message: 'Pause vorbei – auf zum nächsten Satz! 💪', icon: 'timer-outline' });
       onChange(null);
     }
-  }, [remaining, now, haptics, toast, onChange]);
+  }, [remaining, now, haptics, toast, onChange, voice]);
 
   const pct = total > 0 ? Math.min(1, Math.max(0, 1 - remaining / total)) : 1;
   return (
