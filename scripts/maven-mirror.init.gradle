@@ -13,7 +13,10 @@ def mirrorFirst = { repos ->
   repos.addFirst(m)
 }
 beforeSettings { settings ->
-  mirrorFirst(settings.pluginManagement.repositories)
+  def pm = settings.pluginManagement.repositories
+  // an empty list means "use the Gradle plugin portal" – keep that when adding the mirror
+  if (pm.isEmpty()) pm.gradlePluginPortal()
+  mirrorFirst(pm)
   redirect(settings.pluginManagement.repositories)
   redirect(settings.dependencyResolutionManagement.repositories)
   mirrorFirst(settings.buildscript.repositories)
