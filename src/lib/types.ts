@@ -87,6 +87,8 @@ export interface Settings {
   quietHours: { enabled: boolean; start: ReminderTime; end: ReminderTime };
   /** lock the app with Face ID / fingerprint */
   appLock: boolean;
+  /** seconds in background before the app locks again */
+  appLockGraceSec: number;
   /** celebrate reached goals with a short animation */
   celebrations: boolean;
   compact: boolean;

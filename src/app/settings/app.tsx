@@ -1,13 +1,29 @@
+import { router } from 'expo-router';
 import React from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
-import { Card, Row, Screen, Segmented, Stepper, SwitchRow, Txt } from '../../components/ui';
+import { Card, ListItem, Row, Screen, Segmented, Stepper, SwitchRow, Txt } from '../../components/ui';
+import { lockSupport, unlockApp } from '../../lib/appLock';
 import { useStore } from '../../lib/store';
 
 export default function AppSettings() {
   const { state, actions } = useStore();
   const s = state.settings;
   const set = actions.updateSettings;
+
+  const toggleLock = async (on: boolean) => {
+    if (!on) {
+      // turning it off also needs the owner
+      if (Platform.OS === 'web' || (await unlockApp('App-Sperre ausschalten'))) set({ appLock: false });
+      return;
+    }
+    const support = await lockSupport();
+    if (support === 'none') {
+      Alert.alert('Nicht möglich', 'Richte zuerst Face ID, einen Fingerabdruck oder einen Gerätecode in den Systemeinstellungen ein.');
+      return;
+    }
+    if (await unlockApp('App-Sperre einschalten')) set({ appLock: true });
+  };
 
   return (
     <Screen edges={['bottom']}>
@@ -23,6 +39,14 @@ export default function AppSettings() {
           ]}
           value={s.theme}
           onChange={(v) => set({ theme: v })}
+        />
+        <ListItem
+          title="Mehr Aussehen-Optionen"
+          subtitle="Akzentfarbe, Echtes Schwarz, Schriftgröße, Startseite"
+          icon="palette-outline"
+          chevron
+          onPress={() => router.push('/settings/appearance')}
+          testID="app-appearance"
         />
         <Txt bold>Energieeinheit</Txt>
         <Segmented
@@ -122,6 +146,33 @@ export default function AppSettings() {
           icon="shoe-print"
         />
         <SwitchRow title="Haptisches Feedback" subtitle="Vibration bei Aktionen" value={s.haptics} onChange={(v) => set({ haptics: v })} icon="vibrate" />
+      </Card>
+
+      <Txt variant="label">Privatsphäre</Txt>
+      <Card padded={false} style={{ paddingHorizontal: 14 }}>
+        <SwitchRow
+          title="App-Sperre"
+          subtitle={Platform.OS === 'web' ? 'Nur in der installierten App verfügbar' : 'Mit Face ID, Fingerabdruck oder Gerätecode entsperren'}
+          value={s.appLock}
+          onChange={(v) => void toggleLock(v)}
+          icon="lock-outline"
+          testID="app-lock-switch"
+        />
+        {s.appLock ? (
+          <View style={{ paddingBottom: 12, gap: 8 }}>
+            <Txt variant="small">Sperren nach</Txt>
+            <Segmented
+              options={[
+                { value: 0, label: 'Sofort' },
+                { value: 60, label: '1 Min.' },
+                { value: 300, label: '5 Min.' },
+                { value: 900, label: '15 Min.' },
+              ]}
+              value={s.appLockGraceSec}
+              onChange={(v) => set({ appLockGraceSec: v })}
+            />
+          </View>
+        ) : null}
       </Card>
     </Screen>
   );

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Card, Divider, ListItem, Row, Screen, Txt } from '../../components/ui';
 import { ACTIVITY_LABELS, energyValue, formatNumber, formatWeight } from '../../lib/calc';
@@ -52,6 +52,7 @@ export default function More() {
         { title: 'Apple Health / Health Connect', subtitle: state.settings.healthSync ? 'Verbunden' : 'Nicht verbunden', icon: 'heart-pulse', href: '/settings/health', testID: 'more-health' },
         { title: 'Widgets & Live-Anzeige', subtitle: 'Homescreen, Dynamic Island', icon: 'widgets-outline', href: '/settings/widgets', testID: 'more-widgets' },
         { title: 'KI-Foto-Erkennung', subtitle: 'API-Schlüssel', icon: 'robot-outline', href: '/settings/ai' },
+        { title: 'Aussehen & Startseite', subtitle: 'Farbe, Schrift, Karten sortieren', icon: 'palette-outline', href: '/settings/appearance', testID: 'more-appearance' },
         { title: 'App-Einstellungen', subtitle: 'Design, Einheiten, Haptik, Workout', icon: 'tune', href: '/settings/app', testID: 'more-app' },
         { title: 'Daten & Backup', subtitle: 'Export, Import, Zurücksetzen', icon: 'database-outline', href: '/settings/data', testID: 'more-data' },
         { title: 'Info & Hilfe', icon: 'information-outline', href: '/settings/about' },
@@ -64,10 +65,23 @@ export default function More() {
       <Txt variant="title">Mehr</Txt>
       <Card onPress={() => router.push('/settings/profile')}>
         <Row gap={14}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="h1" color={colors.onPrimary}>
-              {(p.name || '?').slice(0, 1).toUpperCase()}
-            </Txt>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: state.settings.avatar ? colors.primarySoft : colors.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {state.settings.avatar ? (
+              <Text style={{ fontSize: 30 }}>{state.settings.avatar}</Text>
+            ) : (
+              <Txt variant="h1" color={colors.onPrimary}>
+                {(p.name || '?').slice(0, 1).toUpperCase()}
+              </Txt>
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Txt variant="h2">{p.name || 'Dein Profil'}</Txt>

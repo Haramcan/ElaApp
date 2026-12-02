@@ -56,15 +56,17 @@ export function Txt({
   numberOfLines?: number;
   selectable?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, scale } = useTheme();
   const v = textVariants[variant];
+  const lh = (v as TextStyle).lineHeight;
+  const scaled = scale !== 1 ? { fontSize: (v as TextStyle).fontSize! * scale, lineHeight: lh ? lh * scale : undefined } : null;
   const defaultColor = variant === 'caption' || variant === 'small' || variant === 'label' ? colors.textSecondary : colors.text;
   return (
     <Text
       testID={testID}
       numberOfLines={numberOfLines}
       selectable={selectable}
-      style={[v, { color: color ?? defaultColor }, center && { textAlign: 'center' }, bold && { fontWeight: '700' }, style]}
+      style={[v, scaled, { color: color ?? defaultColor }, center && { textAlign: 'center' }, bold && { fontWeight: '700' }, style]}
     >
       {children}
     </Text>
@@ -100,13 +102,13 @@ export function Screen({
   refreshControl?: React.ReactElement<any>;
   keyboardShouldPersistTaps?: 'always' | 'handled' | 'never';
 }) {
-  const { colors } = useTheme();
-  const pad = padded ? { padding: spacing.lg, paddingBottom: 48 } : undefined;
+  const { colors, compact } = useTheme();
+  const pad = padded ? { padding: compact ? spacing.md : spacing.lg, paddingBottom: 48 } : undefined;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[pad, { gap: spacing.md }, contentStyle]}
+          contentContainerStyle={[pad, { gap: compact ? spacing.sm : spacing.md }, contentStyle]}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           refreshControl={refreshControl}
           showsVerticalScrollIndicator={false}
@@ -133,11 +135,11 @@ export function Card({
   padded?: boolean;
   testID?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, compact } = useTheme();
   const base: ViewStyle = {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    padding: padded ? spacing.lg : 0,
+    padding: padded ? (compact ? spacing.md : spacing.lg) : 0,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   };

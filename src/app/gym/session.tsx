@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RestTimer, SetField, useStartGym } from '../../components/gym';
+import { useCelebrate } from '../../components/Celebration';
 import { useToast } from '../../components/Toast';
 import { Badge, Button, Card, Chip, EmptyState, Icon, IconButton, Row, Txt } from '../../components/ui';
 import { displayWeight, formatNumber, toKg } from '../../lib/calc';
@@ -47,6 +48,7 @@ function ActiveSession({ session }: { session: GymSession }) {
   const { state, actions } = useStore();
   const { colors } = useTheme();
   const toast = useToast();
+  const celebrate = useCelebrate();
   const haptics = useHaptics();
   const now = useNow(1000);
   const [rest, setRest] = useState<{ endAt: number; total: number } | null>(null);
@@ -81,6 +83,7 @@ function ActiveSession({ session }: { session: GymSession }) {
     haptics.success();
     if (prs.length > 0) {
       const names = prs.map((p) => getGymExercise(state, p.exerciseId)?.name ?? '').filter(Boolean);
+      celebrate({ emoji: '🏆', title: prs.length > 1 ? `${prs.length} neue Rekorde!` : 'Neuer Rekord!', subtitle: names.slice(0, 2).join(', ') });
       toast({ message: `Neuer Rekord: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ' …' : ''} 🏆`, icon: 'trophy', duration: 4000 });
     } else {
       toast({ message: 'Training gespeichert – stark! 💪', icon: 'check' });

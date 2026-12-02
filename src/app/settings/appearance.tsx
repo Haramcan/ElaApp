@@ -1,0 +1,185 @@
+import React from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
+
+import { Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt } from '../../components/ui';
+import { useStore } from '../../lib/store';
+import { ACCENTS, radius, useTheme } from '../../lib/theme';
+import type { AccentColor, DashboardCardId, FontScale } from '../../lib/types';
+
+const CARD_LABELS: Record<DashboardCardId, { label: string; icon: string }> = {
+  calories: { label: 'Kalorien & Makros', icon: 'fire' },
+  quick: { label: 'Schnellaktionen', icon: 'lightning-bolt' },
+  water: { label: 'Wasser', icon: 'cup-water' },
+  challenges: { label: 'Tages-Challenges', icon: 'arm-flex' },
+  stats: { label: 'Schritte & Trainings', icon: 'shoe-print' },
+  supplements: { label: 'Supplements', icon: 'pill' },
+  drinks: { label: 'Koffein & Alkohol', icon: 'coffee-outline' },
+  cycle: { label: 'Zyklus', icon: 'calendar-heart' },
+  fastWeight: { label: 'Fasten & Gewicht', icon: 'timer-sand' },
+  wellbeing: { label: 'Schlaf & Stimmung', icon: 'weather-night' },
+  shortcuts: { label: 'Ideen & Rückblick', icon: 'lightbulb-on-outline' },
+  tip: { label: 'Tipp des Tages', icon: 'lightbulb-outline' },
+};
+
+const AVATARS = ['', '💪', '🏋️', '🏃', '🧘', '🚴', '🥗', '🔥', '⚡', '🦁', '🐺', '🦊', '🐼', '🌸', '🌟', '😎', '👑', '❤️'];
+
+export default function Appearance() {
+  const { state, actions } = useStore();
+  const { colors, isDark } = useTheme();
+  const s = state.settings;
+  const set = actions.updateSettings;
+  const order = s.dashboardCards;
+
+  const move = (id: DashboardCardId, dir: -1 | 1) => {
+    const list = [...order];
+    const i = list.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    set({ dashboardCards: list });
+  };
+  const toggleCard = (id: DashboardCardId, visible: boolean) =>
+    set({ hiddenCards: visible ? s.hiddenCards.filter((x) => x !== id) : [...s.hiddenCards, id] });
+
+  return (
+    <Screen edges={['bottom']}>
+      <Txt variant="label">Farbe</Txt>
+      <Card style={{ gap: 12 }}>
+        <Row gap={10} wrap justify="space-between">
+          {(Object.keys(ACCENTS) as AccentColor[]).map((a) => {
+            const sel = s.accent === a;
+            const c = isDark ? ACCENTS[a].dark : ACCENTS[a].light;
+            return (
+              <Pressable
+                key={a}
+                onPress={() => set({ accent: a })}
+                accessibilityRole="button"
+                accessibilityLabel={`Akzentfarbe ${ACCENTS[a].name}`}
+                accessibilityState={{ selected: sel }}
+                testID={`accent-${a}`}
+                style={{ alignItems: 'center', gap: 4, width: 44 }}
+              >
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    backgroundColor: c,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: sel ? 3 : 0,
+                    borderColor: colors.text,
+                  }}
+                >
+                  {sel ? <Icon name="check" size={20} color="#fff" /> : null}
+                </View>
+                <Txt variant="caption">{ACCENTS[a].name}</Txt>
+              </Pressable>
+            );
+          })}
+        </Row>
+        <Txt bold>Design</Txt>
+        <Segmented
+          testIDPrefix="appearance-theme"
+          options={[
+            { value: 'system', label: 'System' },
+            { value: 'light', label: 'Hell' },
+            { value: 'dark', label: 'Dunkel' },
+          ]}
+          value={s.theme}
+          onChange={(v) => set({ theme: v })}
+        />
+        <SwitchRow title="Echtes Schwarz" subtitle="Im Dunkelmodus – schont den Akku bei OLED-Displays" value={s.amoled} onChange={(v) => set({ amoled: v })} icon="circle" testID="amoled" />
+      </Card>
+
+      <Txt variant="label">Text & Layout</Txt>
+      <Card style={{ gap: 12 }}>
+        <Txt bold>Schriftgröße</Txt>
+        <Segmented
+          testIDPrefix="font"
+          options={[
+            { value: 'small' as FontScale, label: 'Klein' },
+            { value: 'normal' as FontScale, label: 'Normal' },
+            { value: 'large' as FontScale, label: 'Groß' },
+            { value: 'xlarge' as FontScale, label: 'Sehr groß' },
+          ]}
+          value={s.fontScale}
+          onChange={(v) => set({ fontScale: v })}
+        />
+        <Txt variant="small">So sieht Text in dieser Größe aus.</Txt>
+        <SwitchRow title="Kompakt" subtitle="Weniger Abstände – mehr auf einen Blick" value={s.compact} onChange={(v) => set({ compact: v })} icon="arrow-collapse-vertical" testID="compact" />
+        <Txt bold>Kalorienring zeigt</Txt>
+        <Segmented
+          options={[
+            { value: 'remaining', label: 'Übrig' },
+            { value: 'eaten', label: 'Gegessen' },
+          ]}
+          value={s.ringMode}
+          onChange={(v) => set({ ringMode: v })}
+        />
+        <SwitchRow title="Feier-Animationen" subtitle="Kurze Animation, wenn du ein Ziel erreichst" value={s.celebrations} onChange={(v) => set({ celebrations: v })} icon="party-popper" />
+      </Card>
+
+      <Txt variant="label">Profilbild</Txt>
+      <Card>
+        <Row gap={8} wrap>
+          {AVATARS.map((a) => {
+            const sel = s.avatar === a;
+            return (
+              <Pressable
+                key={a || 'none'}
+                onPress={() => set({ avatar: a })}
+                accessibilityRole="button"
+                accessibilityLabel={a ? `Profilbild ${a}` : 'Kein Profilbild (Initiale)'}
+                testID={`avatar-${a || 'none'}`}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: sel ? colors.primarySoft : colors.cardAlt,
+                  borderWidth: sel ? 2 : 0,
+                  borderColor: colors.primary,
+                }}
+              >
+                {a ? <Text style={{ fontSize: 22 }}>{a}</Text> : <Txt bold>{(state.profile.name || '?').slice(0, 1).toUpperCase()}</Txt>}
+              </Pressable>
+            );
+          })}
+        </Row>
+      </Card>
+
+      <Txt variant="label">Startseite</Txt>
+      <Txt variant="caption">Karten ein- und ausblenden und mit den Pfeilen sortieren.</Txt>
+      <Card padded={false} style={{ paddingHorizontal: 12 }}>
+        {order.map((id, i) => {
+          const visible = !s.hiddenCards.includes(id);
+          return (
+            <View key={id}>
+              {i > 0 ? <Divider /> : null}
+              <Row gap={6} style={{ paddingVertical: 8 }}>
+                <View style={{ width: 34, height: 34, borderRadius: radius.sm, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={CARD_LABELS[id].icon} size={18} color={visible ? colors.primary : colors.muted} />
+                </View>
+                <Txt bold style={{ flex: 1, opacity: visible ? 1 : 0.5 }}>
+                  {CARD_LABELS[id].label}
+                </Txt>
+                <IconButton icon="chevron-up" size={18} label="Nach oben" onPress={() => move(id, -1)} disabled={i === 0} />
+                <IconButton icon="chevron-down" size={18} label="Nach unten" onPress={() => move(id, 1)} disabled={i === order.length - 1} />
+                <Switch
+                  value={visible}
+                  onValueChange={(v: boolean) => toggleCard(id, v)}
+                  testID={`card-${id}`}
+                  accessibilityLabel={CARD_LABELS[id].label}
+                  trackColor={{ false: colors.track, true: colors.primary }}
+                  thumbColor="#ffffff"
+                />
+              </Row>
+            </View>
+          );
+        })}
+      </Card>
+    </Screen>
+  );
+}

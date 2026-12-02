@@ -1,6 +1,7 @@
 import { useColorScheme } from 'react-native';
 
 import { useStore } from './store';
+import type { AccentColor, FontScale } from './types';
 
 export const lightColors = {
   bg: '#f4f5f2',
@@ -56,12 +57,50 @@ export const darkColors: Colors = {
   fire: '#d95926',
 };
 
+/** accent colours: [light primary, light soft, dark primary, dark soft, text on dark primary] */
+export const ACCENTS: Record<AccentColor, { name: string; light: string; lightSoft: string; dark: string; darkSoft: string; onDark: string }> = {
+  green: { name: 'Grün', light: '#15803d', lightSoft: '#dcfce7', dark: '#22c55e', darkSoft: '#173a24', onDark: '#06210f' },
+  blue: { name: 'Blau', light: '#1d4ed8', lightSoft: '#dbeafe', dark: '#60a5fa', darkSoft: '#172a46', onDark: '#04121f' },
+  purple: { name: 'Lila', light: '#7c3aed', lightSoft: '#ede9fe', dark: '#a78bfa', darkSoft: '#2a1f47', onDark: '#140a2e' },
+  pink: { name: 'Pink', light: '#db2777', lightSoft: '#fce7f3', dark: '#f472b6', darkSoft: '#3f1a2e', onDark: '#2a0716' },
+  orange: { name: 'Orange', light: '#c2410c', lightSoft: '#ffedd5', dark: '#fb923c', darkSoft: '#3d2210', onDark: '#2a1203' },
+  red: { name: 'Rot', light: '#b91c1c', lightSoft: '#fee2e2', dark: '#f87171', darkSoft: '#3b1515', onDark: '#2a0606' },
+  teal: { name: 'Türkis', light: '#0f766e', lightSoft: '#ccfbf1', dark: '#2dd4bf', darkSoft: '#11302d', onDark: '#04201d' },
+};
+
+export const FONT_SCALES: Record<FontScale, number> = { small: 0.9, normal: 1, large: 1.12, xlarge: 1.25 };
+
+export function buildColors(isDark: boolean, accent: AccentColor = 'green', amoled = false): Colors {
+  const base = isDark ? darkColors : lightColors;
+  const a = ACCENTS[accent] ?? ACCENTS.green;
+  const c: Colors = {
+    ...base,
+    primary: isDark ? a.dark : a.light,
+    primarySoft: isDark ? a.darkSoft : a.lightSoft,
+    onPrimary: isDark ? a.onDark : '#ffffff',
+  };
+  if (isDark && amoled) {
+    c.bg = '#000000';
+    c.card = '#0c0c0c';
+    c.cardAlt = '#171717';
+    c.border = '#242424';
+    c.track = '#1f1f1f';
+  }
+  return c;
+}
+
 export function useTheme() {
   const scheme = useColorScheme();
   const { state } = useStore();
-  const mode = state.settings.theme;
-  const isDark = mode === 'dark' || (mode === 'system' && scheme === 'dark');
-  return { colors: isDark ? darkColors : lightColors, isDark };
+  const s = state.settings;
+  const isDark = s.theme === 'dark' || (s.theme === 'system' && scheme === 'dark');
+  return {
+    colors: buildColors(isDark, s.accent, s.amoled),
+    isDark,
+    /** font size multiplier */
+    scale: FONT_SCALES[s.fontScale] ?? 1,
+    compact: !!s.compact,
+  };
 }
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22 };

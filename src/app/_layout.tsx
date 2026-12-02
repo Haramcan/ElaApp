@@ -5,6 +5,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects } from '../components/AppEffects';
+import { AppLockGate } from '../components/AppLock';
+import { CelebrationProvider } from '../components/Celebration';
 import { ToastProvider } from '../components/Toast';
 import { StoreProvider, useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -47,6 +49,7 @@ function ThemedApp() {
   return (
     <ThemeProvider value={navTheme}>
       <ToastProvider>
+        <CelebrationProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <AppEffects />
         <Stack
@@ -115,6 +118,8 @@ function ThemedApp() {
           <Stack.Screen name="settings/data" options={{ title: 'Daten & Backup' }} />
           <Stack.Screen name="settings/about" options={{ title: 'Info & Hilfe' }} />
         </Stack>
+        <AppLockGate />
+        </CelebrationProvider>
       </ToastProvider>
     </ThemeProvider>
   );

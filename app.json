@@ -162,6 +162,12 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "FitLife nutzt Face ID, um die App zu entsperren, wenn du die App-Sperre aktivierst."
+        }
       ]
     ],
     "experiments": {

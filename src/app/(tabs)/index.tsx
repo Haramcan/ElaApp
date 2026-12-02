@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ProgressRing } from '../../components/charts';
+import { CycleCard, DrinksCard, SupplementsCard } from '../../components/DashboardCards';
 import { WellbeingCard } from '../../components/WellbeingCard';
 import { Badge, Button, Card, Icon, IconButton, NumberInput, ProgressBar, Row, Screen, SectionHeader, Txt } from '../../components/ui';
 import { energyValue, formatNumber, formatWeight } from '../../lib/calc';
@@ -12,6 +13,7 @@ import { useHaptics } from '../../lib/platform';
 import { challengeProgress, streakInfo, daySummary, latestWeightKg, workoutsThisWeek } from '../../lib/selectors';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
+import type { DashboardCardId } from '../../lib/types';
 
 const TIPS = [
   'Trink vor jeder Mahlzeit ein Glas Wasser – das hilft beim Sättigungsgefühl.',
@@ -48,33 +50,17 @@ export default function Today() {
     if (ml > 0 && before < s.waterGoal && before + ml >= s.waterGoal) haptics.success();
   };
 
-  return (
-    <Screen>
-      <Row justify="space-between" align="flex-start">
-        <View style={{ flex: 1 }}>
-          <Txt variant="small">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</Txt>
-          <Txt variant="h1" numberOfLines={1}>
-            {greeting()}
-            {state.profile.name ? `, ${state.profile.name}` : ''}!
-          </Txt>
-        </View>
-        <Pressable onPress={() => router.push('/achievements')} accessibilityRole="button" accessibilityLabel={`Serie: ${streak} Tage`}>
-          <Row gap={4} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border }}>
-            <Icon name="fire" size={18} color={streak > 0 ? colors.fire : colors.muted} />
-            <Txt bold testID="streak">{streak}</Txt>
-            {streakData.frozen.length > 0 ? <Txt variant="small">❄️</Txt> : null}
-          </Row>
-        </Pressable>
-      </Row>
-
+  const sections: Record<DashboardCardId, React.ReactNode> = {
+    calories: (
+      <>
       {/* Calories */}
       <Card testID="calorie-card" onPress={() => router.push('/nutrition')}>
         <Row gap={16}>
           <ProgressRing size={148} stroke={13} progress={s.goal > 0 ? s.eaten / s.goal : 0} color={over ? colors.danger : colors.primary}>
             <Txt variant="number" testID="kcal-remaining" color={over ? colors.danger : colors.text}>
-              {formatNumber(energyValue(Math.abs(s.remaining), unit))}
+              {formatNumber(energyValue(state.settings.ringMode === 'eaten' ? s.eaten : Math.abs(s.remaining), unit))}
             </Txt>
-            <Txt variant="caption">{over ? `${unit} zu viel` : `${unit} übrig`}</Txt>
+            <Txt variant="caption">{state.settings.ringMode === 'eaten' ? `${unit} gegessen` : over ? `${unit} zu viel` : `${unit} übrig`}</Txt>
           </ProgressRing>
           <View style={{ flex: 1, gap: 10 }}>
             <Stat icon="target" label="Ziel" value={formatNumber(energyValue(s.goal, unit))} />
@@ -94,6 +80,10 @@ export default function Today() {
         ) : null}
       </Card>
 
+      </>
+    ),
+    quick: (
+      <>
       {/* Quick actions */}
       <Row gap={10}>
         <QuickAction icon="barcode-scan" label="Scannen" onPress={() => router.push('/scan')} testID="qa-scan" />
@@ -102,6 +92,10 @@ export default function Today() {
         <QuickAction icon="run" label="Aktivität" onPress={() => router.push('/workout/log')} testID="qa-workout" />
       </Row>
 
+      </>
+    ),
+    water: (
+      <>
       {/* Water */}
       <Card testID="water-card">
         <Row justify="space-between">
@@ -128,6 +122,10 @@ export default function Today() {
         ) : null}
       </Card>
 
+      </>
+    ),
+    challenges: (
+      <>
       {/* Challenges */}
       <SectionHeader title="Tages-Challenges" action="Alle" onAction={() => router.push('/challenge')} testID="challenges-all" />
       <Card testID="challenge-card">
@@ -177,6 +175,10 @@ export default function Today() {
         )}
       </Card>
 
+      </>
+    ),
+    stats: (
+      <>
       {/* Steps & workouts */}
       <Row gap={10} align="stretch">
         <Card style={{ flex: 1, gap: 8 }} testID="steps-card" onPress={() => {
@@ -230,6 +232,10 @@ export default function Today() {
         </Card>
       ) : null}
 
+      </>
+    ),
+    fastWeight: (
+      <>
       {/* Fasting + weight */}
       <Row gap={10} align="stretch">
         <FastingMini />
@@ -248,8 +254,16 @@ export default function Today() {
         </Card>
       </Row>
 
+      </>
+    ),
+    wellbeing: (
+      <>
       <WellbeingCard date={today} />
 
+      </>
+    ),
+    shortcuts: (
+      <>
       <Row gap={10} align="stretch">
         <Card style={{ flex: 1, gap: 6 }} onPress={() => router.push('/food/suggest')} testID="dash-suggest">
           <Icon name="silverware-variant" color={colors.primary} />
@@ -267,12 +281,48 @@ export default function Today() {
         </Card>
       </Row>
 
+      </>
+    ),
+    tip: (
+      <>
       <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Icon name="lightbulb-on-outline" color={colors.warning} />
         <Txt variant="small" style={{ flex: 1 }}>
           {tip}
         </Txt>
       </Card>
+      </>
+    ),
+    supplements: <SupplementsCard date={today} />,
+    drinks: <DrinksCard date={today} />,
+    cycle: <CycleCard date={today} />,
+  };
+  const visible = state.settings.dashboardCards.filter((id) => !state.settings.hiddenCards.includes(id));
+
+  return (
+    <Screen>
+      <Row justify="space-between" align="flex-start">
+        <View style={{ flex: 1 }}>
+          <Txt variant="small">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</Txt>
+          <Txt variant="h1" numberOfLines={1}>
+            {state.settings.avatar ? `${state.settings.avatar} ` : ''}
+            {greeting()}
+            {state.profile.name ? `, ${state.profile.name}` : ''}!
+          </Txt>
+        </View>
+        <Pressable onPress={() => router.push('/achievements')} accessibilityRole="button" accessibilityLabel={`Serie: ${streak} Tage`}>
+          <Row gap={4} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border }}>
+            <Icon name="fire" size={18} color={streak > 0 ? colors.fire : colors.muted} />
+            <Txt bold testID="streak">{streak}</Txt>
+            {streakData.frozen.length > 0 ? <Txt variant="small">❄️</Txt> : null}
+          </Row>
+        </Pressable>
+      </Row>
+
+      {visible.map((id) => (
+        <React.Fragment key={id}>{sections[id]}</React.Fragment>
+      ))}
+      <Button title="Startseite anpassen" icon="view-dashboard-edit-outline" variant="ghost" small onPress={() => router.push('/settings/appearance')} testID="dash-customize" />
     </Screen>
   );
 }

@@ -14,7 +14,9 @@ import { onWidgetWaterTap, takePendingWidgetWater } from '../widgets/widgetSync'
 import { useToday } from '../lib/hooks';
 import { notificationsSupported, setupNotificationHandler, syncNotifications } from '../lib/notifications';
 import { useHaptics } from '../lib/platform';
+import { challengeProgress } from '../lib/selectors';
 import { useStore } from '../lib/store';
+import { useCelebrate } from './Celebration';
 import { useToast } from './Toast';
 
 setupNotificationHandler();
@@ -23,6 +25,7 @@ setupNotificationHandler();
 export function AppEffects() {
   const { state, actions, ready } = useStore();
   const toast = useToast();
+  const celebrate = useCelebrate();
   const haptics = useHaptics();
   const today = useToday();
   const stateRef = useRef(state);
@@ -81,11 +84,39 @@ export function AppEffects() {
       const a = ACHIEVEMENTS.find((x) => x.id === ids[0]);
       if (a) {
         haptics.success();
+        celebrate({ emoji: '🏆', title: 'Erfolg freigeschaltet', subtitle: a.title });
         toast({ message: `Erfolg freigeschaltet: ${a.title}`, icon: 'trophy', actionLabel: 'Ansehen', onAction: () => router.push('/achievements') });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, state]);
+
+  // --- celebrate daily goals the moment they are reached
+  const goalFlags = useRef<{ date: string; water: boolean; steps: boolean; challenges: boolean } | null>(null);
+  useEffect(() => {
+    if (!ready || !state.onboarded) return;
+    const ch = challengeProgress(state, today);
+    const now = {
+      date: today,
+      water: (state.water[today] ?? 0) >= state.goals.waterMl && state.goals.waterMl > 0,
+      steps: (state.steps[today] ?? 0) >= state.goals.steps && state.goals.steps > 0,
+      challenges: ch.total > 0 && ch.completed === ch.total,
+    };
+    const prev = goalFlags.current;
+    goalFlags.current = now;
+    if (!prev || prev.date !== today) return;
+    if (now.challenges && !prev.challenges) {
+      haptics.success();
+      celebrate({ emoji: '💪', title: 'Alle Challenges geschafft!', subtitle: 'Heute alles erledigt – stark!' });
+    } else if (now.water && !prev.water) {
+      haptics.success();
+      celebrate({ emoji: '💧', title: 'Wasserziel erreicht!', subtitle: 'Gut hydriert durch den Tag.' });
+    } else if (now.steps && !prev.steps) {
+      haptics.success();
+      celebrate({ emoji: '👟', title: 'Schrittziel erreicht!', subtitle: `${state.goals.steps.toLocaleString('de-DE')} Schritte` });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, state.onboarded, state.water, state.steps, state.challengeLog, state.challenges, state.goals, today]);
 
   // --- home screen widget + Live Activity / ongoing notification
   const lastWidget = useRef('');

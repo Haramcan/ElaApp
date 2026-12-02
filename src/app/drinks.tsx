@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useToast } from '../components/Toast';
 import { BarChart } from '../components/charts';
-import { Button, Card, ProgressBar, Row, Screen, SectionHeader, SwitchRow, Txt } from '../components/ui';
+import { Button, Card, Divider, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { lastNDays, weekdayShort } from '../lib/date';
 import { DRINK_PRESETS, weeklyStandardDrinks } from '../lib/drinks';
@@ -105,6 +105,31 @@ export default function Drinks() {
           onChange={(v) => actions.updateSettings({ drinksToDiary: v })}
           icon="notebook-outline"
         />
+        <Divider />
+        <Row justify="space-between" style={{ paddingVertical: 12 }}>
+          <Txt style={{ flex: 1 }}>Koffein-Limit pro Tag</Txt>
+          <Stepper
+            value={limit}
+            onChange={(v) => actions.updateSettings({ caffeineLimitMg: v })}
+            step={25}
+            min={50}
+            max={800}
+            format={(v) => `${v} mg`}
+            label="Koffein-Limit"
+          />
+        </Row>
+        <Divider />
+        <Row justify="space-between" style={{ paddingVertical: 12 }}>
+          <Txt style={{ flex: 1 }}>Alkohol-Limit pro Woche</Txt>
+          <Stepper
+            value={state.settings.alcoholWeeklyLimit}
+            onChange={(v) => actions.updateSettings({ alcoholWeeklyLimit: v })}
+            min={0}
+            max={30}
+            format={(v) => `${v} Gl.`}
+            label="Alkohol-Limit"
+          />
+        </Row>
       </Card>
 
       <SectionHeader title="Koffein (7 Tage)" />

@@ -64,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   avatar: '',
   quietHours: { enabled: false, start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } },
   appLock: false,
+  appLockGraceSec: 60,
   celebrations: true,
   compact: false,
   healthSync: false,

@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 
 import { useToast } from '../../components/Toast';
-import { Button, Card, Divider, Icon, ListItem, Row, Screen, Txt } from '../../components/ui';
+import { Button, Card, Divider, Icon, ListItem, Row, Screen, Stepper, SwitchRow, TimeField, Txt } from '../../components/ui';
 import {
   getPermissionState,
   notificationsSupported,
@@ -32,6 +32,8 @@ export default function RemindersScreen() {
   useFocusEffect(refresh);
 
   const anyOn = state.reminders.some((r) => r.enabled);
+  const qh = state.settings.quietHours;
+  const setQh = (patch: Partial<typeof qh>) => actions.updateSettings({ quietHours: { ...qh, ...patch } });
 
   return (
     <Screen edges={['bottom']}>
@@ -122,6 +124,45 @@ export default function RemindersScreen() {
       </Card>
 
       <Button title="Eigene Erinnerung hinzufügen" icon="plus" variant="soft" onPress={() => router.push('/settings/reminder-edit')} testID="rem-add" />
+
+      <Txt variant="label">Feinschliff</Txt>
+      <Card padded={false} style={{ paddingHorizontal: 14 }}>
+        <SwitchRow
+          title="Ruhezeiten"
+          subtitle="In diesem Zeitraum kommen keine Erinnerungen"
+          value={qh.enabled}
+          onChange={(v) => setQh({ enabled: v })}
+          icon="sleep"
+          testID="quiet-switch"
+        />
+        {qh.enabled ? (
+          <View style={{ gap: 8, paddingBottom: 12 }}>
+            <Row justify="space-between">
+              <Txt variant="small">Von</Txt>
+              <TimeField hour={qh.start.hour} minute={qh.start.minute} onChange={(h, m) => setQh({ start: { hour: h, minute: m } })} testID="quiet-start" />
+            </Row>
+            <Row justify="space-between">
+              <Txt variant="small">Bis</Txt>
+              <TimeField hour={qh.end.hour} minute={qh.end.minute} onChange={(h, m) => setQh({ end: { hour: h, minute: m } })} testID="quiet-end" />
+            </Row>
+          </View>
+        ) : null}
+        <Divider />
+        <Row justify="space-between" style={{ paddingVertical: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Txt>Training-Erinnerung nach</Txt>
+            <Txt variant="caption">Tage ohne Training, bis „Lange nicht trainiert“ kommt</Txt>
+          </View>
+          <Stepper
+            value={state.settings.inactivityDays}
+            onChange={(v) => actions.updateSettings({ inactivityDays: v })}
+            min={1}
+            max={14}
+            format={(v) => `${v} ${v === 1 ? 'Tag' : 'Tage'}`}
+            label="Tage ohne Training"
+          />
+        </Row>
+      </Card>
       {notificationsSupported ? (
         <Button
           title="Test-Benachrichtigung senden"
