@@ -1,17 +1,30 @@
-// Redirects Maven Central (repo.maven.apache.org / repo1.maven.org) to Google's official Maven Central mirror.
-// Used when the default host rate-limits (HTTP 429). Install: copy into $GRADLE_USER_HOME/init.d/
+// Uses Google's official Maven Central mirror first and redirects Maven Central (repo.maven.apache.org / repo1.maven.org) to it.
+// Needed when Maven Central rate-limits (HTTP 429) – also for artifacts the Gradle plugin portal would forward to Central.
+// Install: copy into $GRADLE_USER_HOME/init.d/
 def MIRROR = 'https://storage.googleapis.com/maven-central/maven2/'
+def isCentral = { r -> r instanceof MavenArtifactRepository && (r.url.toString().contains('repo.maven.apache.org') || r.url.toString().contains('repo1.maven.org')) }
 def redirect = { repos ->
-  repos.configureEach { r ->
-    if (r instanceof MavenArtifactRepository && (r.url.toString().contains('repo.maven.apache.org') || r.url.toString().contains('repo1.maven.org'))) r.url = MIRROR
-  }
+  repos.configureEach { r -> if (isCentral(r)) r.url = MIRROR }
+}
+def mirrorFirst = { repos ->
+  if (repos.findByName('CentralMirror') != null) return
+  def m = repos.maven { name = 'CentralMirror'; url = MIRROR }
+  repos.remove(m)
+  repos.addFirst(m)
 }
 beforeSettings { settings ->
+  mirrorFirst(settings.pluginManagement.repositories)
   redirect(settings.pluginManagement.repositories)
   redirect(settings.dependencyResolutionManagement.repositories)
+  mirrorFirst(settings.buildscript.repositories)
   redirect(settings.buildscript.repositories)
 }
 allprojects {
+  mirrorFirst(buildscript.repositories)
   redirect(buildscript.repositories)
   redirect(repositories)
+  afterEvaluate {
+    // only where the project declares its own repositories (keeps FAIL_ON_PROJECT_REPOS builds working)
+    if (!repositories.isEmpty()) mirrorFirst(repositories)
+  }
 }
