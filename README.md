@@ -43,12 +43,16 @@ Eine vollständige Fitness-App für **iOS und Android** (Expo / React Native, Ty
 - Wasser-Tracker, Schrittzähler (Gerätesensor + manuell), Intervallfasten (12:12 bis 24 h)
 - Gewicht, Körperfett & Taille mit Verlaufsdiagramm, BMI, Zielfortschritt
 - Diagramme für Kalorien, Wasser, Schritte; Tagesverlauf; Serien (Streaks); 16 Erfolge
-- Einstellungen: Hell/Dunkel/System, kcal/kJ, kg/lb, Wochenbeginn, Glas-/Flaschengröße, Haptik, Workout-Intervalle
+- Supplements mit Abhaken & Erinnerung, Körpermaße, Koffein & Alkohol mit Limits, Zyklus-Tracking mit Trainingstipps
+- Einkaufsliste, Essensplan, Duelle, Serien-Joker, Monatsrückblick, Einführungs-Tour
+- Einstellungen: Hell/Dunkel/System, **Akzentfarbe**, **echtes Schwarz (OLED)**, **Schriftgröße**, **Kompakt-Modus**, Profilbild-Emoji,
+  **Startseiten-Karten ein/aus & sortieren**, Feier-Animationen, **App-Sperre (Face ID/Fingerabdruck)**, Ruhezeiten,
+  kcal/kJ, kg/lb, Wochenbeginn, Glas-/Flaschengröße, Haptik, Workout-Intervalle
 - Backup als JSON exportieren/importieren, Tagebuch als CSV, alles zurücksetzen
 
 ## Als App installieren (Download-Link)
 
-Siehe **[APP-INSTALLIEREN.md](APP-INSTALLIEREN.md)** – Android-APK per Link, iPhone per Ad-hoc-Link, Updates ohne Neuinstallation.
+Siehe **[APP-INSTALLIEREN.md](APP-INSTALLIEREN.md)** – Android als APK-Datei, iPhone als IPA über SideStore (kostenlose Apple-ID).
 
 ## Entwicklung auf dem Handy starten
 
