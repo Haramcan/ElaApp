@@ -71,7 +71,7 @@ function ActiveSession({ session }: { session: GymSession }) {
     const log = session.exercises[i];
     if (log?.superset && session.exercises[i + 1]) {
       const next = getGymExercise(state, session.exercises[i + 1].exerciseId)?.name ?? 'nächste Übung';
-      toast({ message: `Supersatz: weiter mit ${next} ➜`, icon: 'link-variant' });
+      toast({ message: `Supersatz: weiter mit ${next}`, icon: 'link-variant' });
       say(`Weiter mit ${next}`, state.settings.voiceCues);
       return;
     }
@@ -118,10 +118,10 @@ function ActiveSession({ session }: { session: GymSession }) {
     haptics.success();
     if (prs.length > 0) {
       const names = prs.map((p) => getGymExercise(state, p.exerciseId)?.name ?? '').filter(Boolean);
-      celebrate({ emoji: '🏆', title: prs.length > 1 ? `${prs.length} neue Rekorde!` : 'Neuer Rekord!', subtitle: names.slice(0, 2).join(', ') });
-      toast({ message: `Neuer Rekord: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ' …' : ''} 🏆`, icon: 'trophy', duration: 4000 });
+      celebrate({ icon: 'trophy-outline', title: prs.length > 1 ? `${prs.length} neue Rekorde!` : 'Neuer Rekord!', subtitle: names.slice(0, 2).join(', ') });
+      toast({ message: `Neuer Rekord: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ' …' : ''}`, icon: 'trophy', duration: 4000 });
     } else {
-      toast({ message: 'Training gespeichert – stark! 💪', icon: 'check' });
+      toast({ message: 'Training gespeichert – stark!', icon: 'check' });
     }
     router.replace({ pathname: '/gym/session-detail', params: { id } });
   };
@@ -139,7 +139,7 @@ function ActiveSession({ session }: { session: GymSession }) {
         options={{
           title: session.name,
           headerRight: () => (
-            <Row gap={4}>
+            <Row gap={4} style={{ marginRight: Platform.OS === 'web' ? 8 : 0 }}>
               <Pressable
                 onPress={() => actions.updateSettings({ gymBigMode: !big })}
                 hitSlop={8}
@@ -330,7 +330,7 @@ function ExerciseCard({
         <Badge label={badge.label} color={badge.color} bg={badge.bg} />
         <Txt variant="caption" style={{ flex: 1 }} testID={`${testBase}-suggestion`}>
           {sug.kind === 'increase' && sug.weightKg != null
-            ? `Alle Sätze geschafft – heute ${fmtW(sug.weightKg)} ${wu} probieren! 💪`
+            ? `Alle Sätze geschafft – heute ${fmtW(sug.weightKg)} ${wu} probieren!`
             : sug.kind === 'reduce' && sug.weightKg != null
               ? `Letztes Mal war es zu schwer – heute ${fmtW(sug.weightKg)} ${wu} mit sauberer Technik.`
               : sug.kind === 'repeat' && sug.weightKg != null
@@ -467,7 +467,7 @@ function ExerciseCard({
             </View>
           ) : s.note ? (
             <Txt variant="caption" style={{ paddingLeft: 34 }}>
-              📝 {s.note}
+              Notiz: {s.note}
             </Txt>
           ) : null}
           </View>
@@ -498,7 +498,7 @@ function ExerciseCard({
           onPress={() => update((l) => ({ ...l, sets: l.sets.slice(0, -1) }))}
         />
       </Row>
-      {ex?.tip ? <Txt variant="caption">💡 {ex.tip}</Txt> : null}
+      {ex?.tip ? <Txt variant="caption">Tipp: {ex.tip}</Txt> : null}
     </Card>
   );
 }

@@ -16,11 +16,13 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { clamp, formatNumber, parseNumber } from '../lib/calc';
 import { useHaptics } from '../lib/platform';
 import { radius, spacing, useTheme } from '../lib/theme';
+import { Ambient } from './Ambient';
 
 export type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -66,7 +68,7 @@ export function Txt({
       testID={testID}
       numberOfLines={numberOfLines}
       selectable={selectable}
-      style={[v, scaled, { color: color ?? defaultColor }, center && { textAlign: 'center' }, bold && { fontWeight: '700' }, style]}
+      style={[v, scaled, { color: color ?? defaultColor }, center && { textAlign: 'center' }, bold && { fontWeight: '600' }, style]}
     >
       {children}
     </Text>
@@ -74,15 +76,15 @@ export function Txt({
 }
 
 const textVariants = StyleSheet.create({
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.5 },
-  h1: { fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.3 },
-  h2: { fontSize: 19, fontWeight: '700' },
-  h3: { fontSize: 16, fontWeight: '700' },
+  title: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.8 },
+  h1: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6 },
+  h2: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
+  h3: { fontSize: 16, lineHeight: 21, fontWeight: '600', letterSpacing: -0.2 },
   body: { fontSize: 15, lineHeight: 21 },
   small: { fontSize: 13, lineHeight: 18 },
   caption: { fontSize: 12, lineHeight: 16 },
-  label: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
-  number: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
+  number: { fontSize: 34, lineHeight: 40, fontWeight: '300', letterSpacing: -1, fontVariant: ['tabular-nums'] },
 });
 
 export function Screen({
@@ -106,9 +108,12 @@ export function Screen({
   keyboardShouldPersistTaps?: 'always' | 'handled' | 'never';
 }) {
   const { colors, compact } = useTheme();
-  const pad = padded ? { padding: compact ? spacing.md : spacing.lg, paddingBottom: 48 } : undefined;
+  // inside the tabs the floating glass tab bar overlaps the content -> leave room below
+  const inTabs = React.useContext(BottomTabBarHeightContext) != null;
+  const pad = padded ? { padding: compact ? spacing.md : spacing.lg, paddingBottom: inTabs ? 128 : 48 } : undefined;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Ambient soft={!inTabs && !edges.includes('top')} />
       {background ? <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>{background}</View> : null}
       {scroll ? (
         <ScrollView
@@ -126,6 +131,20 @@ export function Screen({
   );
 }
 
+/** frosted glass look shared by cards, tiles and bars */
+export function glassSurface(colors: { glass: string; glassBorder: string; shadow: string }): ViewStyle {
+  return {
+    backgroundColor: colors.glass,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    // Android draws elevation shadows through translucent views -> only a soft iOS/web shadow
+    ...(Platform.OS === 'android'
+      ? null
+      : { shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }),
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px) saturate(170%)' } as unknown as ViewStyle) : null),
+  };
+}
+
 export function Card({
   children,
   style,
@@ -141,11 +160,9 @@ export function Card({
 }) {
   const { colors, compact } = useTheme();
   const base: ViewStyle = {
-    backgroundColor: colors.card,
+    ...glassSurface(colors),
     borderRadius: radius.lg,
     padding: padded ? (compact ? spacing.md : spacing.lg) : 0,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   };
   if (onPress) {
     return (
@@ -221,7 +238,7 @@ export function Button({
   const haptics = useHaptics();
   const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
     primary: { bg: colors.primary, fg: colors.onPrimary },
-    secondary: { bg: colors.card, fg: colors.text, border: colors.border },
+    secondary: { bg: colors.glass, fg: colors.text, border: colors.glassBorder },
     ghost: { bg: 'transparent', fg: colors.primary },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     soft: { bg: colors.primarySoft, fg: colors.primary },
@@ -241,7 +258,7 @@ export function Button({
       style={({ pressed }) => [
         {
           backgroundColor: p.bg,
-          borderRadius: radius.md,
+          borderRadius: 999,
           paddingVertical: small ? 8 : 14,
           paddingHorizontal: small ? 12 : 18,
           alignItems: 'center',
@@ -262,7 +279,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={small ? 18 : 20} color={p.fg} /> : null}
-          <Text style={{ color: p.fg, fontWeight: '700', fontSize: small ? 14 : 16 }}>{title}</Text>
+          <Text style={{ color: p.fg, fontWeight: '600', fontSize: small ? 14 : 16, letterSpacing: -0.2 }}>{title}</Text>
         </>
       )}
     </Pressable>

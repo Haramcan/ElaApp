@@ -101,12 +101,12 @@ export function rangeReview(state: AppState, start: string, end: string, today: 
   };
 
   // highlights
-  if (r.workouts >= r.workoutGoal) r.highlights.push(`Trainingsziel geschafft: ${r.workouts} von ${r.workoutGoal} Tagen 💪`);
+  if (r.workouts >= r.workoutGoal) r.highlights.push(`Trainingsziel geschafft: ${r.workouts} von ${r.workoutGoal} Tagen`);
   if (r.onTargetDays >= Math.max(4, Math.round(days.length * 0.55))) r.highlights.push(`${r.onTargetDays} Tage im Kalorienziel – sehr konstant!`);
-  if (r.waterGoalDays >= Math.max(5, Math.round(days.length * 0.7))) r.highlights.push(`${r.waterGoalDays} Tage genug getrunken 💧`);
+  if (r.waterGoalDays >= Math.max(5, Math.round(days.length * 0.7))) r.highlights.push(`${r.waterGoalDays} Tage genug getrunken`);
   if (r.challengeDays >= Math.max(5, Math.round(days.length * 0.7))) r.highlights.push(`Challenges an ${r.challengeDays} Tagen komplett erledigt`);
   const prs = gym.reduce((n, s) => n + personalRecords(state, s).length, 0);
-  if (prs > 0) r.highlights.push(`${prs} ${prs === 1 ? 'neuer Gewichtsrekord' : 'neue Gewichtsrekorde'} im Studio 🏆`);
+  if (prs > 0) r.highlights.push(`${prs} ${prs === 1 ? 'neuer Gewichtsrekord' : 'neue Gewichtsrekorde'} im Studio`);
   if (r.gymVolume > 0) r.highlights.push(`${formatNumber(r.gymVolume)} kg im Studio bewegt`);
   if (weightStart != null && weightEnd != null) {
     const diff = weightEnd - weightStart;

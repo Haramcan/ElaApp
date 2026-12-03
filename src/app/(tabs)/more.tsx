@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { Card, Divider, Icon, ListItem, Row, Screen, TILE, Txt } from '../../components/ui';
+import { AvatarCircle } from '../../components/Avatar';
+import { Card, Divider, glassSurface, Icon, ListItem, Row, Screen, TILE, Txt } from '../../components/ui';
 import { ACTIVITY_LABELS, energyValue, formatNumber, formatWeight } from '../../lib/calc';
 import { useToday } from '../../lib/hooks';
 import { latestWeightKg, streakInfo, workoutsThisWeek } from '../../lib/selectors';
@@ -136,33 +137,16 @@ export default function More() {
       <Txt variant="title">Mehr</Txt>
 
       {/* profile hero */}
-      <Card onPress={() => router.push('/settings/profile')} style={{ gap: 14, backgroundColor: colors.primarySoft }} testID="more-hero">
+      <Card onPress={() => router.push('/settings/profile')} style={{ gap: 14 }} testID="more-hero">
         <Row gap={14}>
-          <View
-            style={{
-              width: 60,
-              height: 60,
-              borderRadius: 30,
-              backgroundColor: st.avatar ? colors.card : colors.primary,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {st.avatar ? (
-              <Text style={{ fontSize: 32 }}>{st.avatar}</Text>
-            ) : (
-              <Txt variant="h1" color={colors.onPrimary}>
-                {(p.name || '?').slice(0, 1).toUpperCase()}
-              </Txt>
-            )}
-          </View>
+          <AvatarCircle size={60} />
           <View style={{ flex: 1 }}>
             <Txt variant="h2">{p.name || 'Dein Profil'}</Txt>
             <Txt variant="small">
               {goalLabel} · Ziel {formatWeight(p.targetWeightKg, st.weightUnit)}
             </Txt>
           </View>
-          <Icon name="chevron-right" color={colors.primary} />
+          <Icon name="chevron-right" color={colors.muted} />
         </Row>
         <Row gap={8}>
           <HeroStat icon="fire" color={colors.fire} value={String(streak)} label="Tage Serie" />
@@ -174,7 +158,7 @@ export default function More() {
       {/* search */}
       <Row
         gap={8}
-        style={{ backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border }}
+        style={[glassSurface(colors), { borderRadius: 999, paddingHorizontal: 14 }]}
       >
         <Icon name="magnify" size={20} color={colors.muted} />
         <TextInput
@@ -267,7 +251,7 @@ export default function More() {
 function HeroStat({ icon, color, value, label }: { icon: string; color: string; value: string; label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
+    <View style={{ flex: 1, backgroundColor: colors.cardAlt, borderRadius: radius.md, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
       <Icon name={icon} size={18} color={color} />
       <Txt bold numberOfLines={1}>
         {value}

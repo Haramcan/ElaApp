@@ -113,7 +113,7 @@ function ChallengeCard({
   useEffect(() => {
     if (complete && !wasComplete.current) {
       haptics.success();
-      toast({ message: `${c.name} geschafft! 💪`, icon: 'check-circle' });
+      toast({ message: `${c.name} geschafft!`, icon: 'check-circle' });
     }
     wasComplete.current = complete;
   }, [complete, c.name, haptics, toast]);
@@ -175,7 +175,7 @@ function ChallengeCard({
 
       {open ? (
         <View style={{ gap: 12 }}>
-          {ex?.tip ? <Txt variant="small">💡 {ex.tip}</Txt> : null}
+          {ex?.tip ? <Txt variant="small">Tipp: {ex.tip}</Txt> : null}
           {c.unit === 'reps' ? (
             <>
               <Pressable
@@ -200,7 +200,7 @@ function ChallengeCard({
               </Pressable>
               {c.exerciseId.includes('pushups') ? (
                 <Txt variant="caption" center>
-                  Tipp: Handy unter das Gesicht legen und bei jedem Liegestütz mit der Nase antippen 😉
+                  Tipp: Handy unter das Gesicht legen und bei jedem Liegestütz mit der Nase antippen.
                 </Txt>
               ) : null}
               <Row gap={8}>

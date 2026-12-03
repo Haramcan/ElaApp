@@ -3,28 +3,28 @@ import type { AppState } from './types';
 
 export type CyclePhase = 'period' | 'follicular' | 'ovulation' | 'luteal';
 
-export const PHASE_INFO: Record<CyclePhase, { label: string; emoji: string; training: string; food: string }> = {
+export const PHASE_INFO: Record<CyclePhase, { label: string; icon: string; training: string; food: string }> = {
   period: {
     label: 'Periode',
-    emoji: '🩸',
+    icon: 'water',
     training: 'Hör auf deinen Körper: lockeres Cardio, Yoga oder leichtes Krafttraining sind ideal.',
     food: 'Eisenreiche Lebensmittel (Linsen, Fleisch, Spinat) und genug trinken helfen.',
   },
   follicular: {
     label: 'Follikelphase',
-    emoji: '🌱',
+    icon: 'sprout-outline',
     training: 'Energie steigt – gute Zeit für schwere Einheiten und neue Rekorde.',
     food: 'Der Appetit ist oft geringer – ideal, um dein Kalorienziel gut einzuhalten.',
   },
   ovulation: {
     label: 'Eisprung',
-    emoji: '✨',
+    icon: 'star-four-points-outline',
     training: 'Meist Leistungshoch – intensives Training und HIIT passen gut.',
     food: 'Viel Eiweiß und Gemüse unterstützen die Regeneration.',
   },
   luteal: {
     label: 'Lutealphase',
-    emoji: '🌙',
+    icon: 'moon-waning-crescent',
     training: 'Gegen Ende eher moderat trainieren, mehr Pausen sind okay.',
     food: 'Mehr Hunger ist normal (+100–300 kcal Bedarf). Plane eiweißreiche Snacks ein.',
   },

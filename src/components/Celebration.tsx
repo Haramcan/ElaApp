@@ -3,10 +3,12 @@ import { Animated, Easing, Platform, Text, useWindowDimensions, View } from 'rea
 
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
+import { Icon } from './ui';
 
 export interface CelebrateOptions {
   title: string;
-  emoji?: string;
+  /** MaterialCommunityIcons name */
+  icon?: string;
   subtitle?: string;
 }
 
@@ -128,7 +130,9 @@ export function CelebrationProvider({ children }: { children: React.ReactNode })
                 transform: [{ scale: badge.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
               }}
             >
-              <Text style={{ fontSize: 44 }}>{current.emoji ?? '🎉'}</Text>
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+                <Icon name={current.icon ?? 'party-popper'} size={34} color={colors.primary} />
+              </View>
               <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginTop: 4 }}>{current.title}</Text>
               {current.subtitle ? (
                 <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 2 }}>{current.subtitle}</Text>

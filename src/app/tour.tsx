@@ -10,7 +10,7 @@ const SLIDES: { icon: string; title: string; text: string; tips: string[] }[] = 
     icon: 'home-variant',
     title: 'Dein Tag auf einen Blick',
     text: 'Auf „Heute“ siehst du Kalorien, Wasser, Schritte, Challenges, Schlaf und Stimmung.',
-    tips: ['Wasser mit einem Tipp hinzufügen', 'Challenges wie 10 Liegestütze abhaken', '🔥 zeigt deine Serie – ❄️ ist dein Joker-Tag'],
+    tips: ['Wasser mit einem Tipp hinzufügen', 'Challenges wie 10 Liegestütze abhaken', 'Die Flamme zeigt deine Serie, die Schneeflocke deinen Joker-Tag'],
   },
   {
     icon: 'barcode-scan',

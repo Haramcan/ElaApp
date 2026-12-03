@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { formatNumber } from '../lib/calc';
 import { useHaptics } from '../lib/platform';
@@ -9,11 +9,11 @@ import { radius, useTheme } from '../lib/theme';
 import { Card, Icon, Row, Stepper, Txt } from './ui';
 
 export const MOODS = [
-  { score: 1, emoji: '😣', label: 'Schlecht' },
-  { score: 2, emoji: '😕', label: 'Mäßig' },
-  { score: 3, emoji: '😐', label: 'Okay' },
-  { score: 4, emoji: '🙂', label: 'Gut' },
-  { score: 5, emoji: '😄', label: 'Super' },
+  { score: 1, icon: 'emoticon-sad-outline', label: 'Schlecht' },
+  { score: 2, icon: 'emoticon-confused-outline', label: 'Mäßig' },
+  { score: 3, icon: 'emoticon-neutral-outline', label: 'Okay' },
+  { score: 4, icon: 'emoticon-happy-outline', label: 'Gut' },
+  { score: 5, icon: 'emoticon-excited-outline', label: 'Super' },
 ];
 
 export function MoodPicker({ value, onChange, testIDPrefix }: { value?: number; onChange: (v: number) => void; testIDPrefix?: string }) {
@@ -44,7 +44,7 @@ export function MoodPicker({ value, onChange, testIDPrefix }: { value?: number; 
               minWidth: 52,
             }}
           >
-            <Text style={{ fontSize: 26, opacity: value && !sel ? 0.45 : 1 }}>{m.emoji}</Text>
+            <Icon name={m.icon} size={28} color={sel ? colors.primary : colors.textSecondary} style={{ opacity: value && !sel ? 0.5 : 1 }} />
             <Txt variant="caption">{m.label}</Txt>
           </Pressable>
         );

@@ -110,7 +110,7 @@ export default function GymExercises() {
             <View style={{ flex: 1, gap: 2 }}>
               <Txt bold numberOfLines={2}>
                 {e.name}
-                {e.custom ? ' ★' : ''}
+                {e.custom ? ' · eigene' : ''}
               </Txt>
               <Txt variant="caption">
                 {MUSCLE_LABELS[e.muscle]} · {EQUIPMENT_LABELS[e.equipment]}

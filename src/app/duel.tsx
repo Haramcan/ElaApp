@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { useToast } from '../components/Toast';
-import { Button, Card, EmptyState, Row, Screen, Txt } from '../components/ui';
+import { Button, Card, EmptyState, Icon, Row, Screen, Txt } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { formatShortDate } from '../lib/date';
 import { DUEL_METRICS, duelMessage, encodeDuel, myDuelScore } from '../lib/duel';
@@ -39,7 +39,7 @@ export default function DuelDetail() {
   return (
     <Screen edges={['bottom']}>
       <Card style={{ alignItems: 'center', gap: 6 }}>
-        <Txt style={{ fontSize: 40, lineHeight: 48 }}>{m.emoji}</Txt>
+        <Icon name={m.icon} size={40} color={colors.primary} />
         <Txt variant="h2">{m.label}</Txt>
         <Txt variant="caption">
           {formatShortDate(d.start)} – {formatShortDate(d.end)} {over ? '· beendet' : ''}
@@ -67,14 +67,14 @@ export default function DuelDetail() {
             ? 'Schick die Einladung, damit dein Gegner mitmachen kann.'
             : over
               ? diff > 0
-                ? 'Du hast gewonnen! 🏆'
+                ? 'Du hast gewonnen!'
                 : diff < 0
                   ? 'Knapp verloren – Revanche?'
                   : 'Unentschieden!'
               : diff > 0
-                ? `Du führst mit ${formatNumber(diff)} ${m.unit}. Dranbleiben! 🔥`
+                ? `Du führst mit ${formatNumber(diff)} ${m.unit}. Dranbleiben!`
                 : diff < 0
-                  ? `Dir fehlen ${formatNumber(-diff)} ${m.unit} zur Führung. Los geht's! 💪`
+                  ? `Dir fehlen ${formatNumber(-diff)} ${m.unit} zur Führung. Los geht's!`
                   : 'Gleichstand – jetzt zählt jede Wiederholung!'}
         </Txt>
       </Card>

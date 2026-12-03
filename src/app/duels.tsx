@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useToast } from '../components/Toast';
 import { shareText } from '../lib/share';
-import { Badge, Button, Card, Chip, EmptyState, Input, ProgressBar, Row, Screen, SectionHeader, Segmented, Txt } from '../components/ui';
+import { Badge, Button, Card, Chip, EmptyState, Icon, Input, ProgressBar, Row, Screen, SectionHeader, Segmented, Txt } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { addDays, formatShortDate } from '../lib/date';
 import { applyDuelCode, DUEL_METRICS, duelMessage, encodeDuel, extractDuelCode, myDuelScore } from '../lib/duel';
@@ -51,7 +51,7 @@ export default function Duels() {
       const { duel, isNew } = applyDuelCode(state, code, state.profile.name || 'Ich');
       actions.saveDuel(duel);
       setCode('');
-      toast({ message: isNew ? `Duell gegen ${duel.opponentName} angenommen! 🔥` : `Stand von ${duel.opponentName} aktualisiert`, icon: 'sword-cross' });
+      toast({ message: isNew ? `Duell gegen ${duel.opponentName} angenommen!` : `Stand von ${duel.opponentName} aktualisiert`, icon: 'sword-cross' });
       router.push({ pathname: '/duel', params: { id: duel.id } });
     } catch (e) {
       toast({ message: e instanceof Error ? e.message : 'Ungültiger Code', icon: 'alert-circle-outline' });
@@ -70,7 +70,7 @@ export default function Duels() {
           <Txt variant="h3">Neues Duell</Txt>
           <Row gap={6} wrap>
             {(Object.keys(DUEL_METRICS) as DuelMetric[]).map((m) => (
-              <Chip key={m} label={`${DUEL_METRICS[m].emoji} ${DUEL_METRICS[m].label}`} selected={metric === m} onPress={() => setMetric(m)} testID={`duel-metric-${m}`} />
+              <Chip key={m} label={DUEL_METRICS[m].label} icon={DUEL_METRICS[m].icon} selected={metric === m} onPress={() => setMetric(m)} testID={`duel-metric-${m}`} />
             ))}
           </Row>
           <Segmented
@@ -155,11 +155,12 @@ function DuelCard({ duel: d, today }: { duel: Duel; today: string }) {
   return (
     <Card style={{ gap: 8 }} onPress={() => router.push({ pathname: '/duel', params: { id: d.id } })} testID={`duel-${d.id}`}>
       <Row justify="space-between">
-        <Txt variant="h3">
-          {m.emoji} {m.label}
-        </Txt>
+        <Row gap={8}>
+          <Icon name={m.icon} size={20} color={colors.primary} />
+          <Txt variant="h3">{m.label}</Txt>
+        </Row>
         {over ? (
-          <Badge label={lead === 'me' ? 'Gewonnen 🏆' : lead === 'them' ? 'Verloren' : lead === 'tie' ? 'Unentschieden' : 'Beendet'} />
+          <Badge label={lead === 'me' ? 'Gewonnen' : lead === 'them' ? 'Verloren' : lead === 'tie' ? 'Unentschieden' : 'Beendet'} />
         ) : (
           <Badge label={`bis ${formatShortDate(d.end)}`} bg={colors.cardAlt} color={colors.textSecondary} />
         )}

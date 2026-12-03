@@ -189,7 +189,7 @@ export default function DataSettings() {
             {Platform.OS === 'ios' ? (
               <Card style={{ backgroundColor: colors.waterSoft, gap: 4 }}>
                 <Txt variant="small" bold>
-                  📁 So findest du die Backups
+                  So findest du die Backups
                 </Txt>
                 <Txt variant="small">
                   Dateien-App → „Auf meinem iPhone“ → FitLife → Backups. Von dort kannst du eine Datei mit „Bewegen“ in iCloud Drive legen – dann bleibt sie

@@ -93,7 +93,7 @@ export default function AppSettings() {
             <Stepper value={s.eatBackPercent} onChange={(v) => set({ eatBackPercent: v })} step={10} min={10} max={100} format={(v) => `${v} %`} label="Anteil" />
           </Row>
         ) : null}
-        <SwitchRow title="Joker-Tag für die Serie" subtitle="Ein verpasster Tag pro Woche lässt deine Serie nicht reißen ❄️" value={s.streakFreeze} onChange={(v) => set({ streakFreeze: v })} icon="snowflake" tint={TILE.blue} />
+        <SwitchRow title="Joker-Tag für die Serie" subtitle="Ein verpasster Tag pro Woche lässt deine Serie nicht reißen" value={s.streakFreeze} onChange={(v) => set({ streakFreeze: v })} icon="snowflake" tint={TILE.blue} />
         <SwitchRow title="Nutri-Score anzeigen" value={s.showNutriScore} onChange={(v) => set({ showNutriScore: v })} icon="alpha-a-box" tint={TILE.green} />
       </Card>
 

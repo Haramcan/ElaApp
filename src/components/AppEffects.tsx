@@ -85,7 +85,7 @@ export function AppEffects() {
       const a = ACHIEVEMENTS.find((x) => x.id === ids[0]);
       if (a) {
         haptics.success();
-        celebrate({ emoji: '🏆', title: 'Erfolg freigeschaltet', subtitle: a.title });
+        celebrate({ icon: 'trophy-outline', title: 'Erfolg freigeschaltet', subtitle: a.title });
         toast({ message: `Erfolg freigeschaltet: ${a.title}`, icon: 'trophy', actionLabel: 'Ansehen', onAction: () => router.push('/achievements') });
       }
     }
@@ -108,13 +108,13 @@ export function AppEffects() {
     if (!prev || prev.date !== today) return;
     if (now.challenges && !prev.challenges) {
       haptics.success();
-      celebrate({ emoji: '💪', title: 'Alle Challenges geschafft!', subtitle: 'Heute alles erledigt – stark!' });
+      celebrate({ icon: 'check-all', title: 'Alle Challenges geschafft!', subtitle: 'Heute alles erledigt – stark!' });
     } else if (now.water && !prev.water) {
       haptics.success();
-      celebrate({ emoji: '💧', title: 'Wasserziel erreicht!', subtitle: 'Gut hydriert durch den Tag.' });
+      celebrate({ icon: 'water-check-outline', title: 'Wasserziel erreicht!', subtitle: 'Gut hydriert durch den Tag.' });
     } else if (now.steps && !prev.steps) {
       haptics.success();
-      celebrate({ emoji: '👟', title: 'Schrittziel erreicht!', subtitle: `${state.goals.steps.toLocaleString('de-DE')} Schritte` });
+      celebrate({ icon: 'shoe-print', title: 'Schrittziel erreicht!', subtitle: `${state.goals.steps.toLocaleString('de-DE')} Schritte` });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, state.onboarded, state.water, state.steps, state.challengeLog, state.challenges, state.goals, today]);

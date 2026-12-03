@@ -32,7 +32,7 @@ export function createDemoState(today: string): AppState {
     weeklyRateKg: 0.5,
   };
   actions.completeOnboarding(profile, goalsFromProfile(profile, 86));
-  actions.updateSettings({ avatar: '💪', hiddenCards: ['cycle'] });
+  actions.updateSettings({ avatar: 'icon:dumbbell' });
 
   // 14 days of history
   for (let d = 13; d >= 0; d--) {
@@ -60,9 +60,11 @@ export function createDemoState(today: string): AppState {
   actions.addDrink(today, 95, 0);
 
   // weight trend
-  for (let d = 13; d >= 0; d -= 2) {
+  for (let d = 13; d >= 1; d -= 2) {
     actions.addWeight({ date: addDays(today, -d), kg: Math.round((84.9 - (13 - d) * 0.12 + ((d * 3) % 4) * 0.1) * 10) / 10 });
   }
+  actions.addWeight({ date: today, kg: 83.4 });
+  actions.addWeight({ date: addDays(today, -20), kg: 86 });
 
   // training plan + gym sessions
   const plan = generatePlan({ goal: 'muskelaufbau', daysPerWeek: 3, level: 'anfaenger', equipment: 'maschinen' }, (p) => uid(p));

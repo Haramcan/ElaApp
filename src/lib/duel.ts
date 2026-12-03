@@ -5,13 +5,13 @@ import type { AppState, Duel, DuelMetric } from './types';
 
 export const DUEL_PREFIX = 'FITLIFE-DUEL1:';
 
-export const DUEL_METRICS: Record<DuelMetric, { label: string; unit: string; emoji: string }> = {
-  pushups: { label: 'Liegestütze', unit: 'Wdh.', emoji: '💪' },
-  squats: { label: 'Kniebeugen', unit: 'Wdh.', emoji: '🦵' },
-  steps: { label: 'Schritte', unit: 'Schritte', emoji: '👟' },
-  workouts: { label: 'Trainingstage', unit: 'Tage', emoji: '🏋️' },
-  water: { label: 'Tage mit Wasserziel', unit: 'Tage', emoji: '💧' },
-  challenges: { label: 'Tage mit allen Challenges', unit: 'Tage', emoji: '✅' },
+export const DUEL_METRICS: Record<DuelMetric, { label: string; unit: string; icon: string }> = {
+  pushups: { label: 'Liegestütze', unit: 'Wdh.', icon: 'arm-flex-outline' },
+  squats: { label: 'Kniebeugen', unit: 'Wdh.', icon: 'human-handsdown' },
+  steps: { label: 'Schritte', unit: 'Schritte', icon: 'shoe-print' },
+  workouts: { label: 'Trainingstage', unit: 'Tage', icon: 'dumbbell' },
+  water: { label: 'Tage mit Wasserziel', unit: 'Tage', icon: 'water-outline' },
+  challenges: { label: 'Tage mit allen Challenges', unit: 'Tage', icon: 'check-circle-outline' },
 };
 
 function daysOf(d: Duel, today: string): string[] {
@@ -104,7 +104,7 @@ export function applyDuelCode(state: AppState, text: string, myName: string): { 
 export function duelMessage(code: string, d: Duel, score: number, invite: boolean): string {
   const m = DUEL_METRICS[d.metric];
   return [
-    invite ? `${m.emoji} ${d.myName || 'Ich'} fordert dich zum FitLife-Duell heraus: Wer hat mehr ${m.label}? (${d.start} bis ${d.end})` : `${m.emoji} Mein Duell-Stand: ${score} ${m.unit} ${m.label}`,
+    invite ? `${d.myName || 'Ich'} fordert dich zum FitLife-Duell heraus: Wer hat mehr ${m.label}? (${d.start} bis ${d.end})` : `Mein Duell-Stand: ${score} ${m.unit} ${m.label}`,
     '',
     'In FitLife öffnen: Training → Duelle → „Code einfügen“ (oder Nachricht kopieren, dann App öffnen).',
     '',

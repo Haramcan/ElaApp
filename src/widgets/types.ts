@@ -9,8 +9,6 @@ export interface MetricView {
   progress: number;
   /** SF Symbol name (iOS) */
   symbol: string;
-  /** emoji used on Android, where SF Symbols don't exist */
-  emoji: string;
 }
 
 export interface FitWidgetProps {
@@ -28,7 +26,6 @@ export interface LiveStatusProps {
   sub: string;
   progress: number;
   symbol: string;
-  emoji: string;
   /** optional live timer (ms timestamps) */
   timerStart?: number;
   timerEnd?: number;

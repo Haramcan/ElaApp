@@ -1,9 +1,9 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useToast } from '../components/Toast';
 import { BarChart } from '../components/charts';
-import { Button, Card, Divider, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt, TILE } from '../components/ui';
+import { Button, Card, Divider, Icon, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt, TILE } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { lastNDays, weekdayShort } from '../lib/date';
 import { DRINK_PRESETS, weeklyStandardDrinks } from '../lib/drinks';
@@ -33,14 +33,14 @@ export default function Drinks() {
     actions.addDrink(today, p.caffeineMg, p.alcoholG);
     const food = p.foodId ? BUILTIN_FOODS.find((f) => f.id === p.foodId) : undefined;
     if (food && state.settings.drinksToDiary) actions.addFood(food, p.amount ?? 100, mealForNow(), today);
-    toast({ message: `${p.emoji} ${p.label} eingetragen`, icon: 'check' });
+    toast({ message: `${p.label} eingetragen`, icon: 'check' });
   };
 
   return (
     <Screen edges={['bottom']}>
       <Card style={{ gap: 8 }} testID="drinks-caffeine">
         <Row justify="space-between">
-          <Txt variant="h3">☕ Koffein heute</Txt>
+          <Txt variant="h3">Koffein heute</Txt>
           <Txt bold color={day.caffeineMg > limit ? colors.danger : colors.text}>
             {formatNumber(day.caffeineMg)} / {formatNumber(limit)} mg
           </Txt>
@@ -57,7 +57,7 @@ export default function Drinks() {
 
       <Card style={{ gap: 8 }} testID="drinks-alcohol">
         <Row justify="space-between">
-          <Txt variant="h3">🍺 Alkohol diese Woche</Txt>
+          <Txt variant="h3">Alkohol diese Woche</Txt>
           <Txt bold color={weekly > state.settings.alcoholWeeklyLimit ? colors.danger : colors.text}>
             {formatNumber(weekly, 1)} / {state.settings.alcoholWeeklyLimit} Gläser
           </Txt>
@@ -80,14 +80,14 @@ export default function Drinks() {
               alignItems: 'center',
               paddingVertical: 12,
               borderRadius: radius.md,
-              backgroundColor: colors.card,
+              backgroundColor: colors.glass,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: colors.glassBorder,
               opacity: pressed ? 0.7 : 1,
               gap: 4,
             })}
           >
-            <Text style={{ fontSize: 26 }}>{p.emoji}</Text>
+            <Icon name={p.icon} size={26} color={colors.primary} />
             <Txt variant="caption" bold center>
               {p.label}
             </Txt>

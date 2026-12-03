@@ -24,7 +24,7 @@ const FitWidget = (props: FitWidgetProps, environment: WidgetEnvironment) => {
         {rows.map((r) => (
           <Column key={r.k} verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
             <Text color={FG} style={{ fontSize: 12, fontWeight: '600' }}>
-              {r.v.emoji} {r.v.value} {r.v.label}
+              {r.v.value} {r.v.label}
             </Text>
             <LinearProgressIndicator progress={Math.min(1, r.v.progress)} color={GREEN} trackColor={TRACK} modifiers={[fillMaxWidth(), height(4)]} />
           </Column>
@@ -37,7 +37,7 @@ const FitWidget = (props: FitWidgetProps, environment: WidgetEnvironment) => {
   return (
     <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxSize(), background(BG), cornerRadius(20), paddingAll(14)]}>
       <Text color={MUTED} style={{ fontSize: 11 }}>
-        {item.emoji} FitLife · {props.updated}
+        FitLife · {props.updated}
       </Text>
       <Text color={FG} style={{ fontSize: 30, fontWeight: 'bold' }}>
         {item.value}

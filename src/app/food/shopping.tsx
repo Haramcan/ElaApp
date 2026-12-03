@@ -25,7 +25,7 @@ export default function Shopping() {
   };
 
   const share = async () => {
-    const text = ['🛒 Einkaufsliste', ...open.map((x) => `• ${x.name}${x.amount ? ` (${x.amount})` : ''}`)].join('\n');
+    const text = ['Einkaufsliste', ...open.map((x) => `• ${x.name}${x.amount ? ` (${x.amount})` : ''}`)].join('\n');
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(text);

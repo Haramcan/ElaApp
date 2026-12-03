@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, Divider, IconButton, ListItem, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt } from '../components/ui';
+import { Button, Card, Divider, Icon, IconButton, ListItem, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt } from '../components/ui';
 import { averageCycleLength, cycleStatus, PHASE_INFO } from '../lib/cycle';
 import { addDays, formatDayLabel } from '../lib/date';
 import { useToday } from '../lib/hooks';
@@ -35,9 +35,10 @@ export default function Cycle() {
           {status && info ? (
             <Card style={{ gap: 10, backgroundColor: colors.primarySoft }} testID="cycle-status">
               <Row justify="space-between">
-                <Txt variant="h2">
-                  {info.emoji} {info.label}
-                </Txt>
+                <Row gap={8}>
+                  <Icon name={info.icon} size={22} color={colors.primary} />
+                  <Txt variant="h2">{info.label}</Txt>
+                </Row>
                 <Txt bold>
                   Tag {status.day}/{status.length}
                 </Txt>
@@ -46,8 +47,8 @@ export default function Cycle() {
               <Txt variant="small">
                 Nächste Periode voraussichtlich {formatDayLabel(status.nextPeriod, today)} ({status.daysUntilNext === 0 ? 'heute' : `in ${status.daysUntilNext} Tagen`}).
               </Txt>
-              <Txt variant="small">🏋️ {info.training}</Txt>
-              <Txt variant="small">🍽️ {info.food}</Txt>
+              <Txt variant="small">Training: {info.training}</Txt>
+              <Txt variant="small">Ernährung: {info.food}</Txt>
             </Card>
           ) : (
             <Card>

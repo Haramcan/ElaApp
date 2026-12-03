@@ -57,7 +57,7 @@ function ThemedApp() {
           screenOptions={{
             headerStyle: { backgroundColor: colors.bg },
             headerTintColor: colors.primary,
-            headerTitleStyle: { color: colors.text, fontWeight: '700' },
+            headerTitleStyle: { color: colors.text, fontWeight: '600' },
             headerShadowVisible: false,
             headerBackTitle: 'Zurück',
             contentStyle: { backgroundColor: colors.bg },

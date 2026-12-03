@@ -4,13 +4,20 @@ import { useStore } from './store';
 import type { AccentColor, FontScale } from './types';
 
 export const lightColors = {
-  bg: '#f4f5f2',
+  bg: '#f2f3f6',
   card: '#ffffff',
-  cardAlt: '#f0f1ed',
-  text: '#0b0b0b',
-  textSecondary: '#52514e',
-  muted: '#7a7974',
-  border: '#e3e3de',
+  cardAlt: 'rgba(118,118,128,0.10)',
+  text: '#0b0b0d',
+  textSecondary: '#4f5058',
+  muted: '#8a8b93',
+  border: 'rgba(60,60,67,0.12)',
+  /** translucent "frosted glass" surface for cards */
+  glass: 'rgba(255,255,255,0.62)',
+  /** bright hairline that makes glass edges catch the light */
+  glassBorder: 'rgba(255,255,255,0.9)',
+  /** fallback bar colour where no real blur is available (Android) */
+  glassBar: 'rgba(250,250,252,0.94)',
+  shadow: 'rgba(17,24,39,0.08)',
   primary: '#15803d',
   primarySoft: '#dcfce7',
   onPrimary: '#ffffff',
@@ -24,7 +31,7 @@ export const lightColors = {
   protein: '#2a78d6',
   carbs: '#eb6834',
   fat: '#1baf7a',
-  track: '#e8e9e4',
+  track: 'rgba(118,118,128,0.14)',
   overlay: 'rgba(0,0,0,0.45)',
   fire: '#eb6834',
 };
@@ -32,13 +39,17 @@ export const lightColors = {
 export type Colors = typeof lightColors;
 
 export const darkColors: Colors = {
-  bg: '#0f0f0e',
-  card: '#1a1a19',
-  cardAlt: '#232322',
-  text: '#f0efec',
-  textSecondary: '#c3c2b7',
-  muted: '#8f8e86',
-  border: '#2e2e2c',
+  bg: '#08090b',
+  card: '#1c1c1f',
+  cardAlt: 'rgba(118,118,128,0.22)',
+  text: '#f4f4f6',
+  textSecondary: '#b9bac3',
+  muted: '#83848d',
+  border: 'rgba(255,255,255,0.10)',
+  glass: 'rgba(36,37,42,0.55)',
+  glassBorder: 'rgba(255,255,255,0.10)',
+  glassBar: 'rgba(24,24,28,0.94)',
+  shadow: 'rgba(0,0,0,0.35)',
   primary: '#22c55e',
   primarySoft: '#173a24',
   onPrimary: '#06210f',
@@ -52,7 +63,7 @@ export const darkColors: Colors = {
   protein: '#3987e5',
   carbs: '#d95926',
   fat: '#199e70',
-  track: '#2a2a28',
+  track: 'rgba(118,118,128,0.26)',
   overlay: 'rgba(0,0,0,0.6)',
   fire: '#d95926',
 };
@@ -82,9 +93,8 @@ export function buildColors(isDark: boolean, accent: AccentColor = 'green', amol
   if (isDark && amoled) {
     c.bg = '#000000';
     c.card = '#0c0c0c';
-    c.cardAlt = '#171717';
-    c.border = '#242424';
-    c.track = '#1f1f1f';
+    c.glass = 'rgba(22,22,24,0.6)';
+    c.glassBar = 'rgba(10,10,10,0.94)';
   }
   return c;
 }
@@ -103,5 +113,5 @@ export function useTheme() {
   };
 }
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 22 };
+export const radius = { sm: 10, md: 14, lg: 22, xl: 28 };
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };

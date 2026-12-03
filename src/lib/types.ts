@@ -80,6 +80,8 @@ export interface Settings {
   /** order and visibility of the cards on the "Today" screen */
   dashboardCards: DashboardCardId[];
   hiddenCards: DashboardCardId[];
+  /** version of the start-screen default layout the user has seen */
+  homeLayout: number;
   /** calorie ring shows remaining or eaten calories */
   ringMode: 'remaining' | 'eaten';
   avatar: string;

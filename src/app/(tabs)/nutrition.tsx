@@ -50,7 +50,7 @@ export default function Nutrition() {
       {hide ? (
         <Card style={{ gap: 10 }} testID="nut-light">
           <Row gap={12}>
-            <Txt style={{ fontSize: 34, lineHeight: 42 }}>{light.emoji}</Txt>
+            <Icon name={light.icon} size={32} color={colors[light.tone]} />
             <View style={{ flex: 1 }}>
               <Txt variant="h3" color={colors[light.tone]}>
                 {light.label}

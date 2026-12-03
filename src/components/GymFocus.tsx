@@ -92,7 +92,7 @@ export function GymFocus({ session, onSetDone }: { session: GymSession; onSetDon
       ) : null}
       {state.gym.notes[log.exerciseId] ? (
         <Txt variant="small" center color={colors.primary}>
-          ⚙️ {state.gym.notes[log.exerciseId]}
+          Einstellung: {state.gym.notes[log.exerciseId]}
         </Txt>
       ) : null}
 
@@ -120,7 +120,7 @@ export function GymFocus({ session, onSetDone }: { session: GymSession; onSetDon
 
       {allDone ? (
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 20 }}>
-          <Text style={{ fontSize: 56 }}>✅</Text>
+          <Icon name="check-circle-outline" size={60} color={colors.primary} />
           <Txt variant="h2">Alle Sätze erledigt</Txt>
           {i < session.exercises.length - 1 ? (
             <Button title="Nächste Übung" icon="arrow-right" onPress={() => setIndex(i + 1)} testID="focus-next-exercise" style={{ minHeight: 64 }} />

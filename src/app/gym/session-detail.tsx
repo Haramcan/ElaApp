@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { useStartGym } from '../../components/gym';
 import { useToast } from '../../components/Toast';
-import { Badge, Button, Card, EmptyState, Row, Screen, StatTile, Txt } from '../../components/ui';
+import { Badge, Button, Card, EmptyState, Icon, Row, Screen, StatTile, Txt } from '../../components/ui';
 import { displayWeight, formatNumber } from '../../lib/calc';
 import { formatDayLabel } from '../../lib/date';
 import { doneSets, estimate1RM, getGymExercise, personalRecords, sessionLogsFromSession, sessionSetCount, sessionVolume } from '../../lib/gym';
@@ -50,7 +50,7 @@ export default function GymSessionDetail() {
       </Row>
       {prs.size > 0 ? (
         <Card style={{ backgroundColor: colors.warningSoft, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Txt variant="h2">🏆</Txt>
+          <Icon name="trophy-outline" size={26} color={colors.warning} />
           <Txt variant="small" style={{ flex: 1 }}>
             {prs.size === 1 ? 'Ein neuer Gewichtsrekord' : `${prs.size} neue Gewichtsrekorde`} in diesem Training!
           </Txt>
@@ -78,7 +78,7 @@ export default function GymSessionDetail() {
                   {(st.weightKg ?? 0) > 0 && !st.warmup ? `1RM ≈ ${formatNumber(displayWeight(estimate1RM(st.weightKg ?? 0, st.reps ?? 0), wu), 1)}` : ''}
                 </Txt>
               </Row>
-              {st.note ? <Txt variant="caption">📝 {st.note}</Txt> : null}
+              {st.note ? <Txt variant="caption">Notiz: {st.note}</Txt> : null}
               </View>
             ))}
           </Card>

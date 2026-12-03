@@ -152,7 +152,7 @@ export function decodePlan(text: string): DecodedPlan {
 
 export function shareMessage(code: string, planName: string, from?: string): string {
   return [
-    `💪 ${from ? `${from} hat dir` : 'Hier ist'} einen Trainingsplan geschickt: „${planName}“`,
+    `${from ? `${from} hat dir` : 'Hier ist'} einen Trainingsplan geschickt: „${planName}“`,
     '',
     'So importierst du ihn in FitLife: Diese Nachricht kopieren → FitLife öffnen → Training → Pläne → „Plan importieren“.',
     'Oder direkt öffnen:',

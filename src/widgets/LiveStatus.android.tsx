@@ -16,7 +16,7 @@ export default createCustomNotification<LiveStatusProps>('LiveStatus', (props, e
     collapsed: (
       <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
         <Text color={FG} style={{ fontSize: 14, fontWeight: 'bold' }}>
-          {props.emoji} {props.title}: {props.value}
+          {props.title}: {props.value}
         </Text>
         <LinearProgressIndicator progress={Math.min(1, props.progress)} color={GREEN} trackColor={TRACK} modifiers={[fillMaxWidth(), height(4)]} />
       </Column>
@@ -24,7 +24,7 @@ export default createCustomNotification<LiveStatusProps>('LiveStatus', (props, e
     expanded: (
       <Column verticalArrangement={{ spacedBy: 6 }} modifiers={[fillMaxWidth()]}>
         <Text color={FG} style={{ fontSize: 15, fontWeight: 'bold' }}>
-          {props.emoji} {props.title}
+          {props.title}
         </Text>
         <Text color={FG} style={{ fontSize: 22, fontWeight: 'bold' }}>
           {props.value}

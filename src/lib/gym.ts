@@ -280,7 +280,7 @@ export function suggestNext(
   }
   if (allMax) {
     const next = roundToStep(w + opts.step, opts.step);
-    return { weightKg: next, reps: min, kind: 'increase', text: `Alle Sätze geschafft – heute ${fmtKg(next)} probieren! 💪` };
+    return { weightKg: next, reps: min, kind: 'increase', text: `Alle Sätze geschafft – heute ${fmtKg(next)} probieren!` };
   }
   if (anyFail && working.length > 0) {
     const lower = Math.max(0, roundToStep(w - opts.step, opts.step));

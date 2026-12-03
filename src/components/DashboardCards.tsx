@@ -85,7 +85,7 @@ export function DrinksCard({ date }: { date: string }) {
   return (
     <Card style={{ gap: 8 }} onPress={() => router.push('/drinks')} testID="dash-drinks">
       <Row justify="space-between">
-        <Txt variant="h3">☕ Koffein & 🍺 Alkohol</Txt>
+        <Txt variant="h3">Koffein & Alkohol</Txt>
         <Txt variant="small" color={d.caffeineMg > limit ? colors.danger : colors.textSecondary}>
           {formatNumber(d.caffeineMg)} / {formatNumber(limit)} mg
         </Txt>
@@ -123,7 +123,7 @@ export function CycleCard({ date }: { date: string }) {
   if (!status) {
     return (
       <Card onPress={() => router.push('/cycle')} testID="dash-cycle">
-        <Txt variant="small">🩸 Trage den Beginn deiner letzten Periode ein, um deine Zyklusphase zu sehen.</Txt>
+        <Txt variant="small">Trage den Beginn deiner letzten Periode ein, um deine Zyklusphase zu sehen.</Txt>
       </Card>
     );
   }
@@ -131,9 +131,10 @@ export function CycleCard({ date }: { date: string }) {
   return (
     <Card style={{ gap: 6 }} onPress={() => router.push('/cycle')} testID="dash-cycle">
       <Row justify="space-between">
-        <Txt variant="h3">
-          {info.emoji} {info.label}
-        </Txt>
+        <Row gap={8}>
+          <Icon name={info.icon} size={20} color={colors.primary} />
+          <Txt variant="h3">{info.label}</Txt>
+        </Row>
         <Txt variant="small">
           Tag {status.day} · Periode in {status.daysUntilNext} T.
         </Txt>

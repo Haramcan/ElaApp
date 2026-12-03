@@ -51,7 +51,7 @@ export default function Fasting() {
     }
     actions.endFast();
     haptics.success();
-    toast({ message: reached ? 'Super, Fastenziel erreicht! 🎉' : 'Fasten beendet', icon: 'timer-sand-complete' });
+    toast({ message: reached ? 'Super, Fastenziel erreicht!' : 'Fasten beendet', icon: 'timer-sand-complete' });
   };
 
   return (
@@ -100,7 +100,7 @@ export default function Fasting() {
                 onPress={() => actions.updateActiveFast({ start: active.start + 30 * 60000 })}
               />
             </Row>
-            <Button title={reached ? 'Fasten beenden 🎉' : 'Fasten beenden'} icon="stop" variant={reached ? 'primary' : 'danger'} onPress={() => void end()} testID="fasting-end" />
+            <Button title="Fasten beenden" icon="stop" variant={reached ? 'primary' : 'danger'} onPress={() => void end()} testID="fasting-end" />
             <Button small title="Abbrechen (nicht speichern)" variant="ghost" onPress={() => actions.cancelFast()} />
           </>
         ) : (

@@ -61,7 +61,7 @@ export default function GymExerciseDetail() {
           {MUSCLE_LABELS[ex.muscle]} · {EQUIPMENT_LABELS[ex.equipment]}
           {ex.custom ? ' · eigenes Gerät' : ''}
         </Txt>
-        {ex.tip ? <Txt variant="small">💡 {ex.tip}</Txt> : null}
+        {ex.tip ? <Txt variant="small">Tipp: {ex.tip}</Txt> : null}
       </Card>
 
       <Card>

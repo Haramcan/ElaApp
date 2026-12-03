@@ -44,7 +44,7 @@ export default function Training() {
         <ProgressBar value={sessions} max={state.goals.workoutsPerWeek} height={10} />
         {sessions >= state.goals.workoutsPerWeek ? (
           <Txt variant="small" color={colors.success}>
-            Wochenziel erreicht – stark! 🎉
+            Wochenziel erreicht – stark!
           </Txt>
         ) : null}
       </Card>

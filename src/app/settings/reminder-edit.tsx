@@ -34,7 +34,7 @@ export default function ReminderEdit() {
       id: '',
       type: 'custom',
       title: 'Meine Erinnerung',
-      body: 'Zeit für eine kurze Bewegungspause! 🧘',
+      body: 'Zeit für eine kurze Bewegungspause!',
       enabled: true,
       mode: 'times',
       times: [{ hour: 15, minute: 0 }],

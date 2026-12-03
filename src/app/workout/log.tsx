@@ -135,7 +135,7 @@ export default function LogWorkout() {
           </Row>
           {ex.tip ? (
             <Txt variant="small" style={{ marginTop: 8 }}>
-              💡 {ex.tip}
+              Tipp: {ex.tip}
             </Txt>
           ) : null}
         </Card>

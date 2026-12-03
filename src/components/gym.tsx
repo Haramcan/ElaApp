@@ -102,7 +102,7 @@ export function RestTimer({ endAt, total, onChange }: { endAt: number; total: nu
       fired.current = true;
       say('Pause vorbei. Nächster Satz!', voice);
       haptics.success();
-      toast({ message: 'Pause vorbei – auf zum nächsten Satz! 💪', icon: 'timer-outline' });
+      toast({ message: 'Pause vorbei – auf zum nächsten Satz!', icon: 'timer-outline' });
       onChange(null);
     }
   }, [remaining, now, haptics, toast, onChange, voice]);

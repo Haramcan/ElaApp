@@ -209,7 +209,7 @@ function SessionInner({ plan }: { plan: WorkoutPlan }) {
             <Icon name="trophy" size={52} color={colors.primary} />
           </View>
           <Txt variant="title" center>
-            Geschafft! 🎉
+            Geschafft!
           </Txt>
           <Txt center color={colors.textSecondary}>
             Du hast „{plan.name}“ abgeschlossen.

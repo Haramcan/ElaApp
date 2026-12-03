@@ -134,7 +134,7 @@ export async function sendTestNotification(): Promise<boolean> {
   if (perm !== 'granted') return false;
   await ensureChannel();
   await Notifications.scheduleNotificationAsync({
-    content: { title: 'Test-Erinnerung 🔔', body: 'So sehen deine Erinnerungen aus. Weiter so! 💪', data: { url: '/' } },
+    content: { title: 'Test-Erinnerung', body: 'So sehen deine Erinnerungen aus.', data: { url: '/' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL_ID },
   });
   return true;

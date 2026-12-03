@@ -31,7 +31,7 @@ export default function DuelScan() {
       const { duel, isNew } = applyDuelCode(state, code, state.profile.name || 'Ich');
       actions.saveDuel(duel);
       haptics.success();
-      toast({ message: isNew ? `Duell gegen ${duel.opponentName} angenommen! 🔥` : `Stand von ${duel.opponentName} aktualisiert`, icon: 'sword-cross' });
+      toast({ message: isNew ? `Duell gegen ${duel.opponentName} angenommen!` : `Stand von ${duel.opponentName} aktualisiert`, icon: 'sword-cross' });
       router.replace({ pathname: '/duel', params: { id: duel.id } });
     } catch (e) {
       haptics.warning();

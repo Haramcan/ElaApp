@@ -58,7 +58,7 @@ export default function Review() {
 
       {r.highlights.length > 0 ? (
         <Card style={{ gap: 8, backgroundColor: colors.primarySoft }} testID="review-highlights">
-          <Txt variant="h3">Highlights 🎉</Txt>
+          <Txt variant="h3">Highlights</Txt>
           {r.highlights.map((h) => (
             <Row key={h} gap={8} align="flex-start">
               <Icon name="check-circle" size={18} color={colors.success} />

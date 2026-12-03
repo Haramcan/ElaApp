@@ -1,6 +1,7 @@
 import React from 'react';
-import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { AVATAR_ICONS, AvatarCircle } from '../../components/Avatar';
 import { Button, Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt, TILE } from '../../components/ui';
 import { deletePhotoFile, pickBackground } from '../../lib/photos';
 import { notify } from '../../lib/platform';
@@ -12,9 +13,9 @@ import type { AccentColor, AppIconId, DashboardCardId, FontScale } from '../../l
 const CARD_LABELS: Record<DashboardCardId, { label: string; icon: string }> = {
   calories: { label: 'Kalorien & Makros', icon: 'fire' },
   quick: { label: 'Schnellaktionen', icon: 'lightning-bolt' },
-  water: { label: 'Wasser', icon: 'cup-water' },
+  water: { label: 'Wasser (ausführlich)', icon: 'water-outline' },
   challenges: { label: 'Tages-Challenges', icon: 'arm-flex' },
-  stats: { label: 'Schritte & Trainings', icon: 'shoe-print' },
+  stats: { label: 'Tagesringe: Wasser, Schritte, Training', icon: 'circle-slice-8' },
   week: { label: 'Wochenziel-Ring', icon: 'circle-double' },
   supplements: { label: 'Supplements', icon: 'pill' },
   drinks: { label: 'Koffein & Alkohol', icon: 'coffee-outline' },
@@ -25,7 +26,6 @@ const CARD_LABELS: Record<DashboardCardId, { label: string; icon: string }> = {
   tip: { label: 'Tipp des Tages', icon: 'lightbulb-outline' },
 };
 
-const AVATARS = ['', '💪', '🏋️', '🏃', '🧘', '🚴', '🥗', '🔥', '⚡', '🦁', '🐺', '🦊', '🐼', '🌸', '🌟', '😎', '👑', '❤️'];
 
 export default function Appearance() {
   const { state, actions } = useStore();
@@ -231,27 +231,19 @@ export default function Appearance() {
       <Txt variant="label">Profilbild</Txt>
       <Card>
         <Row gap={8} wrap>
-          {AVATARS.map((a) => {
+          {AVATAR_ICONS.map((a) => {
             const sel = s.avatar === a;
             return (
               <Pressable
                 key={a || 'none'}
                 onPress={() => set({ avatar: a })}
                 accessibilityRole="button"
-                accessibilityLabel={a ? `Profilbild ${a}` : 'Kein Profilbild (Initiale)'}
-                testID={`avatar-${a || 'none'}`}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: sel ? colors.primarySoft : colors.cardAlt,
-                  borderWidth: sel ? 2 : 0,
-                  borderColor: colors.primary,
-                }}
+                accessibilityState={{ selected: sel }}
+                accessibilityLabel={a ? `Profilbild ${a.slice(5)}` : 'Profilbild mit Anfangsbuchstabe'}
+                testID={`avatar-${a ? a.slice(5) : 'none'}`}
+                style={{ borderRadius: 26, borderWidth: 2, borderColor: sel ? colors.primary : 'transparent', padding: 2 }}
               >
-                {a ? <Text style={{ fontSize: 22 }}>{a}</Text> : <Txt bold>{(state.profile.name || '?').slice(0, 1).toUpperCase()}</Txt>}
+                <AvatarCircle value={a} size={44} />
               </Pressable>
             );
           })}

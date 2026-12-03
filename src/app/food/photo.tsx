@@ -119,7 +119,7 @@ export default function FoodPhoto() {
     return (
       <Screen edges={['bottom']}>
         <Card style={{ gap: 10 }}>
-          <Txt variant="h2">Kalorien per Foto 📸</Txt>
+          <Txt variant="h2">Kalorien per Foto</Txt>
           <Txt variant="small">
             Fotografiere dein Essen – eine KI (Claude von Anthropic) erkennt die Lebensmittel und schätzt Menge und Nährwerte. Du prüfst und korrigierst alles, bevor es
             eingetragen wird.
@@ -143,7 +143,7 @@ export default function FoodPhoto() {
           <Image source={{ uri: imageUri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.cardAlt }} resizeMode="cover" />
         ) : (
           <Card style={{ alignItems: 'center', paddingVertical: 28, gap: 6 }}>
-            <Txt variant="h3">📸 Mach ein Foto von deinem Essen</Txt>
+            <Txt variant="h3">Mach ein Foto von deinem Essen</Txt>
             <Txt variant="small" center>
               Am besten von schräg oben, mit dem ganzen Teller im Bild.
             </Txt>

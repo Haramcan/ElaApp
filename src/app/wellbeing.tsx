@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { BarChart } from '../components/charts';
 import { MOODS, MoodPicker } from '../components/WellbeingCard';
-import { Card, Chip, Divider, Input, Row, Screen, SectionHeader, Stepper, Txt } from '../components/ui';
+import { Card, Chip, Divider, Icon, Input, Row, Screen, SectionHeader, Stepper, Txt } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { formatDayLabel, lastNDays, weekdayShort } from '../lib/date';
 import { useToday } from '../lib/hooks';
@@ -115,9 +115,10 @@ export default function Wellbeing() {
               {i > 0 ? <Divider /> : null}
               <Row justify="space-between">
                 <Txt bold>{formatDayLabel(d, today)}</Txt>
-                <Txt>
-                  {s ? `${formatNumber(s.hours, 1)} h 😴` : ''} {m ? MOODS[m.score - 1]?.emoji : ''}
-                </Txt>
+                <Row gap={8}>
+                  {s ? <Txt>{formatNumber(s.hours, 1)} h Schlaf</Txt> : null}
+                  {m ? <Icon name={MOODS[m.score - 1]?.icon ?? 'emoticon-neutral-outline'} size={20} color={colors.textSecondary} /> : null}
+                </Row>
               </Row>
               {m?.note ? <Txt variant="caption">{m.note}</Txt> : null}
             </View>

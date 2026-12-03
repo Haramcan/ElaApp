@@ -35,7 +35,7 @@ export default function WidgetSettings() {
         <View style={{ alignSelf: 'center', width: 170, height: 170, borderRadius: 26, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 4 }} testID="widget-preview">
           {preview ? (
             <>
-              <Txt variant="caption">{preview.emoji} FitLife</Txt>
+              <Txt variant="caption">FitLife</Txt>
               <View style={{ flex: 1 }} />
               <Txt variant="title">{preview.value}</Txt>
               <Txt variant="small" bold>
@@ -54,7 +54,7 @@ export default function WidgetSettings() {
               {(['kcal', 'steps', 'water'] as const).map((k) => (
                 <View key={k} style={{ gap: 2, marginTop: 4 }}>
                   <Txt variant="caption" bold numberOfLines={1}>
-                    {views[k].emoji} {views[k].value} {views[k].label}
+                    {views[k].value} {views[k].label}
                   </Txt>
                   <ProgressBar value={views[k].progress} max={1} height={4} />
                 </View>
@@ -110,7 +110,7 @@ export default function WidgetSettings() {
               <View style={{ backgroundColor: '#000', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'center' }} testID="live-preview">
                 <Icon name="circle-slice-5" size={16} color="#22c55e" />
                 <Txt variant="small" bold color="#fff">
-                  {live.emoji} {live.value}
+                  {live.value}
                 </Txt>
               </View>
             ) : null}

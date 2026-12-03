@@ -15,12 +15,16 @@ export const DEFAULT_PROFILE: Profile = {
   weeklyRateKg: 0.5,
 };
 
+/** bump when the default start screen changes; older saved layouts are reset once */
+export const HOME_LAYOUT_VERSION = 2;
+export const DEFAULT_HIDDEN_CARDS: DashboardCardId[] = ['water', 'week', 'supplements', 'drinks', 'cycle', 'fastWeight', 'wellbeing', 'shortcuts', 'tip'];
+
 export const DEFAULT_CARDS: DashboardCardId[] = [
   'calories',
   'quick',
-  'water',
-  'challenges',
   'stats',
+  'challenges',
+  'water',
   'week',
   'supplements',
   'drinks',
@@ -60,7 +64,9 @@ export const DEFAULT_SETTINGS: Settings = {
   amoled: false,
   fontScale: 'normal',
   dashboardCards: [...DEFAULT_CARDS],
-  hiddenCards: ['drinks', 'cycle', 'supplements'],
+  // calm start screen: only the essentials are visible, everything else can be switched on
+  hiddenCards: [...DEFAULT_HIDDEN_CARDS],
+  homeLayout: HOME_LAYOUT_VERSION,
   ringMode: 'remaining',
   avatar: '',
   quietHours: { enabled: false, start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } },
@@ -128,7 +134,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   reminder({
     id: 'rem_water',
     type: 'water',
-    title: 'Zeit zu trinken 💧',
+    title: 'Zeit zu trinken',
     body: 'Ein Glas Wasser bringt dich deinem Tagesziel näher.',
     mode: 'interval',
     intervalMin: 120,
@@ -139,7 +145,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     id: 'rem_breakfast',
     type: 'meal',
     meal: 'breakfast',
-    title: 'Frühstück eintragen 🍳',
+    title: 'Frühstück eintragen',
     body: 'Hast du schon gefrühstückt? Trag es gleich ein.',
     times: [{ hour: 9, minute: 30 }],
   }),
@@ -147,7 +153,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     id: 'rem_lunch',
     type: 'meal',
     meal: 'lunch',
-    title: 'Mittagessen eintragen 🥗',
+    title: 'Mittagessen eintragen',
     body: 'Vergiss nicht, dein Mittagessen zu erfassen.',
     times: [{ hour: 13, minute: 30 }],
   }),
@@ -155,14 +161,14 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     id: 'rem_dinner',
     type: 'meal',
     meal: 'dinner',
-    title: 'Abendessen eintragen 🍽️',
+    title: 'Abendessen eintragen',
     body: 'Trag dein Abendessen ein, um den Tag abzuschließen.',
     times: [{ hour: 19, minute: 30 }],
   }),
   reminder({
     id: 'rem_challenge',
     type: 'challenge',
-    title: 'Tages-Challenge 💪',
+    title: 'Tages-Challenge',
     body: 'Zeit für deine Challenge – z. B. 10 Liegestütze! Dauert nur eine Minute.',
     times: [
       { hour: 11, minute: 0 },
@@ -172,7 +178,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   reminder({
     id: 'rem_workout',
     type: 'workout',
-    title: 'Training steht an 🏋️',
+    title: 'Training steht an',
     body: 'Heute ist Trainingstag – schon 15 Minuten machen einen Unterschied.',
     times: [{ hour: 18, minute: 0 }],
     weekdays: [1, 3, 5],
@@ -180,7 +186,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   reminder({
     id: 'rem_weight',
     type: 'weight',
-    title: 'Wiegen ⚖️',
+    title: 'Wiegen',
     body: 'Am besten morgens nüchtern wiegen und Gewicht eintragen.',
     times: [{ hour: 7, minute: 30 }],
     weekdays: [1],
@@ -188,14 +194,14 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   reminder({
     id: 'rem_goalcheck',
     type: 'goalcheck',
-    title: 'Tagesziele-Check ✅',
+    title: 'Tagesziele-Check',
     body: 'Schau nach, ob du heute deine Ziele erreicht hast.',
     times: [{ hour: 20, minute: 30 }],
   }),
   reminder({
     id: 'rem_weekly',
     type: 'weekly',
-    title: 'Dein Wochenrückblick 📊',
+    title: 'Dein Wochenrückblick',
     body: 'Schau dir an, wie deine Woche gelaufen ist – und was du nächste Woche besser machen kannst.',
     times: [{ hour: 19, minute: 0 }],
     weekdays: [7],
@@ -203,14 +209,14 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   reminder({
     id: 'rem_inactivity',
     type: 'inactivity',
-    title: 'Zeit fürs Training? 🏋️',
+    title: 'Zeit fürs Training?',
     body: 'Du warst ein paar Tage nicht beim Training – schon 20 Minuten bringen dich wieder rein.',
     times: [{ hour: 18, minute: 0 }],
   }),
   reminder({
     id: 'rem_backup',
     type: 'backup',
-    title: 'Backup machen 💾',
+    title: 'Backup machen',
     body: 'Deine Daten liegen nur auf diesem Handy. Sichere sie kurz unter „Mehr → Daten & Backup“.',
     times: [{ hour: 11, minute: 0 }],
     weekdays: [7],
@@ -286,6 +292,15 @@ export function migrateState(raw: unknown): AppState {
     goals: { ...base.goals, ...obj(r.goals, {}) },
     settings: (() => {
       const st = { ...base.settings, ...obj<Partial<Settings>>(r.settings, {}) };
+      const saved = obj<Partial<Settings>>(r.settings, {});
+      if ((saved.homeLayout ?? 1) < HOME_LAYOUT_VERSION) {
+        // the new, calmer start screen replaces the old default layout once
+        st.dashboardCards = [...DEFAULT_CARDS];
+        st.hiddenCards = [...DEFAULT_HIDDEN_CARDS];
+        st.homeLayout = HOME_LAYOUT_VERSION;
+      }
+      // emoji avatars were replaced by icons
+      if (st.avatar && !st.avatar.startsWith('icon:')) st.avatar = '';
       const known = new Set(st.dashboardCards);
       const missing = DEFAULT_CARDS.filter((c) => !known.has(c));
       return { ...st, dashboardCards: [...st.dashboardCards.filter((c) => DEFAULT_CARDS.includes(c)), ...missing] };

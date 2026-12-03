@@ -3,7 +3,8 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { QrCode } from '../components/QrCode';
-import { Button, Card, EmptyState, Screen, Txt } from '../components/ui';
+import { Button, Card, EmptyState, Icon, Screen, Txt } from '../components/ui';
+import { useTheme } from '../lib/theme';
 import { formatNumber } from '../lib/calc';
 import { DUEL_METRICS, encodeDuel, myDuelScore } from '../lib/duel';
 import { useToday } from '../lib/hooks';
@@ -13,6 +14,7 @@ import { useStore } from '../lib/store';
 export default function DuelQr() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state } = useStore();
+  const { colors } = useTheme();
   const today = useToday();
   const d = state.duels.find((x) => x.id === id);
   if (!d) {
@@ -27,8 +29,9 @@ export default function DuelQr() {
   return (
     <Screen edges={['bottom']}>
       <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
+        <Icon name={m.icon} size={32} color={colors.primary} />
         <Txt variant="h2" center>
-          {m.emoji} {m.label}
+          {m.label}
         </Txt>
         <QrCode value={encodeDuel(d, score)} size={260} testID="duel-qr" />
         <Txt variant="h3">

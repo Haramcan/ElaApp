@@ -84,7 +84,7 @@ function todaysBody(r: Reminder, state: AppState, today: string): string | null 
         .slice(0, 3)
         .map((i) => `${i.challenge.target - i.done}${i.challenge.unit === 'sec' ? ' s' : '×'} ${i.challenge.name}`)
         .join(', ');
-      return `Noch offen: ${list}. Los geht's! 💪`;
+      return `Noch offen: ${list}. Los geht's!`;
     }
     case 'workout': {
       if (state.workouts.some((w) => w.date === today)) return null;
@@ -104,7 +104,7 @@ function todaysBody(r: Reminder, state: AppState, today: string): string | null 
       const p = challengeProgress(state, today);
       const open = p.total - p.completed;
       if (open > 0) parts.push(`${open} Challenge${open > 1 ? 's' : ''} offen`);
-      if (parts.length === 0) return 'Alle Tagesziele erreicht – stark! 🎉';
+      if (parts.length === 0) return 'Alle Tagesziele erreicht – stark!';
       return `Stand heute: ${parts.join(', ')}.`;
     }
     default:
@@ -119,7 +119,7 @@ function inactivityBody(state: AppState, today: string, day: string): string | n
   const last = dates.sort()[dates.length - 1];
   const since = daysBetween(last, day);
   if (since < Math.max(1, state.settings.inactivityDays)) return null;
-  return `Dein letztes Training ist ${since} Tage her. Schon 20 Minuten bringen dich wieder in den Rhythmus! 💪`;
+  return `Dein letztes Training ist ${since} Tage her. Schon 20 Minuten bringen dich wieder in den Rhythmus!`;
 }
 
 /** monthly-ish nudge: only if the last backup is older than 30 days */
@@ -146,7 +146,7 @@ export function planNotifications(state: AppState, now: Date = new Date()): Plan
       fixed.push({
         key: 'fasting-end',
         date: end,
-        title: 'Fastenziel erreicht! 🎉',
+        title: 'Fastenziel erreicht!',
         body: `Du hast ${active.targetHours} Stunden gefastet. Beende dein Fasten in der App.`,
         url: '/fasting',
       });
@@ -196,7 +196,7 @@ export function planNotifications(state: AppState, now: Date = new Date()): Plan
         planned.push({
           key: `sup-${sp.id}-${day}-${t.hour}-${t.minute}`,
           date,
-          title: `${sp.name} nehmen 💊`,
+          title: `${sp.name} nehmen`,
           body: sp.dose ? `Zeit für ${sp.name} (${sp.dose}). Abhaken in der App.` : `Zeit für ${sp.name}. Abhaken in der App.`,
           url: '/supplements',
         });
@@ -220,7 +220,7 @@ export function planNotifications(state: AppState, now: Date = new Date()): Plan
     result.push({
       key: 'comeback',
       date: at(lastDay, { hour: 10, minute: 0 }),
-      title: 'Wir vermissen dich! 👋',
+      title: 'Wir vermissen dich!',
       body: 'Öffne die App kurz, damit deine Erinnerungen weiterlaufen und deine Serie nicht reißt.',
       url: '/',
     });
