@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, View } from 'react-native';
 
-import { Card, ListItem, Row, Screen, Segmented, Stepper, SwitchRow, Txt } from '../../components/ui';
+import { Card, ListItem, Row, Screen, Segmented, Stepper, SwitchRow, Txt, TILE } from '../../components/ui';
 import { lockSupport, unlockApp } from '../../lib/appLock';
 import { useStore } from '../../lib/store';
 
@@ -44,7 +44,7 @@ export default function AppSettings() {
         <ListItem
           title="Mehr Aussehen-Optionen"
           subtitle="Akzentfarbe, Echtes Schwarz, Schriftgröße, Startseite"
-          icon="palette-outline"
+          icon="palette-outline" tint={TILE.pink}
           chevron
           onPress={() => router.push('/settings/appearance')}
           testID="app-appearance"
@@ -85,7 +85,7 @@ export default function AppSettings() {
           subtitle="Verbrannte Kalorien erhöhen dein Tagesbudget"
           value={s.eatBackExercise}
           onChange={(v) => set({ eatBackExercise: v })}
-          icon="fire"
+          icon="fire" tint={TILE.orange}
         />
         {s.eatBackExercise ? (
           <Row justify="space-between" style={{ paddingBottom: 12 }}>
@@ -93,8 +93,8 @@ export default function AppSettings() {
             <Stepper value={s.eatBackPercent} onChange={(v) => set({ eatBackPercent: v })} step={10} min={10} max={100} format={(v) => `${v} %`} label="Anteil" />
           </Row>
         ) : null}
-        <SwitchRow title="Joker-Tag für die Serie" subtitle="Ein verpasster Tag pro Woche lässt deine Serie nicht reißen ❄️" value={s.streakFreeze} onChange={(v) => set({ streakFreeze: v })} icon="snowflake" />
-        <SwitchRow title="Nutri-Score anzeigen" value={s.showNutriScore} onChange={(v) => set({ showNutriScore: v })} icon="alpha-a-box" />
+        <SwitchRow title="Joker-Tag für die Serie" subtitle="Ein verpasster Tag pro Woche lässt deine Serie nicht reißen ❄️" value={s.streakFreeze} onChange={(v) => set({ streakFreeze: v })} icon="snowflake" tint={TILE.blue} />
+        <SwitchRow title="Nutri-Score anzeigen" value={s.showNutriScore} onChange={(v) => set({ showNutriScore: v })} icon="alpha-a-box" tint={TILE.green} />
       </Card>
 
       <Txt variant="label">Wasser</Txt>
@@ -119,8 +119,8 @@ export default function AppSettings() {
           <Txt>Pause zwischen Übungen</Txt>
           <Stepper value={s.workoutRestSec} onChange={(v) => set({ workoutRestSec: v })} step={5} min={0} max={120} format={(v) => `${v} s`} label="Pause" />
         </Row>
-        <SwitchRow title="5-Sekunden-Countdown" subtitle="Vor dem Workout-Start" value={s.countdownBeforeWorkout} onChange={(v) => set({ countdownBeforeWorkout: v })} icon="timer-outline" />
-        <SwitchRow title="Bildschirm anlassen" subtitle="Während geführter Workouts" value={s.keepScreenOn} onChange={(v) => set({ keepScreenOn: v })} icon="cellphone-screenshot" />
+        <SwitchRow title="5-Sekunden-Countdown" subtitle="Vor dem Workout-Start" value={s.countdownBeforeWorkout} onChange={(v) => set({ countdownBeforeWorkout: v })} icon="timer-outline" tint={TILE.orange} />
+        <SwitchRow title="Bildschirm anlassen" subtitle="Während geführter Workouts" value={s.keepScreenOn} onChange={(v) => set({ keepScreenOn: v })} icon="cellphone-screenshot" tint={TILE.gray} />
       </Card>
 
       <Txt variant="label">Krafttraining / Gym</Txt>
@@ -133,17 +133,17 @@ export default function AppSettings() {
           <Txt style={{ flex: 1 }}>Standard-Satzpause</Txt>
           <Stepper value={s.gymRestSec} onChange={(v) => set({ gymRestSec: v })} step={15} min={15} max={300} format={(v) => `${v} s`} label="Satzpause" />
         </Row>
-        <SwitchRow title="Sprachansagen" subtitle="„Noch zehn Sekunden“, Übungsnamen im Workout" value={s.voiceCues} onChange={(v) => set({ voiceCues: v })} icon="account-voice" />
-        <SwitchRow title="Pausen-Timer automatisch" subtitle="Startet, sobald du einen Satz abhakst" value={s.gymAutoRest} onChange={(v) => set({ gymAutoRest: v })} icon="timer-outline" />
+        <SwitchRow title="Sprachansagen" subtitle="„Noch zehn Sekunden“, Übungsnamen im Workout" value={s.voiceCues} onChange={(v) => set({ voiceCues: v })} icon="account-voice" tint={TILE.blue} />
+        <SwitchRow title="Pausen-Timer automatisch" subtitle="Startet, sobald du einen Satz abhakst" value={s.gymAutoRest} onChange={(v) => set({ gymAutoRest: v })} icon="timer-outline" tint={TILE.orange} />
         <SwitchRow
           title="Gym-Modus (große Ansicht)"
           subtitle="Eine Übung, riesige Knöpfe – auch im Training oben rechts umschaltbar"
           value={s.gymBigMode}
           onChange={(v) => set({ gymBigMode: v })}
-          icon="gesture-tap-button"
+          icon="gesture-tap-button" tint={TILE.red}
           testID="gym-big-switch"
         />
-        <SwitchRow title="Bildschirm anlassen im Gym" subtitle="Display geht während des Trainings nicht aus" value={s.gymKeepAwake} onChange={(v) => set({ gymKeepAwake: v })} icon="cellphone-lock" />
+        <SwitchRow title="Bildschirm anlassen im Gym" subtitle="Display geht während des Trainings nicht aus" value={s.gymKeepAwake} onChange={(v) => set({ gymKeepAwake: v })} icon="cellphone-lock" tint={TILE.gray} />
       </Card>
 
       <Txt variant="label">Gerät</Txt>
@@ -153,9 +153,9 @@ export default function AppSettings() {
           subtitle={Platform.OS === 'android' ? 'Zählt Schritte, während die App geöffnet ist' : 'Liest die Schritte von heute aus der Bewegungs-App'}
           value={s.usePedometer}
           onChange={(v) => set({ usePedometer: v })}
-          icon="shoe-print"
+          icon="shoe-print" tint={TILE.green}
         />
-        <SwitchRow title="Haptisches Feedback" subtitle="Vibration bei Aktionen" value={s.haptics} onChange={(v) => set({ haptics: v })} icon="vibrate" />
+        <SwitchRow title="Haptisches Feedback" subtitle="Vibration bei Aktionen" value={s.haptics} onChange={(v) => set({ haptics: v })} icon="vibrate" tint={TILE.purple} />
         {s.haptics ? (
           <View style={{ paddingBottom: 12, gap: 8 }}>
             <Txt variant="small">Stärke</Txt>
@@ -183,7 +183,7 @@ export default function AppSettings() {
           subtitle={Platform.OS === 'web' ? 'Nur in der installierten App verfügbar' : 'Mit Face ID, Fingerabdruck oder Gerätecode entsperren'}
           value={s.appLock}
           onChange={(v) => void toggleLock(v)}
-          icon="lock-outline"
+          icon="lock-outline" tint={TILE.teal}
           testID="app-lock-switch"
         />
         {s.appLock ? (

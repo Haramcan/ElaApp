@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useToast } from '../components/Toast';
 import { BarChart } from '../components/charts';
-import { Button, Card, Divider, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt } from '../components/ui';
+import { Button, Card, Divider, ProgressBar, Row, Screen, SectionHeader, Stepper, SwitchRow, Txt, TILE } from '../components/ui';
 import { formatNumber } from '../lib/calc';
 import { lastNDays, weekdayShort } from '../lib/date';
 import { DRINK_PRESETS, weeklyStandardDrinks } from '../lib/drinks';
@@ -103,7 +103,7 @@ export default function Drinks() {
           subtitle="Bier, Wein, Cola & Co. werden auch als Lebensmittel eingetragen"
           value={state.settings.drinksToDiary}
           onChange={(v) => actions.updateSettings({ drinksToDiary: v })}
-          icon="notebook-outline"
+          icon="notebook-outline" tint={TILE.orange}
         />
         <Divider />
         <Row justify="space-between" style={{ paddingVertical: 12 }}>

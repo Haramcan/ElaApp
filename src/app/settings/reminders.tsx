@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 
 import { useToast } from '../../components/Toast';
-import { Button, Card, Divider, Icon, ListItem, Row, Screen, Stepper, SwitchRow, TimeField, Txt } from '../../components/ui';
+import { Button, Card, Divider, Icon, ListItem, Row, Screen, Stepper, SwitchRow, TimeField, Txt, TILE } from '../../components/ui';
 import {
   getPermissionState,
   notificationsSupported,
@@ -132,7 +132,7 @@ export default function RemindersScreen() {
           subtitle="In diesem Zeitraum kommen keine Erinnerungen"
           value={qh.enabled}
           onChange={(v) => setQh({ enabled: v })}
-          icon="sleep"
+          icon="sleep" tint={TILE.indigo}
           testID="quiet-switch"
         />
         {qh.enabled ? (

@@ -232,7 +232,7 @@ export function createInitialState(): AppState {
     onboarded: false,
     profile: DEFAULT_PROFILE,
     goals: goalsFromProfile(DEFAULT_PROFILE, DEFAULT_PROFILE.startWeightKg),
-    settings: DEFAULT_SETTINGS,
+    settings: { ...DEFAULT_SETTINGS, dashboardCards: [...DEFAULT_SETTINGS.dashboardCards], hiddenCards: [...DEFAULT_SETTINGS.hiddenCards] },
     foodLog: [],
     customFoods: [],
     recentFoods: [],

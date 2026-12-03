@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState as RNAppState } from 'react-native';
+import { AppState as RNAppState, Platform } from 'react-native';
 
 import { calorieGoal, metKcal } from './calc';
 import { completedSets } from './gym';
 import { createInitialState, goalsFromProfile, migrateState } from './defaults';
+import { createDemoState } from './demo';
 import { latestWeightKg } from './selectors';
 import type {
   AppState,
@@ -36,6 +37,11 @@ import type {
 } from './types';
 
 export const STORAGE_KEY = 'fitapp-state-v1';
+
+/** true only in the hosted web preview (flag set by the preview page) */
+function isDemoPreview(): boolean {
+  return Platform.OS === 'web' && !!(globalThis as { __FITLIFE_DEMO__?: boolean }).__FITLIFE_DEMO__;
+}
 const MAX_RECENT = 50;
 
 export function uid(prefix = ''): string {
@@ -658,6 +664,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const parsed = migrateState(JSON.parse(raw));
           stateRef.current = parsed;
           setState(parsed);
+        } else if (!cancelled && isDemoPreview()) {
+          // web preview: start with example data instead of the onboarding
+          const demo = createDemoState(todayKey());
+          stateRef.current = demo;
+          setState(demo);
         }
       } catch (e) {
         console.warn('Daten konnten nicht geladen werden', e);

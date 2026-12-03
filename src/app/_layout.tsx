@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects } from '../components/AppEffects';
@@ -47,6 +47,7 @@ function ThemedApp() {
   };
 
   return (
+    <WebFrame>
     <ThemeProvider value={navTheme}>
       <ToastProvider>
         <CelebrationProvider>
@@ -124,5 +125,17 @@ function ThemedApp() {
         </CelebrationProvider>
       </ToastProvider>
     </ThemeProvider>
+    </WebFrame>
+  );
+}
+
+/** On wide browser windows the app is shown as a phone-sized column */
+function WebFrame({ children }: { children: React.ReactNode }) {
+  const { colors, isDark } = useTheme();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: isDark ? '#050505' : '#d9dbd5', alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 480, backgroundColor: colors.bg, overflow: 'hidden' }}>{children}</View>
+    </View>
   );
 }

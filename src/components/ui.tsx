@@ -535,12 +535,15 @@ export function ListItem({
   chevron,
   testID,
   destructive,
+  tint,
 }: {
   title: string;
   subtitle?: string;
   icon?: string;
   iconColor?: string;
   iconBg?: string;
+  /** solid coloured icon tile with a white icon (iOS settings style) */
+  tint?: string;
   right?: React.ReactNode;
   onPress?: () => void;
   chevron?: boolean;
@@ -556,12 +559,12 @@ export function ListItem({
             width: 38,
             height: 38,
             borderRadius: 10,
-            backgroundColor: iconBg ?? colors.cardAlt,
+            backgroundColor: tint ?? iconBg ?? colors.primarySoft,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={icon} size={20} color={iconColor ?? (destructive ? colors.danger : colors.text)} />
+          <Icon name={icon} size={20} color={tint ? '#ffffff' : (iconColor ?? (destructive ? colors.danger : colors.primary))} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -593,6 +596,20 @@ export function ListItem({
   );
 }
 
+/** colours for icon tiles in menus */
+export const TILE = {
+  red: '#ef4444',
+  orange: '#f97316',
+  amber: '#f59e0b',
+  green: '#22c55e',
+  teal: '#14b8a6',
+  blue: '#3b82f6',
+  indigo: '#6366f1',
+  purple: '#a855f7',
+  pink: '#ec4899',
+  gray: '#78716c',
+} as const;
+
 export function Divider() {
   const { colors } = useTheme();
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
@@ -605,6 +622,7 @@ export function SwitchRow({
   onChange,
   icon,
   testID,
+  tint,
 }: {
   title: string;
   subtitle?: string;
@@ -612,6 +630,7 @@ export function SwitchRow({
   onChange: (v: boolean) => void;
   icon?: string;
   testID?: string;
+  tint?: string;
 }) {
   const { colors } = useTheme();
   const haptics = useHaptics();
@@ -620,6 +639,7 @@ export function SwitchRow({
       title={title}
       subtitle={subtitle}
       icon={icon}
+      tint={tint}
       onPress={() => {
         haptics.tap();
         onChange(!value);

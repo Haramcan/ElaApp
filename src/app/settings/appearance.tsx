@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { Button, Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt } from '../../components/ui';
+import { Button, Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt, TILE } from '../../components/ui';
 import { deletePhotoFile, pickBackground } from '../../lib/photos';
 import { notify } from '../../lib/platform';
 import { APP_ICONS, applyAppIcon } from '../../lib/appIcon';
@@ -117,7 +117,7 @@ export default function Appearance() {
           value={s.theme}
           onChange={(v) => set({ theme: v })}
         />
-        <SwitchRow title="Echtes Schwarz" subtitle="Im Dunkelmodus – schont den Akku bei OLED-Displays" value={s.amoled} onChange={(v) => set({ amoled: v })} icon="circle" testID="amoled" />
+        <SwitchRow title="Echtes Schwarz" subtitle="Im Dunkelmodus – schont den Akku bei OLED-Displays" value={s.amoled} onChange={(v) => set({ amoled: v })} icon="circle" tint={TILE.gray} testID="amoled" />
       </Card>
 
       <Txt variant="label">Text & Layout</Txt>
@@ -135,13 +135,13 @@ export default function Appearance() {
           onChange={(v) => set({ fontScale: v })}
         />
         <Txt variant="small">So sieht Text in dieser Größe aus.</Txt>
-        <SwitchRow title="Kompakt" subtitle="Weniger Abstände – mehr auf einen Blick" value={s.compact} onChange={(v) => set({ compact: v })} icon="arrow-collapse-vertical" testID="compact" />
+        <SwitchRow title="Kompakt" subtitle="Weniger Abstände – mehr auf einen Blick" value={s.compact} onChange={(v) => set({ compact: v })} icon="arrow-collapse-vertical" tint={TILE.indigo} testID="compact" />
         <SwitchRow
           title="Ohne Zahlen (Ampel)"
           subtitle="Zeigt nur „Viel Platz“, „Im Zielbereich“ … statt Kalorien – entspannter tracken"
           value={s.hideCalories}
           onChange={(v) => set({ hideCalories: v })}
-          icon="traffic-light-outline"
+          icon="traffic-light-outline" tint={TILE.amber}
           testID="hide-calories"
         />
         <Txt bold>Kalorienring zeigt</Txt>
@@ -153,7 +153,7 @@ export default function Appearance() {
           value={s.ringMode}
           onChange={(v) => set({ ringMode: v })}
         />
-        <SwitchRow title="Feier-Animationen" subtitle="Kurze Animation, wenn du ein Ziel erreichst" value={s.celebrations} onChange={(v) => set({ celebrations: v })} icon="party-popper" />
+        <SwitchRow title="Feier-Animationen" subtitle="Kurze Animation, wenn du ein Ziel erreichst" value={s.celebrations} onChange={(v) => set({ celebrations: v })} icon="party-popper" tint={TILE.pink} />
       </Card>
 
       <Txt variant="label">App-Icon</Txt>

@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 
 import { useToast } from '../../components/Toast';
-import { Button, Card, Divider, IconButton, Input, ListItem, Row, Screen, Stepper, SwitchRow, Txt } from '../../components/ui';
+import { Button, Card, Divider, IconButton, Input, ListItem, Row, Screen, Stepper, SwitchRow, Txt, TILE } from '../../components/ui';
 import { folderLabel, listBackups, parseBackup, pickBackupFolder, readBackupFile, runBackup, type BackupFile } from '../../lib/autoBackup';
 import { formatShortDate } from '../../lib/date';
 import { formatNumber, nutrientsFor } from '../../lib/calc';
@@ -170,7 +170,7 @@ export default function DataSettings() {
           }
           value={state.settings.autoBackup}
           onChange={(v) => actions.updateSettings({ autoBackup: v })}
-          icon="backup-restore"
+          icon="backup-restore" tint={TILE.teal}
           testID="auto-backup-switch"
         />
         {state.settings.autoBackup ? (
@@ -236,7 +236,7 @@ export default function DataSettings() {
                 <ListItem
                   title={formatShortDate(b.date)}
                   subtitle={`${formatNumber(b.size / 1024)} KB`}
-                  icon="file-document-outline"
+                  icon="file-document-outline" tint={TILE.blue}
                   right={<Button small variant="ghost" title="Wiederherstellen" full={false} onPress={() => void restoreFrom(b.uri)} />}
                 />
               </View>
