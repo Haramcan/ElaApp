@@ -21,6 +21,7 @@ export const DEFAULT_CARDS: DashboardCardId[] = [
   'water',
   'challenges',
   'stats',
+  'week',
   'supplements',
   'drinks',
   'cycle',
@@ -71,6 +72,16 @@ export const DEFAULT_SETTINGS: Settings = {
   widgetMetric: 'overview',
   liveStatus: false,
   liveMetric: 'steps',
+  hapticStrength: 'normal',
+  hideCalories: false,
+  gymBigMode: false,
+  gymKeepAwake: true,
+  homeBg: '',
+  homeBgDim: 0.35,
+  autoBackup: true,
+  autoBackupKeep: 7,
+  autoBackupFolder: '',
+  appIcon: 'default',
 };
 
 export function goalsFromProfile(profile: Profile, weightKg: number, prev?: Partial<Goals>): Goals {
@@ -316,6 +327,7 @@ export function migrateState(raw: unknown): AppState {
     drinks: obj(r.drinks, {}),
     cycle: { ...base.cycle, ...obj(r.cycle, base.cycle), periodStarts: arr(r.cycle?.periodStarts, []) },
     lastBackupAt: typeof r.lastBackupAt === 'number' ? r.lastBackupAt : undefined,
+    lastAutoBackupAt: typeof r.lastAutoBackupAt === 'number' ? r.lastAutoBackupAt : undefined,
     mealPlan: obj(r.mealPlan, {}),
     healthSyncedAt: typeof r.healthSyncedAt === 'number' ? r.healthSyncedAt : undefined,
   };

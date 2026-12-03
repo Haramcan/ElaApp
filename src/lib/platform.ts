@@ -31,18 +31,28 @@ export function notify(title: string, message: string) {
   Alert.alert(title, message);
 }
 
+const IMPACT = {
+  light: [Haptics.ImpactFeedbackStyle.Soft, Haptics.ImpactFeedbackStyle.Light],
+  normal: [Haptics.ImpactFeedbackStyle.Light, Haptics.ImpactFeedbackStyle.Medium],
+  strong: [Haptics.ImpactFeedbackStyle.Medium, Haptics.ImpactFeedbackStyle.Heavy],
+} as const;
+
 export function useHaptics() {
   const { state } = useStore();
   const enabled = state.settings.haptics && Platform.OS !== 'web';
+  const [tapStyle, mediumStyle] = IMPACT[state.settings.hapticStrength] ?? IMPACT.normal;
+  const strong = state.settings.hapticStrength === 'strong';
+  const impact = (style: Haptics.ImpactFeedbackStyle) => {
+    if (enabled) void Haptics.impactAsync(style).catch(() => {});
+  };
   return {
-    tap: () => {
-      if (enabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    },
-    medium: () => {
-      if (enabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    },
+    tap: () => impact(tapStyle),
+    medium: () => impact(mediumStyle),
     success: () => {
-      if (enabled) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (!enabled) return;
+      if (state.settings.hapticStrength === 'light') return impact(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (strong) setTimeout(() => impact(Haptics.ImpactFeedbackStyle.Heavy), 180);
     },
     warning: () => {
       if (enabled) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});

@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, View } from 'react-native';
@@ -134,6 +135,15 @@ export default function AppSettings() {
         </Row>
         <SwitchRow title="Sprachansagen" subtitle="„Noch zehn Sekunden“, Übungsnamen im Workout" value={s.voiceCues} onChange={(v) => set({ voiceCues: v })} icon="account-voice" />
         <SwitchRow title="Pausen-Timer automatisch" subtitle="Startet, sobald du einen Satz abhakst" value={s.gymAutoRest} onChange={(v) => set({ gymAutoRest: v })} icon="timer-outline" />
+        <SwitchRow
+          title="Gym-Modus (große Ansicht)"
+          subtitle="Eine Übung, riesige Knöpfe – auch im Training oben rechts umschaltbar"
+          value={s.gymBigMode}
+          onChange={(v) => set({ gymBigMode: v })}
+          icon="gesture-tap-button"
+          testID="gym-big-switch"
+        />
+        <SwitchRow title="Bildschirm anlassen im Gym" subtitle="Display geht während des Trainings nicht aus" value={s.gymKeepAwake} onChange={(v) => set({ gymKeepAwake: v })} icon="cellphone-lock" />
       </Card>
 
       <Txt variant="label">Gerät</Txt>
@@ -146,6 +156,24 @@ export default function AppSettings() {
           icon="shoe-print"
         />
         <SwitchRow title="Haptisches Feedback" subtitle="Vibration bei Aktionen" value={s.haptics} onChange={(v) => set({ haptics: v })} icon="vibrate" />
+        {s.haptics ? (
+          <View style={{ paddingBottom: 12, gap: 8 }}>
+            <Txt variant="small">Stärke</Txt>
+            <Segmented
+              testIDPrefix="haptic"
+              options={[
+                { value: 'light', label: 'Leicht' },
+                { value: 'normal', label: 'Mittel' },
+                { value: 'strong', label: 'Stark' },
+              ]}
+              value={s.hapticStrength}
+              onChange={(v) => {
+                set({ hapticStrength: v });
+                if (Platform.OS !== 'web') void Haptics.impactAsync(v === 'light' ? Haptics.ImpactFeedbackStyle.Soft : v === 'strong' ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              }}
+            />
+          </View>
+        ) : null}
       </Card>
 
       <Txt variant="label">Privatsphäre</Txt>

@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
 
 import { ACHIEVEMENTS, newlyUnlocked } from '../lib/achievements';
+import { isAutoBackupDue, runBackup } from '../lib/autoBackup';
 import { dateKey, parseKey } from '../lib/date';
 import { readHealth, writeWeight, writeWorkout } from '../lib/health';
 import { buildLiveProps, buildWidgetProps } from '../lib/widgetData';
@@ -117,6 +118,28 @@ export function AppEffects() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, state.onboarded, state.water, state.steps, state.challengeLog, state.challenges, state.goals, today]);
+
+  // --- automatic daily backup (file in "Files" app / chosen Android folder)
+  useEffect(() => {
+    if (!ready || !state.onboarded) return;
+    const tryBackup = () => {
+      const s = stateRef.current;
+      if (!isAutoBackupDue(s)) return;
+      void runBackup(s).then((r) => {
+        if (r.ok) actions.markAutoBackup(Date.now());
+        if (r.folderError) toast({ message: 'Backup-Ordner nicht erreichbar – bitte neu wählen', icon: 'folder-alert-outline', actionLabel: 'Öffnen', onAction: () => router.push('/settings/data') });
+      });
+    };
+    const t = setTimeout(tryBackup, 4000);
+    const sub = RNAppState.addEventListener('change', (st) => {
+      if (st === 'background') tryBackup();
+    });
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, state.onboarded, today]);
 
   // --- home screen widget + Live Activity / ongoing notification
   const lastWidget = useRef('');

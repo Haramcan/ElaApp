@@ -93,8 +93,11 @@ export function Screen({
   contentStyle,
   refreshControl,
   keyboardShouldPersistTaps = 'handled',
+  background,
 }: {
   children: React.ReactNode;
+  /** layer drawn behind the content (e.g. a background image) */
+  background?: React.ReactNode;
   scroll?: boolean;
   padded?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
@@ -106,6 +109,7 @@ export function Screen({
   const pad = padded ? { padding: compact ? spacing.md : spacing.lg, paddingBottom: 48 } : undefined;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
+      {background ? <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>{background}</View> : null}
       {scroll ? (
         <ScrollView
           contentContainerStyle={[pad, { gap: compact ? spacing.sm : spacing.md }, contentStyle]}

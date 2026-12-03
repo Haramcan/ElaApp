@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { ProgressRing } from '../../components/charts';
-import { CycleCard, DrinksCard, SupplementsCard } from '../../components/DashboardCards';
+import { CycleCard, DrinksCard, SupplementsCard, WeekRingCard } from '../../components/DashboardCards';
 import { WellbeingCard } from '../../components/WellbeingCard';
 import { Badge, Button, Card, Icon, IconButton, NumberInput, ProgressBar, Row, Screen, SectionHeader, Txt } from '../../components/ui';
 import { energyValue, formatNumber, formatWeight } from '../../lib/calc';
+import { calorieLight, macroWord } from '../../lib/calorieMode';
 import { dateKey, formatDuration, greeting, parseKey } from '../../lib/date';
 import { useNow, useToday } from '../../lib/hooks';
 import { useHaptics } from '../../lib/platform';
@@ -42,6 +43,9 @@ export default function Today() {
   const [editSteps, setEditSteps] = useState(false);
   const [stepsDraft, setStepsDraft] = useState<number | null>(null);
   const tip = TIPS[parseKey(today).getDate() % TIPS.length];
+  const hide = state.settings.hideCalories;
+  const light = calorieLight(s.eaten, s.goal);
+  const entriesToday = state.foodLog.filter((e) => e.date === today).length;
 
   const addWater = (ml: number) => {
     haptics.tap();
@@ -56,24 +60,50 @@ export default function Today() {
       {/* Calories */}
       <Card testID="calorie-card" onPress={() => router.push('/nutrition')}>
         <Row gap={16}>
-          <ProgressRing size={148} stroke={13} progress={s.goal > 0 ? s.eaten / s.goal : 0} color={over ? colors.danger : colors.primary}>
-            <Txt variant="number" testID="kcal-remaining" color={over ? colors.danger : colors.text}>
-              {formatNumber(energyValue(state.settings.ringMode === 'eaten' ? s.eaten : Math.abs(s.remaining), unit))}
-            </Txt>
-            <Txt variant="caption">{state.settings.ringMode === 'eaten' ? `${unit} gegessen` : over ? `${unit} zu viel` : `${unit} übrig`}</Txt>
+          <ProgressRing
+            size={148}
+            stroke={13}
+            progress={s.goal > 0 ? s.eaten / s.goal : 0}
+            color={hide ? colors[light.tone] : over ? colors.danger : colors.primary}
+          >
+            {hide ? (
+              <>
+                <Txt style={{ fontSize: 34, lineHeight: 42 }}>{light.emoji}</Txt>
+                <Txt variant="small" bold center testID="kcal-light">
+                  {light.label}
+                </Txt>
+              </>
+            ) : (
+              <>
+                <Txt variant="number" testID="kcal-remaining" color={over ? colors.danger : colors.text}>
+                  {formatNumber(energyValue(state.settings.ringMode === 'eaten' ? s.eaten : Math.abs(s.remaining), unit))}
+                </Txt>
+                <Txt variant="caption">{state.settings.ringMode === 'eaten' ? `${unit} gegessen` : over ? `${unit} zu viel` : `${unit} übrig`}</Txt>
+              </>
+            )}
           </ProgressRing>
           <View style={{ flex: 1, gap: 10 }}>
-            <Stat icon="target" label="Ziel" value={formatNumber(energyValue(s.goal, unit))} />
-            <Stat icon="silverware-fork-knife" label="Gegessen" value={formatNumber(energyValue(s.eaten, unit))} />
-            <Stat icon="fire" label="Verbrannt" value={formatNumber(energyValue(s.burned, unit))} color={colors.fire} />
+            {hide ? (
+              <>
+                <Txt variant="small">{light.hint}</Txt>
+                <Stat icon="silverware-fork-knife" label="Einträge heute" value={String(entriesToday)} />
+                <Stat icon="fire" label="Bewegung" value={s.burned > 0 ? 'Aktiv ✓' : 'Noch nichts'} color={colors.fire} />
+              </>
+            ) : (
+              <>
+                <Stat icon="target" label="Ziel" value={formatNumber(energyValue(s.goal, unit))} />
+                <Stat icon="silverware-fork-knife" label="Gegessen" value={formatNumber(energyValue(s.eaten, unit))} />
+                <Stat icon="fire" label="Verbrannt" value={formatNumber(energyValue(s.burned, unit))} color={colors.fire} />
+              </>
+            )}
           </View>
         </Row>
         <View style={{ gap: 10, marginTop: 16 }}>
-          <Macro label="Eiweiß" value={s.protein} goal={s.macroGoals.protein} color={colors.protein} />
-          <Macro label="Kohlenhydrate" value={s.carbs} goal={s.macroGoals.carbs} color={colors.carbs} />
-          <Macro label="Fett" value={s.fat} goal={s.macroGoals.fat} color={colors.fat} />
+          <Macro label="Eiweiß" value={s.protein} goal={s.macroGoals.protein} color={colors.protein} hide={hide} />
+          <Macro label="Kohlenhydrate" value={s.carbs} goal={s.macroGoals.carbs} color={colors.carbs} hide={hide} />
+          <Macro label="Fett" value={s.fat} goal={s.macroGoals.fat} color={colors.fat} hide={hide} />
         </View>
-        {s.bonus > 0 ? (
+        {s.bonus > 0 && !hide ? (
           <Txt variant="caption" style={{ marginTop: 10 }}>
             Inkl. {formatNumber(energyValue(s.bonus, unit))} {unit} Bonus durch Training ({state.settings.eatBackPercent} %)
           </Txt>
@@ -270,7 +300,7 @@ export default function Today() {
           <Txt variant="small" bold>
             Was kann ich noch essen?
           </Txt>
-          <Txt variant="caption">Ideen für {formatNumber(Math.max(0, energyValue(s.remaining, unit)))} {unit}</Txt>
+          <Txt variant="caption">{hide ? 'Passend zu deinem Tag' : `Ideen für ${formatNumber(Math.max(0, energyValue(s.remaining, unit)))} ${unit}`}</Txt>
         </Card>
         <Card style={{ flex: 1, gap: 6 }} onPress={() => router.push('/review')} testID="dash-review">
           <Icon name="chart-box-outline" color={colors.primary} />
@@ -293,14 +323,25 @@ export default function Today() {
       </Card>
       </>
     ),
+    week: <WeekRingCard date={today} />,
     supplements: <SupplementsCard date={today} />,
     drinks: <DrinksCard date={today} />,
     cycle: <CycleCard date={today} />,
   };
   const visible = state.settings.dashboardCards.filter((id) => !state.settings.hiddenCards.includes(id));
 
+  const bg = state.settings.homeBg;
   return (
-    <Screen>
+    <Screen
+      background={
+        bg ? (
+          <>
+            <Image source={{ uri: bg }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors testID="home-bg" />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: state.settings.homeBgDim }]} />
+          </>
+        ) : undefined
+      }
+    >
       <Row justify="space-between" align="flex-start">
         <View style={{ flex: 1 }}>
           <Txt variant="small">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</Txt>
@@ -340,7 +381,7 @@ function Stat({ icon, label, value, color }: { icon: string; label: string; valu
   );
 }
 
-function Macro({ label, value, goal, color }: { label: string; value: number; goal: number; color: string }) {
+function Macro({ label, value, goal, color, hide }: { label: string; value: number; goal: number; color: string; hide?: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 4 }}>
@@ -350,7 +391,7 @@ function Macro({ label, value, goal, color }: { label: string; value: number; go
           <Txt variant="small">{label}</Txt>
         </Row>
         <Txt variant="small" color={value > goal * 1.1 ? colors.warning : colors.textSecondary}>
-          {formatNumber(value)} / {formatNumber(goal)} g
+          {hide ? macroWord(value, goal) : `${formatNumber(value)} / ${formatNumber(goal)} g`}
         </Txt>
       </Row>
       <ProgressBar value={value} max={goal} color={color} height={6} />

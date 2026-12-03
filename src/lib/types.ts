@@ -100,7 +100,31 @@ export interface Settings {
   liveStatus: boolean;
   /** what the Live Activity / ongoing notification shows */
   liveMetric: WidgetMetric;
+  // ---- round 5 ----
+  /** vibration strength */
+  hapticStrength: HapticStrength;
+  /** show traffic-light colours instead of calorie numbers */
+  hideCalories: boolean;
+  /** big buttons in the gym session */
+  gymBigMode: boolean;
+  /** keep the screen on during a gym session */
+  gymKeepAwake: boolean;
+  /** background image of the home screen (file uri / data uri) */
+  homeBg: string;
+  /** darkening of the background image 0..0.8 */
+  homeBgDim: number;
+  /** save a backup file automatically once a day */
+  autoBackup: boolean;
+  /** how many automatic backups are kept */
+  autoBackupKeep: number;
+  /** Android: folder (content uri) the backups are also written to */
+  autoBackupFolder: string;
+  /** chosen app icon */
+  appIcon: AppIconId;
 }
+
+export type HapticStrength = 'light' | 'normal' | 'strong';
+export type AppIconId = 'default' | 'dark' | 'colorful' | 'minimal';
 
 export type AccentColor = 'green' | 'blue' | 'purple' | 'pink' | 'orange' | 'red' | 'teal';
 export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
@@ -110,6 +134,7 @@ export type DashboardCardId =
   | 'water'
   | 'challenges'
   | 'stats'
+  | 'week'
   | 'fastWeight'
   | 'supplements'
   | 'drinks'
@@ -467,6 +492,8 @@ export interface AppState {
   drinks: Record<string, DrinkDay>;
   cycle: CycleState;
   lastBackupAt?: number;
+  /** last automatic backup */
+  lastAutoBackupAt?: number;
   /** planned meals per date */
   mealPlan: Record<string, PlannedMeal[]>;
   /** last successful health sync (ms) */

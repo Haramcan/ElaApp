@@ -1,10 +1,13 @@
 import React from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt } from '../../components/ui';
+import { Button, Card, Divider, Icon, IconButton, Row, Screen, Segmented, SwitchRow, Txt } from '../../components/ui';
+import { deletePhotoFile, pickBackground } from '../../lib/photos';
+import { notify } from '../../lib/platform';
+import { APP_ICONS, applyAppIcon } from '../../lib/appIcon';
 import { useStore } from '../../lib/store';
 import { ACCENTS, radius, useTheme } from '../../lib/theme';
-import type { AccentColor, DashboardCardId, FontScale } from '../../lib/types';
+import type { AccentColor, AppIconId, DashboardCardId, FontScale } from '../../lib/types';
 
 const CARD_LABELS: Record<DashboardCardId, { label: string; icon: string }> = {
   calories: { label: 'Kalorien & Makros', icon: 'fire' },
@@ -12,6 +15,7 @@ const CARD_LABELS: Record<DashboardCardId, { label: string; icon: string }> = {
   water: { label: 'Wasser', icon: 'cup-water' },
   challenges: { label: 'Tages-Challenges', icon: 'arm-flex' },
   stats: { label: 'Schritte & Trainings', icon: 'shoe-print' },
+  week: { label: 'Wochenziel-Ring', icon: 'circle-double' },
   supplements: { label: 'Supplements', icon: 'pill' },
   drinks: { label: 'Koffein & Alkohol', icon: 'coffee-outline' },
   cycle: { label: 'Zyklus', icon: 'calendar-heart' },
@@ -37,6 +41,30 @@ export default function Appearance() {
     if (i < 0 || j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
     set({ dashboardCards: list });
+  };
+  const chooseIcon = async (id: AppIconId) => {
+    const prev = s.appIcon;
+    set({ appIcon: id });
+    if (Platform.OS === 'web') return;
+    const ok = await applyAppIcon(id);
+    if (!ok) {
+      set({ appIcon: prev });
+      notify('App-Icon', 'Dein Gerät unterstützt das Wechseln des App-Icons leider nicht.');
+    }
+  };
+  const chooseBg = async () => {
+    try {
+      const uri = await pickBackground();
+      if (!uri) return;
+      if (s.homeBg) deletePhotoFile(s.homeBg);
+      set({ homeBg: uri });
+    } catch (e) {
+      notify('Bild', e instanceof Error ? e.message : 'Das Bild konnte nicht geladen werden.');
+    }
+  };
+  const removeBg = () => {
+    deletePhotoFile(s.homeBg);
+    set({ homeBg: '' });
   };
   const toggleCard = (id: DashboardCardId, visible: boolean) =>
     set({ hiddenCards: visible ? s.hiddenCards.filter((x) => x !== id) : [...s.hiddenCards, id] });
@@ -108,6 +136,14 @@ export default function Appearance() {
         />
         <Txt variant="small">So sieht Text in dieser Größe aus.</Txt>
         <SwitchRow title="Kompakt" subtitle="Weniger Abstände – mehr auf einen Blick" value={s.compact} onChange={(v) => set({ compact: v })} icon="arrow-collapse-vertical" testID="compact" />
+        <SwitchRow
+          title="Ohne Zahlen (Ampel)"
+          subtitle="Zeigt nur „Viel Platz“, „Im Zielbereich“ … statt Kalorien – entspannter tracken"
+          value={s.hideCalories}
+          onChange={(v) => set({ hideCalories: v })}
+          icon="traffic-light-outline"
+          testID="hide-calories"
+        />
         <Txt bold>Kalorienring zeigt</Txt>
         <Segmented
           options={[
@@ -118,6 +154,78 @@ export default function Appearance() {
           onChange={(v) => set({ ringMode: v })}
         />
         <SwitchRow title="Feier-Animationen" subtitle="Kurze Animation, wenn du ein Ziel erreichst" value={s.celebrations} onChange={(v) => set({ celebrations: v })} icon="party-popper" />
+      </Card>
+
+      <Txt variant="label">App-Icon</Txt>
+      <Card style={{ gap: 10 }}>
+        <Row justify="space-between">
+          {APP_ICONS.map((ic) => {
+            const sel = s.appIcon === ic.id;
+            return (
+              <Pressable
+                key={ic.id}
+                onPress={() => void chooseIcon(ic.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`App-Icon ${ic.label}`}
+                accessibilityState={{ selected: sel }}
+                testID={`icon-${ic.id}`}
+                style={{ alignItems: 'center', gap: 6 }}
+              >
+                <View style={{ padding: 3, borderRadius: 20, borderWidth: 2, borderColor: sel ? colors.primary : 'transparent' }}>
+                  <Image source={ic.preview} style={{ width: 60, height: 60, borderRadius: 15 }} />
+                </View>
+                <Txt variant="caption" bold={sel}>
+                  {ic.label}
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </Row>
+        <Txt variant="caption">
+          {Platform.OS === 'web'
+            ? 'Das Icon wechselt in der installierten App.'
+            : Platform.OS === 'ios'
+              ? 'iOS zeigt beim Wechsel kurz einen Hinweis – das ist normal.'
+              : 'Android: Das neue Icon erscheint nach dem Schließen der App (ggf. Icon neu auf den Homescreen ziehen).'}
+        </Txt>
+      </Card>
+
+      <Txt variant="label">Hintergrundbild Startseite</Txt>
+      <Card style={{ gap: 12 }}>
+        <Row gap={12}>
+          <View style={{ width: 72, height: 110, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+            {s.homeBg ? (
+              <>
+                <Image source={{ uri: s.homeBg }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: s.homeBgDim }]} />
+              </>
+            ) : (
+              <Icon name="image-outline" size={28} color={colors.muted} />
+            )}
+          </View>
+          <View style={{ flex: 1, gap: 8 }}>
+            <Button title={s.homeBg ? 'Anderes Bild' : 'Bild auswählen'} icon="image-plus" variant="soft" small onPress={() => void chooseBg()} testID="bg-pick" />
+            {s.homeBg ? <Button title="Entfernen" icon="close" variant="ghost" small onPress={removeBg} testID="bg-remove" /> : null}
+          </View>
+        </Row>
+        {s.homeBg ? (
+          <>
+            <Txt bold>Abdunkeln</Txt>
+            <Segmented
+              testIDPrefix="bg-dim"
+              options={[
+                { value: 0.15, label: 'Wenig' },
+                { value: 0.35, label: 'Mittel' },
+                { value: 0.55, label: 'Stark' },
+                { value: 0.75, label: 'Sehr stark' },
+              ]}
+              value={s.homeBgDim}
+              onChange={(v) => set({ homeBgDim: v })}
+            />
+          </>
+        ) : (
+          <Txt variant="caption">Zum Beispiel ein Motivationsbild oder ein Foto aus dem Urlaub.</Txt>
+        )}
       </Card>
 
       <Txt variant="label">Profilbild</Txt>

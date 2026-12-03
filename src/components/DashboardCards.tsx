@@ -7,9 +7,10 @@ import { DRINK_PRESETS, weeklyStandardDrinks } from '../lib/drinks';
 import { BUILTIN_FOODS } from '../lib/foods';
 import { formatNumber } from '../lib/calc';
 import { useHaptics } from '../lib/platform';
-import { mealForNow } from '../lib/selectors';
+import { mealForNow, weekGoals } from '../lib/selectors';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
+import { ProgressRing } from './charts';
 import { Button, Card, Icon, ProgressBar, Row, Txt } from './ui';
 
 export function SupplementsCard({ date }: { date: string }) {
@@ -140,6 +141,76 @@ export function CycleCard({ date }: { date: string }) {
       <View>
         <Txt variant="small">{info.training}</Txt>
       </View>
+    </Card>
+  );
+}
+
+export function WeekRingCard({ date }: { date: string }) {
+  const { state } = useStore();
+  const { colors } = useTheme();
+  const w = weekGoals(state, date);
+  const rows = [
+    { key: 'training', label: 'Trainings', icon: 'dumbbell', color: colors.fire, v: w.training },
+    { key: 'water', label: 'Wasser-Tage', icon: 'cup-water', color: colors.water, v: w.water },
+    { key: 'steps', label: 'Schritt-Tage', icon: 'shoe-print', color: colors.primary, v: w.steps },
+  ] as const;
+  return (
+    <Card style={{ gap: 12 }} testID="dash-week" onPress={() => router.push('/review')}>
+      <Row justify="space-between">
+        <Txt variant="h3">Deine Woche</Txt>
+        <Txt variant="small" bold color={colors.primary}>
+          {Math.round(w.overall * 100)} %
+        </Txt>
+      </Row>
+      <Row gap={16}>
+        <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}>
+          {rows.map((r, i) => (
+            <View key={r.key} style={{ position: 'absolute' }}>
+              <ProgressRing size={120 - i * 30} stroke={11} progress={r.v.value / r.v.goal} color={r.color} />
+            </View>
+          ))}
+        </View>
+        <View style={{ flex: 1, gap: 8 }}>
+          {rows.map((r) => (
+            <Row key={r.key} gap={8}>
+              <Icon name={r.icon} size={18} color={r.color} />
+              <Txt variant="small" style={{ flex: 1 }}>
+                {r.label}
+              </Txt>
+              <Txt bold>
+                {r.v.value}/{r.v.goal}
+              </Txt>
+            </Row>
+          ))}
+        </View>
+      </Row>
+      <Row justify="space-between">
+        {w.days.map((d) => {
+          const done = [d.training, d.water, d.steps].filter(Boolean).length;
+          const isToday = d.date === date;
+          return (
+            <View key={d.date} style={{ alignItems: 'center', gap: 4 }}>
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: d.future ? 'transparent' : done === 3 ? colors.primary : done > 0 ? colors.primarySoft : colors.cardAlt,
+                  borderWidth: isToday ? 2 : d.future ? 1 : 0,
+                  borderColor: isToday ? colors.primary : colors.border,
+                }}
+              >
+                <Txt variant="caption" bold color={done === 3 && !d.future ? colors.onPrimary : colors.textSecondary}>
+                  {d.future ? '' : done}
+                </Txt>
+              </View>
+              <Txt variant="caption">{d.label}</Txt>
+            </View>
+          );
+        })}
+      </Row>
     </Card>
   );
 }

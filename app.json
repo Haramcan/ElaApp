@@ -168,6 +168,42 @@
         {
           "faceIDPermission": "FitLife nutzt Face ID, um die App zu entsperren, wenn du die App-Sperre aktivierst."
         }
+      ],
+      [
+        "expo-file-system",
+        {
+          "enableFileSharing": true,
+          "supportsOpeningDocumentsInPlace": true
+        }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Dark",
+            "ios": "./assets/app-icons/dark.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/dark-foreground.png",
+              "backgroundColor": "#0a0a0a"
+            }
+          },
+          {
+            "name": "Colorful",
+            "ios": "./assets/app-icons/colorful.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/colorful-foreground.png",
+              "backgroundColor": "#ec4899"
+            }
+          },
+          {
+            "name": "Minimal",
+            "ios": "./assets/app-icons/minimal.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/minimal-foreground.png",
+              "backgroundColor": "#f4f5f2"
+            }
+          }
+        ]
       ]
     ],
     "experiments": {

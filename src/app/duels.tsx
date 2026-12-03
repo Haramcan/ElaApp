@@ -114,6 +114,7 @@ export default function Duels() {
             }}
           />
           <Button small title="Übernehmen" icon="check" full={false} style={{ flex: 1 }} disabled={!extractDuelCode(code)} onPress={importCode} testID="duel-import" />
+          <Button small title="QR scannen" icon="qrcode-scan" variant="soft" full={false} style={{ flex: 1 }} onPress={() => router.push('/duel-scan')} testID="duels-scan" />
         </Row>
       </Card>
 

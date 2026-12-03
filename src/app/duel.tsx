@@ -79,7 +79,14 @@ export default function DuelDetail() {
         </Txt>
       </Card>
 
-      <Button title={d.opponentName ? 'Meinen Stand senden' : 'Einladung senden'} icon="send" onPress={sendScore} testID="duel-send" />
+      <Row gap={10}>
+        <Button title="QR zeigen" icon="qrcode" variant="soft" full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/duel-qr', params: { id: d.id } })} testID="duel-show-qr" />
+        <Button title="QR scannen" icon="qrcode-scan" variant="soft" full={false} style={{ flex: 1 }} onPress={() => router.push('/duel-scan')} testID="duel-scan-qr" />
+      </Row>
+      <Txt variant="caption" center>
+        Nebeneinander? Ein Handy zeigt den QR-Code, das andere scannt – schon ist der Stand aktuell.
+      </Txt>
+      <Button title={d.opponentName ? 'Meinen Stand per Nachricht senden' : 'Einladung per Nachricht senden'} icon="send" variant="secondary" onPress={sendScore} testID="duel-send" />
       <Button title="Stand des Gegners eintragen (Code)" icon="content-paste" variant="secondary" onPress={() => router.push('/duels')} />
       <Txt variant="caption" center>
         Der Stand des Gegners aktualisiert sich, wenn du seinen Code einfügst.

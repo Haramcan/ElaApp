@@ -1,9 +1,11 @@
 import { router, Stack } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import React, { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RestTimer, SetField, useStartGym } from '../../components/gym';
+import { GymFocus } from '../../components/GymFocus';
 import { useCelebrate } from '../../components/Celebration';
 import { useToast } from '../../components/Toast';
 import { Badge, Button, Card, Chip, EmptyState, Icon, IconButton, Row, Txt } from '../../components/ui';
@@ -26,6 +28,8 @@ import { say } from '../../lib/voice';
 import { useStore } from '../../lib/store';
 import { radius, useTheme } from '../../lib/theme';
 import type { GymExerciseLog, GymSession } from '../../lib/types';
+
+const GYM_AWAKE_TAG = 'gym-session';
 
 export default function GymSessionScreen() {
   const { state } = useStore();
@@ -61,6 +65,37 @@ function ActiveSession({ session }: { session: GymSession }) {
     },
     [state.settings.gymAutoRest],
   );
+
+  const big = state.settings.gymBigMode;
+  const handleSetDone = (i: number, restSec: number) => {
+    const log = session.exercises[i];
+    if (log?.superset && session.exercises[i + 1]) {
+      const next = getGymExercise(state, session.exercises[i + 1].exerciseId)?.name ?? 'nächste Übung';
+      toast({ message: `Supersatz: weiter mit ${next} ➜`, icon: 'link-variant' });
+      say(`Weiter mit ${next}`, state.settings.voiceCues);
+      return;
+    }
+    startRest(restSec);
+  };
+
+  // keep the display on while training
+  const keepAwake = state.settings.gymKeepAwake;
+  useEffect(() => {
+    if (!keepAwake) return;
+    const off = () => void Promise.resolve(deactivateKeepAwake(GYM_AWAKE_TAG)).catch(() => {});
+    let active = false;
+    let gone = false;
+    activateKeepAwakeAsync(GYM_AWAKE_TAG)
+      .then(() => {
+        active = true;
+        if (gone) off();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      if (active) off();
+    };
+  }, [keepAwake]);
 
   const finish = async () => {
     const doneSets = sessionSetCount(session);
@@ -104,11 +139,23 @@ function ActiveSession({ session }: { session: GymSession }) {
         options={{
           title: session.name,
           headerRight: () => (
-            <Pressable onPress={() => void finish()} hitSlop={8} accessibilityRole="button" testID="gym-finish-header" style={{ paddingHorizontal: 8 }}>
-              <Txt bold color={colors.primary}>
-                Beenden
-              </Txt>
-            </Pressable>
+            <Row gap={4}>
+              <Pressable
+                onPress={() => actions.updateSettings({ gymBigMode: !big })}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={big ? 'Listenansicht' : 'Gym-Modus: große Ansicht'}
+                testID="gym-mode-toggle"
+                style={{ paddingHorizontal: 8 }}
+              >
+                <Icon name={big ? 'format-list-bulleted' : 'gesture-tap-button'} size={24} color={colors.primary} />
+              </Pressable>
+              <Pressable onPress={() => void finish()} hitSlop={8} accessibilityRole="button" testID="gym-finish-header" style={{ paddingHorizontal: 8 }}>
+                <Txt bold color={colors.primary}>
+                  Beenden
+                </Txt>
+              </Pressable>
+            </Row>
           ),
         }}
       />
@@ -142,7 +189,10 @@ function ActiveSession({ session }: { session: GymSession }) {
           </Card>
         ) : null}
 
-        {session.exercises.map((log, i) => (
+        {big ? (
+          <GymFocus session={session} onSetDone={handleSetDone} />
+        ) : (
+          session.exercises.map((log, i) => (
           <ExerciseCard
             key={log.key}
             log={log}
@@ -150,17 +200,10 @@ function ActiveSession({ session }: { session: GymSession }) {
             count={session.exercises.length}
             linkedFromPrev={!!session.exercises[i - 1]?.superset}
             nextName={session.exercises[i + 1] ? getGymExercise(state, session.exercises[i + 1].exerciseId)?.name : undefined}
-            onSetDone={(restSec) => {
-              if (log.superset && session.exercises[i + 1]) {
-                const next = getGymExercise(state, session.exercises[i + 1].exerciseId)?.name ?? 'nächste Übung';
-                toast({ message: `Supersatz: weiter mit ${next} ➜`, icon: 'link-variant' });
-                say(`Weiter mit ${next}`, state.settings.voiceCues);
-                return;
-              }
-              startRest(restSec);
-            }}
+            onSetDone={(restSec) => handleSetDone(i, restSec)}
           />
-        ))}
+          ))
+        )}
 
         <Button title="Übung / Gerät hinzufügen" icon="plus" variant="soft" onPress={() => router.push({ pathname: '/gym/exercises', params: { mode: 'session' } })} testID="gym-add-exercise" />
         <Button title="Training beenden" icon="flag-checkered" onPress={() => void finish()} testID="gym-finish" />

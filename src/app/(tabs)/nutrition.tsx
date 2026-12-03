@@ -6,6 +6,7 @@ import { MacroSplitBar } from '../../components/charts';
 import { useToast } from '../../components/Toast';
 import { Button, Card, Divider, Icon, IconButton, ProgressBar, Row, Screen, Txt } from '../../components/ui';
 import { energyValue, formatNumber, nutrientsFor } from '../../lib/calc';
+import { calorieLight } from '../../lib/calorieMode';
 import { addDays, formatDayLabel } from '../../lib/date';
 import { useToday } from '../../lib/hooks';
 import { useHaptics } from '../../lib/platform';
@@ -25,6 +26,8 @@ export default function Nutrition() {
   const entries = useMemo(() => entriesFor(state, date), [state, date]);
   const s = useMemo(() => daySummary(state, date), [state, date]);
   const unit = state.settings.energyUnit;
+  const hide = state.settings.hideCalories;
+  const light = calorieLight(s.eaten, s.goal);
 
   const remove = (e: FoodEntry) => {
     haptics.medium();
@@ -44,25 +47,40 @@ export default function Nutrition() {
         <IconButton icon="chevron-right" label="Nächster Tag" onPress={() => setDate(addDays(date, 1))} testID="day-next" />
       </Row>
 
-      <Card>
-        <Row justify="space-between">
-          <Col label="Ziel" value={formatNumber(energyValue(s.goal, unit))} />
-          <Txt variant="h3" color={colors.muted}>−</Txt>
-          <Col label="Gegessen" value={formatNumber(energyValue(s.eaten, unit))} />
-          <Txt variant="h3" color={colors.muted}>=</Txt>
-          <Col
-            label={s.remaining < 0 ? 'Zu viel' : 'Übrig'}
-            value={formatNumber(energyValue(Math.abs(s.remaining), unit))}
-            color={s.remaining < 0 ? colors.danger : colors.primary}
-          />
-        </Row>
-        <View style={{ marginTop: 12 }}>
-          <ProgressBar value={s.eaten} max={s.goal} overColor={colors.danger} />
-        </View>
-        <View style={{ marginTop: 14 }}>
-          <MacroSplitBar protein={s.protein} carbs={s.carbs} fat={s.fat} />
-        </View>
-      </Card>
+      {hide ? (
+        <Card style={{ gap: 10 }} testID="nut-light">
+          <Row gap={12}>
+            <Txt style={{ fontSize: 34, lineHeight: 42 }}>{light.emoji}</Txt>
+            <View style={{ flex: 1 }}>
+              <Txt variant="h3" color={colors[light.tone]}>
+                {light.label}
+              </Txt>
+              <Txt variant="small">{light.hint}</Txt>
+            </View>
+          </Row>
+          <ProgressBar value={Math.min(s.eaten, s.goal)} max={s.goal} color={colors[light.tone]} />
+        </Card>
+      ) : (
+        <Card>
+          <Row justify="space-between">
+            <Col label="Ziel" value={formatNumber(energyValue(s.goal, unit))} />
+            <Txt variant="h3" color={colors.muted}>−</Txt>
+            <Col label="Gegessen" value={formatNumber(energyValue(s.eaten, unit))} />
+            <Txt variant="h3" color={colors.muted}>=</Txt>
+            <Col
+              label={s.remaining < 0 ? 'Zu viel' : 'Übrig'}
+              value={formatNumber(energyValue(Math.abs(s.remaining), unit))}
+              color={s.remaining < 0 ? colors.danger : colors.primary}
+            />
+          </Row>
+          <View style={{ marginTop: 12 }}>
+            <ProgressBar value={s.eaten} max={s.goal} overColor={colors.danger} />
+          </View>
+          <View style={{ marginTop: 14 }}>
+            <MacroSplitBar protein={s.protein} carbs={s.carbs} fat={s.fat} />
+          </View>
+        </Card>
+      )}
 
       <Row gap={10}>
         <Button title="Scannen" icon="barcode-scan" variant="soft" full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/scan', params: { date } })} testID="nut-scan" />
@@ -111,6 +129,7 @@ export default function Nutrition() {
           date={date}
           entries={entries.filter((e) => e.meal === m.id)}
           unit={unit}
+          hide={hide}
           onRemove={remove}
           onCopyYesterday={() => {
             const src = entriesFor(state, addDays(date, -1)).filter((e) => e.meal === m.id);
@@ -173,6 +192,7 @@ function MealCard({
   date,
   entries,
   unit,
+  hide,
   onRemove,
   onCopyYesterday,
   onSaveTemplate,
@@ -184,6 +204,7 @@ function MealCard({
   date: string;
   entries: FoodEntry[];
   unit: 'kcal' | 'kJ';
+  hide: boolean;
   onRemove: (e: FoodEntry) => void;
   onCopyYesterday: () => void;
   onSaveTemplate: () => void;
@@ -202,7 +223,7 @@ function MealCard({
           <View>
             <Txt variant="h3">{label}</Txt>
             <Txt variant="caption">
-              {formatNumber(energyValue(total, unit))} {unit}
+              {hide ? (entries.length ? `${entries.length} ${entries.length === 1 ? 'Eintrag' : 'Einträge'}` : 'Noch nichts') : `${formatNumber(energyValue(total, unit))} ${unit}`}
             </Txt>
           </View>
         </Row>
@@ -235,10 +256,11 @@ function MealCard({
               <Txt numberOfLines={1}>{e.food.name}</Txt>
               <Txt variant="caption" numberOfLines={1}>
                 {e.food.brand ? `${e.food.brand} · ` : ''}
-                {e.food.source === 'quick' ? `${formatNumber(e.amount / 100, 2)} Portion` : `${formatNumber(e.amount)} ${e.food.unit}`} · E {formatNumber(n.protein)} · K {formatNumber(n.carbs)} · F {formatNumber(n.fat)}
+                {e.food.source === 'quick' ? `${formatNumber(e.amount / 100, 2)} Portion` : `${formatNumber(e.amount)} ${e.food.unit}`}
+                {hide ? '' : ` · E ${formatNumber(n.protein)} · K ${formatNumber(n.carbs)} · F ${formatNumber(n.fat)}`}
               </Txt>
             </View>
-            <Txt bold>{formatNumber(energyValue(n.kcal, unit))}</Txt>
+            {hide ? null : <Txt bold>{formatNumber(energyValue(n.kcal, unit))}</Txt>}
             <IconButton icon="close" size={16} label={`${e.food.name} löschen`} color={colors.muted} onPress={() => onRemove(e)} />
           </Pressable>
         );

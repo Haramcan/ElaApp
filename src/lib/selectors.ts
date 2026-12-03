@@ -1,5 +1,5 @@
 import { calorieGoal, macroGrams, sumEntries } from './calc';
-import { addDays, dateKey, parseKey, startOfWeek } from './date';
+import { addDays, dateKey, parseKey, startOfWeek, weekdayShort } from './date';
 import type { AppState, FoodEntry, MealType } from './types';
 
 export const MEALS: { id: MealType; label: string; icon: string }[] = [
@@ -224,4 +224,36 @@ export function daysOnCalorieTarget(state: AppState): number {
     if (s.eaten >= s.goal * 0.9 && s.eaten <= s.goal * 1.1) n++;
   }
   return n;
+}
+
+export interface WeekGoals {
+  days: { date: string; label: string; future: boolean; training: boolean; water: boolean; steps: boolean }[];
+  training: { value: number; goal: number };
+  water: { value: number; goal: number };
+  steps: { value: number; goal: number };
+  /** 0..1 overall progress of the week */
+  overall: number;
+}
+
+/** progress of the current week: training days, days with water goal, days with step goal */
+export function weekGoals(state: AppState, today: string = dateKey()): WeekGoals {
+  const start = startOfWeek(today, state.settings.weekStartsMonday);
+  const trainingDays = new Set(state.workouts.map((w) => w.date));
+  for (const s of state.gym.sessions) trainingDays.add(s.date);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    return {
+      date,
+      label: weekdayShort(date).slice(0, 2),
+      future: date > today,
+      training: trainingDays.has(date),
+      water: state.goals.waterMl > 0 && (state.water[date] ?? 0) >= state.goals.waterMl,
+      steps: state.goals.steps > 0 && (state.steps[date] ?? 0) >= state.goals.steps,
+    };
+  });
+  const training = { value: days.filter((d) => d.training).length, goal: Math.max(1, state.goals.workoutsPerWeek) };
+  const water = { value: days.filter((d) => d.water).length, goal: 7 };
+  const steps = { value: days.filter((d) => d.steps).length, goal: 7 };
+  const part = (x: { value: number; goal: number }) => Math.min(1, x.value / x.goal);
+  return { days, training, water, steps, overall: (part(training) + part(water) + part(steps)) / 3 };
 }

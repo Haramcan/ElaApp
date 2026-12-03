@@ -548,6 +548,9 @@ export function createActions(set: (fn: (s: AppState) => AppState) => void) {
     markBackup() {
       set((s) => ({ ...s, lastBackupAt: Date.now() }));
     },
+    markAutoBackup(at: number) {
+      set((s) => ({ ...s, lastAutoBackupAt: at }));
+    },
 
     // ---------- duels ----------
     saveDuel(duel: Duel) {

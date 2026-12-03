@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
@@ -40,4 +41,21 @@ export function deletePhotoFile(uri: string) {
   } catch {
     // ignore
   }
+}
+
+/** Picks, downsizes and stores the home screen background; returns a uri usable by <Image> */
+export async function pickBackground(): Promise<string | null> {
+  const asset = await pickImage('library', { quality: 1 });
+  if (!asset) return null;
+  const ctx = ImageManipulator.manipulate(asset.uri);
+  ctx.resize({ width: 1080 });
+  const img = await ctx.renderAsync();
+  if (Platform.OS === 'web') {
+    // blob: urls don't survive a reload -> keep a small data uri
+    const res = await img.saveAsync({ base64: true, format: SaveFormat.JPEG, compress: 0.6 });
+    if (!res.base64) return null;
+    return res.base64.startsWith('data:') ? res.base64 : `data:image/jpeg;base64,${res.base64}`;
+  }
+  const res = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  return persistPhoto(res.uri, `home-bg-${Date.now()}`);
 }

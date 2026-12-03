@@ -79,6 +79,8 @@ function ThemedApp() {
           <Stack.Screen name="food/photo" options={{ title: 'Kalorien per Foto' }} />
           <Stack.Screen name="gym/muscles" options={{ title: 'Muskel-Übersicht' }} />
           <Stack.Screen name="gym/import" options={{ title: 'Plan importieren' }} />
+          <Stack.Screen name="duel-qr" options={{ title: 'Duell-QR-Code' }} />
+          <Stack.Screen name="duel-scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="supplements" options={{ title: 'Supplements' }} />
           <Stack.Screen name="body" options={{ title: 'Körpermaße' }} />
