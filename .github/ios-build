@@ -1,0 +1,3 @@
+Build-Anfrage für die iPhone-App. Eine Änderung dieser Datei startet den Workflow "iOS IPA".
+version=1.0.0
+build=1

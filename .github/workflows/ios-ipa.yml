@@ -1,13 +1,19 @@
 # Builds an unsigned iPhone app (.ipa) on a free GitHub macOS runner.
 # The .ipa can be installed with SideStore/AltStore using a free Apple ID (no paid developer account).
-# Runs only when started manually (Actions → "iOS IPA" → Run workflow) or when a tag like ios-1.0.0 is pushed.
+# Runs when started manually (Actions → "iOS IPA" → Run workflow), when a tag like ios-1.0.0 is pushed,
+# or when the file .github/ios-build changes (lets a new build be requested with a normal commit).
 name: iOS IPA
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - '**'
     tags:
       - 'ios-*'
+    # applies to branch pushes only (tag pushes always build)
+    paths:
+      - '.github/ios-build'
 
 permissions:
   contents: write
@@ -92,6 +98,8 @@ jobs:
         with:
           name: FitLife-ipa
           path: ${{ env.IPA }}
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Publish as release (tag builds only)
         if: startsWith(github.ref, 'refs/tags/ios-')
