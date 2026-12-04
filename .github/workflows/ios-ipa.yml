@@ -43,20 +43,49 @@ jobs:
       - name: Generate native iOS project
         run: CI=1 npx expo prebuild --platform ios --clean
 
+      - name: Remove push entitlement (not available with a free Apple ID)
+        run: /usr/libexec/PlistBuddy -c "Delete :aps-environment" ios/FitLife/FitLife.entitlements || true
+
       - name: Build (unsigned)
         run: |
+          set -o pipefail
           cd ios
           xcodebuild -workspace FitLife.xcworkspace -scheme FitLife -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/FitLife.xcarchive" archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 50
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|\*\* ARCHIVE" || true
+          test -d "$RUNNER_TEMP/FitLife.xcarchive/Products/Applications/FitLife.app"
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          # shows the first errors as annotations on the run (readable without the full log)
+          for f in "$RUNNER_TEMP/xcodebuild.log"; do
+            [ -f "$f" ] && grep -E "error:|fatal error|Undefined symbol" "$f" | sort -u | head -n 15 | while IFS= read -r line; do
+              echo "::error title=xcodebuild::${line:0:900}"
+            done
+          done
+          exit 1
+
+      - name: Embed entitlements (ad-hoc signature, SideStore re-signs)
+        run: |
+          APP="$RUNNER_TEMP/FitLife.xcarchive/Products/Applications/FitLife.app"
+          # nested code first, then extensions, then the app itself
+          find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -print0 | xargs -0 -I{} codesign --force --sign - {}
+          for ext in $(find "$APP" -name "*.appex" -prune); do
+            codesign --force --sign - --entitlements ios/ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$ext"
+          done
+          codesign --force --sign - --entitlements ios/FitLife/FitLife.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | head -n 30
 
       - name: Package .ipa
         run: |
           VERSION=$(node -p "require('./app.json').expo.version")
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/FitLife.xcarchive/Products/Applications/FitLife.app" "$RUNNER_TEMP/ipa/Payload/"
-          cd "$RUNNER_TEMP/ipa" && zip -qr "$GITHUB_WORKSPACE/FitLife-$VERSION.ipa" Payload
+          cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FitLife-$VERSION.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE/FitLife-$VERSION.ipa"
           echo "IPA=FitLife-$VERSION.ipa" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
