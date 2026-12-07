@@ -3,12 +3,13 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageBackground } from '../../components/Background';
+import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
-import { Button, Chip, IconButton, Txt } from '../../components/ui';
+import { Chip, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
 import { KINDS } from '../../lib/kinds';
 import { normalize, photoUri } from '../../lib/storage';
@@ -105,7 +106,7 @@ export default function Home() {
                 {data.settings.person1 || data.settings.person2 ? `, ${[data.settings.person1 ? people.a : null, data.settings.person2 ? people.b : null].filter(Boolean).join(' & ')}` : ''}
               </Text>
             ) : null}
-            <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} />
+            {data.settings.togetherSince || all.length ? <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} /> : null}
           </View>
 
           {hero ? (
@@ -149,12 +150,7 @@ export default function Home() {
   const empty = all.length ? (
     <Txt variant="small" style={{ textAlign: 'center', marginTop: 30 }}>Nichts gefunden.</Txt>
   ) : (
-    <View style={{ alignItems: 'center', gap: 14, paddingVertical: 40 }}>
-      <Txt variant="title" style={{ textAlign: 'center' }}>Eure erste Erinnerung</Txt>
-      <Txt variant="small" style={{ textAlign: 'center', maxWidth: 280 }}>Dates, Treffen und besondere Momente mit Fotos – alles bleibt nur auf diesem Handy.</Txt>
-      <Button title="Erinnerung anlegen" icon="add" onPress={() => router.push('/edit')} />
-      {Platform.OS === 'web' ? <Button title="Mit Beispielen ausprobieren" variant="ghost" onPress={() => void loadDemo()} /> : null}
-    </View>
+    <EmptyHome onDemo={() => void loadDemo()} />
   );
 
   return (

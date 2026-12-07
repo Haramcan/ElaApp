@@ -26,7 +26,7 @@ export function DateField({ label, value, onChange, allowClear }: { label: strin
   );
 }
 
-function CalendarModal({ visible, value, onClose, onPick }: { visible: boolean; value: string; onClose: () => void; onPick: (v: string) => void }) {
+export function CalendarModal({ visible, value, onClose, onPick }: { visible: boolean; value: string; onClose: () => void; onPick: (v: string) => void }) {
   const { colors } = useTheme();
   const initial = parseKey(value);
   const [year, setYear] = useState(initial.getFullYear());
