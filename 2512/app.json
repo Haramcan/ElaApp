@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "app2512",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,18 +16,22 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.USE_BIOMETRIC"
       ],
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "2512 speichert eure Fotos zu den Erinnerungen.",
-        "NSCameraUsageDescription": "2512 nimmt Fotos für eure Erinnerungen auf."
+        "NSCameraUsageDescription": "2512 nimmt Fotos für eure Erinnerungen auf.",
+        "NSMicrophoneUsageDescription": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf.",
+        "NSLocationWhenInUseUsageDescription": "2512 speichert den Ort eurer Erinnerung auf der Karte.",
+        "NSFaceIDUsageDescription": "2512 schützt eure Erinnerungen mit Face ID."
       }
     },
     "web": {
@@ -53,6 +57,52 @@
           "dark": {
             "backgroundColor": "#120E10"
           }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "2512 speichert den Ort eurer Erinnerung auf der Karte."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E0456B"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "2512 schützt eure Erinnerungen mit Face ID."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "LoveWidget",
+              "displayName": "2512",
+              "description": "Tage zusammen und ein Foto des Tages",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/LoveWidget.android.tsx"
+              }
+            }
+          ]
         }
       ]
     ],

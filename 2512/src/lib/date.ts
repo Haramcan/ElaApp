@@ -71,3 +71,11 @@ export function nextAnniversary(key: string, today: string = dateKey()): { date:
   const nextKey = dateKey(next);
   return { date: nextKey, years: year - start.getFullYear(), inDays: daysBetween(today, nextKey) };
 }
+
+/** "heute", "morgen", "in 23 Tagen" */
+export function countdown(key: string, today: string = dateKey()): string {
+  const d = daysBetween(today, key);
+  if (d <= 0) return 'Heute!';
+  if (d === 1) return 'Morgen!';
+  return `in ${d} Tagen`;
+}

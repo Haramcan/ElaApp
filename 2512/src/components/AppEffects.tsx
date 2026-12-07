@@ -1,0 +1,102 @@
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Text, View } from 'react-native';
+
+import { dateKey } from '../lib/date';
+import { setupNotificationHandler, syncNotifications } from '../lib/notifications';
+import { useStore } from '../lib/store';
+import { useTheme } from '../lib/theme';
+import { updateWidget } from '../lib/widgetData';
+import { Button } from './ui';
+
+const NATIVE = Platform.OS !== 'web';
+const RELOCK_AFTER_MS = 60_000;
+
+/** background jobs: notifications, widget, notification taps */
+export function AppEffects() {
+  const { data } = useStore();
+  const { colors } = useTheme();
+  const [today, setToday] = useState(dateKey());
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setToday(dateKey());
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!NATIVE) return;
+    setupNotificationHandler();
+    const open = (url: unknown) => {
+      if (typeof url === 'string' && url.startsWith('/')) setTimeout(() => router.push(url as never), 300);
+    };
+    const last = Notifications.getLastNotificationResponse();
+    if (last) open(last.notification.request.content.data?.url);
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data?.url));
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!NATIVE) return;
+    const t = setTimeout(() => {
+      void syncNotifications(data);
+      void updateWidget(data, colors.primary);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [data, colors.primary, today]);
+
+  return null;
+}
+
+/** covers the app until fingerprint / device code succeeds (if enabled) */
+export function LockGate({ children }: { children: React.ReactNode }) {
+  const { data } = useStore();
+  const { colors } = useTheme();
+  const enabled = NATIVE && !!data.settings.lock;
+  const [locked, setLocked] = useState(enabled);
+  const hiddenAt = useRef<number | null>(null);
+  const busy = useRef(false);
+
+  const unlock = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = await LocalAuthentication.authenticateAsync({ promptMessage: '2512 entsperren', cancelLabel: 'Abbrechen', disableDeviceFallback: false });
+      if (r.success) setLocked(false);
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') hiddenAt.current = Date.now();
+      if (s === 'active' && hiddenAt.current && Date.now() - hiddenAt.current > RELOCK_AFTER_MS) {
+        setLocked(true);
+      }
+      if (s === 'active') hiddenAt.current = null;
+    });
+    return () => sub.remove();
+  }, [enabled]);
+
+  useEffect(() => {
+    if (locked && enabled) void unlock();
+  }, [locked, enabled, unlock]);
+
+  return (
+    <View style={{ flex: 1 }}>
+      {children}
+      {locked && enabled ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 30 }}>
+          <Text style={{ fontSize: 46, color: colors.primary, fontWeight: '800' }}>2512</Text>
+          <Text style={{ color: colors.muted, fontSize: 15 }}>Eure Erinnerungen sind geschützt.</Text>
+          <Button title="Entsperren" icon="finger-print" onPress={() => void unlock()} />
+        </View>
+      ) : null}
+    </View>
+  );
+}

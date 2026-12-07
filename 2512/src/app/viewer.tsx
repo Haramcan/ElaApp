@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { FlatList, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '../components/ui';
+import { ZoomImage } from '../components/ZoomImage';
 import { formatShort } from '../lib/date';
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
@@ -17,6 +17,7 @@ export default function Viewer() {
   const memory = data.memories.find((m) => m.id === id);
   const start = Math.min(Number(index ?? 0) || 0, Math.max(0, (memory?.photos.length ?? 1) - 1));
   const [page, setPage] = useState(start);
+  const [zoomed, setZoomed] = useState(false);
   if (!memory) return null;
 
   return (
@@ -25,12 +26,13 @@ export default function Viewer() {
         data={memory.photos}
         horizontal
         pagingEnabled
+        scrollEnabled={!zoomed}
         initialScrollIndex={start}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         showsHorizontalScrollIndicator={false}
         keyExtractor={(p, i) => `${p}-${i}`}
-        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-        renderItem={({ item }) => <Image source={{ uri: photoUri(item) }} style={{ width, height }} contentFit="contain" />}
+        onMomentumScrollEnd={(e) => { setPage(Math.round(e.nativeEvent.contentOffset.x / width)); setZoomed(false); }}
+        renderItem={({ item, index: i }) => <ZoomImage key={`${item}-${i === page ? 'on' : 'off'}`} uri={photoUri(item)} width={width} height={height} onZoomChange={setZoomed} />}
       />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center' }}>
         <IconButton icon="close" color="#fff" onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} label="Schließen" />

@@ -1,0 +1,54 @@
+export interface MapPin {
+  id: string;
+  type: 'memory' | 'idea';
+  lat: number;
+  lng: number;
+  title: string;
+  sub: string;
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const MAPLIBRE = 'https://unpkg.com/maplibre-gl@5.24.1/dist';
+
+/** self-contained MapLibre page with OpenFreeMap tiles (OpenStreetMap data, free, no API key) */
+export function buildMapHtml(pins: MapPin[], opts: { accent: string; dark: boolean; focus?: string }): string {
+  const data = JSON.stringify(pins.map((p) => ({ ...p, title: esc(p.title), sub: esc(p.sub) })));
+  const style = `https://tiles.openfreemap.org/styles/${opts.dark ? 'dark' : 'liberty'}`;
+  return `<!DOCTYPE html><html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css"/>
+<script src="${MAPLIBRE}/maplibre-gl.js"></script>
+<style>
+html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe9'};font-family:-apple-system,Roboto,sans-serif}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;cursor:pointer}
+.pin span{transform:rotate(45deg);color:#fff;font-size:14px;line-height:1}
+.mem{background:${opts.accent}}
+.idea{background:rgba(255,255,255,.95);border:2px dashed ${opts.accent}}
+.idea span{color:${opts.accent}}
+.maplibregl-popup-content{border-radius:14px;padding:10px 12px;min-width:150px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.pt{font-weight:700;font-size:15px;margin-bottom:2px;color:#222}.ps{color:#777;font-size:12.5px}
+.pb{margin-top:8px;display:inline-block;background:${opts.accent};color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;text-decoration:none}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:15px;text-align:center;padding:30px}
+</style></head><body><div id="map"></div><script>
+function send(m){var s=JSON.stringify(m);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent)window.parent.postMessage(s,'*');}
+if(typeof maplibregl==='undefined'){document.body.innerHTML='<div class="msg">Die Karte braucht Internet.<br>Bitte später nochmal öffnen.</div>';}else{
+var pins=${data};var focus=${JSON.stringify(opts.focus ?? null)};
+var map=new maplibregl.Map({container:'map',style:'${style}',center:[10.4,51.1],zoom:4.5,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
+map.on('style.load',function(){map.getStyle().layers.forEach(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name']]);}catch(e){}}});});
+var bounds=new maplibregl.LngLatBounds();var focused=null;
+pins.forEach(function(p){
+ var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin '+(p.type==='memory'?'mem':'idea')+'"><span>'+(p.type==='memory'?'♥':'★')+'</span></div>';
+ var html='<div class="pt">'+p.title+'</div><div class="ps">'+p.sub+'</div><a class="pb" href="#" data-id="'+p.id+'" data-type="'+p.type+'">'+(p.type==='memory'?'Öffnen':'Planen')+'</a>';
+ var popup=new maplibregl.Popup({offset:28,closeButton:false}).setHTML(html);
+ var mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([p.lng,p.lat]).setPopup(popup).addTo(map);
+ bounds.extend([p.lng,p.lat]);if(p.id===focus)focused=mk;
+});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.pb');if(a){e.preventDefault();send({type:'open',kind:a.dataset.type,id:a.dataset.id});}});
+if(focused){map.jumpTo({center:focused.getLngLat(),zoom:14});focused.togglePopup();}
+else if(pins.length===1){map.jumpTo({center:[pins[0].lng,pins[0].lat],zoom:12});}
+else if(pins.length>1){map.fitBounds(bounds,{padding:{top:90,bottom:60,left:50,right:50},maxZoom:13,duration:0});}
+send({type:'ready'});}
+</script></body></html>`;
+}

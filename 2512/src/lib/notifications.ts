@@ -1,0 +1,132 @@
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import { dateKey, daysBetween, nextAnniversary, parseKey } from './date';
+import { questionFor } from './questions';
+import { DEFAULT_NOTIFY, type AppData } from './types';
+
+const CHANNEL_ID = 'erinnerungen';
+export const notificationsSupported = Platform.OS === 'android' || Platform.OS === 'ios';
+const DAYS_AHEAD = 45;
+
+let handlerSet = false;
+let lastSig = '';
+
+export function setupNotificationHandler() {
+  if (!notificationsSupported || handlerSet) return;
+  handlerSet = true;
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  });
+}
+
+async function ensureChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'Erinnerungen',
+    description: 'Heute vor einem Jahr, Jahrestage, geplante Dates, Zeitkapseln',
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#E0456B',
+  });
+}
+
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (!notificationsSupported) return false;
+  await ensureChannel();
+  const cur = await Notifications.getPermissionsAsync();
+  if (cur.granted) return true;
+  const res = await Notifications.requestPermissionsAsync();
+  return res.granted;
+}
+
+export interface Planned {
+  date: Date;
+  title: string;
+  body: string;
+  url: string;
+}
+
+const yearsWord = (n: number) => (n === 1 ? 'einem Jahr' : `${n} Jahren`);
+
+/** all notifications for the next weeks (pure – easy to test) */
+export function planNotifications(data: AppData, now: Date = new Date()): Planned[] {
+  const cfg = { ...DEFAULT_NOTIFY, ...data.settings.notify };
+  if (!cfg.enabled) return [];
+  const out: Planned[] = [];
+  const today = dateKey(now);
+  const at = (key: string, hour = cfg.hour, minute = 0) => {
+    const d = parseKey(key);
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  };
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const key = dateKey(day);
+    const mmdd = key.slice(5);
+
+    if (cfg.onThisDay) {
+      const past = data.memories.filter((m) => m.date.slice(5) === mmdd && m.date < key);
+      if (past.length) {
+        const m = past.sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+        const years = parseKey(key).getFullYear() - parseKey(m.date).getFullYear();
+        out.push({ date: at(key), title: `Heute vor ${yearsWord(years)} 💭`, body: past.length > 1 ? `„${m.title}“ und ${past.length - 1} weitere Erinnerung(en)` : `„${m.title}“${m.place ? ` · ${m.place}` : ''}`, url: `/memory/${m.id}` });
+      }
+    }
+    if (cfg.anniversary && data.settings.togetherSince) {
+      const next = nextAnniversary(data.settings.togetherSince, key);
+      if (next.inDays === 0 && next.years > 0) out.push({ date: at(key), title: `${next.years}. Jahrestag! ❤️`, body: 'Heute ist euer Tag – Zeit für eine neue Erinnerung.', url: '/' });
+      if (next.inDays === 3 && next.years > 0) out.push({ date: at(key, cfg.hour, 5), title: 'In 3 Tagen ist Jahrestag', body: `Euer ${next.years}. Jahrestag – schon was geplant?`, url: '/ideas' });
+      const days = daysBetween(data.settings.togetherSince, key);
+      if (days > 0 && days % 100 === 0) out.push({ date: at(key, cfg.hour, 10), title: `${days} Tage zusammen 🎉`, body: 'Ein kleines Jubiläum!', url: '/' });
+    }
+    if (cfg.planned) {
+      for (const m of data.memories.filter((x) => x.date === key && x.date >= today)) {
+        out.push({ date: at(key, cfg.hour, 15), title: `Heute: ${m.title}`, body: m.time ? `Um ${m.time} Uhr${m.place ? ` · ${m.place}` : ''}` : (m.place ?? 'Euer geplantes Date ist heute!'), url: `/memory/${m.id}` });
+      }
+      for (const idea of data.ideas.filter((x) => !x.done && x.trip?.date === key)) {
+        out.push({ date: at(key, cfg.hour, 20), title: `Heute geht’s los: ${idea.text}`, body: 'Packliste schon abgehakt?', url: `/idea/${idea.id}` });
+      }
+    }
+    if (cfg.capsules) {
+      for (const c of data.capsules.filter((x) => x.openAt === key && !x.openedAt)) {
+        out.push({ date: at(key, cfg.hour, 25), title: 'Eine Zeitkapsel ist bereit 🎁', body: `„${c.title}“ kann jetzt geöffnet werden.`, url: `/capsule/${c.id}` });
+      }
+    }
+    if (cfg.question) {
+      out.push({ date: at(key, 20), title: 'Frage des Tages', body: questionFor(key), url: '/question' });
+    }
+  }
+  return out.filter((p) => p.date.getTime() > now.getTime() + 30_000).slice(0, 60);
+}
+
+/** cancels and re-plans all notifications when something relevant changed */
+export async function syncNotifications(data: AppData): Promise<void> {
+  if (!notificationsSupported) return;
+  try {
+    const plan = planNotifications(data);
+    const sig = JSON.stringify(plan.map((p) => [p.date.getTime(), p.title, p.body]));
+    if (sig === lastSig) return;
+    const perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted && plan.length) return;
+    await ensureChannel();
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    for (const p of plan) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: p.title, body: p.body, data: { url: p.url } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.date, channelId: CHANNEL_ID },
+      });
+    }
+    lastSig = sig;
+  } catch (e) {
+    console.warn('Benachrichtigungen konnten nicht geplant werden', e);
+  }
+}
+
+export async function sendTestNotification(): Promise<boolean> {
+  if (!(await requestNotificationPermission())) return false;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: 'Heute vor einem Jahr 💭', body: 'So sehen die Erinnerungen von 2512 aus.', data: { url: '/' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CHANNEL_ID },
+  });
+  return true;
+}

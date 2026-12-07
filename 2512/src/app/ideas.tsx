@@ -6,7 +6,9 @@ import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, Txt } from '../components/ui';
-import { LISTS, listInfo, SUGGESTIONS } from '../lib/ideas';
+import { countdown, dateKey } from '../lib/date';
+import { useGeocodeIdeas } from '../lib/geo';
+import { euro, LISTS, listInfo, SUGGESTIONS } from '../lib/ideas';
 import { kindInfo } from '../lib/kinds';
 import { useStore } from '../lib/store';
 import { radius, useTheme } from '../lib/theme';
@@ -31,6 +33,7 @@ export default function Ideas() {
   const params = useLocalSearchParams<{ list?: BucketList }>();
   const [list, setList] = useState<BucketList>(params.list && LISTS.some((l) => l.value === params.list) ? params.list : 'dates');
   const info = listInfo(list);
+  useGeocodeIdeas();
   const [text, setText] = useState('');
   const [pick, setPick] = useState<Idea | null>(null);
   const mine = useMemo(() => data.ideas.filter((i) => (i.list ?? 'dates') === list), [data.ideas, list]);
@@ -86,7 +89,7 @@ export default function Ideas() {
       <Txt variant="small">{info.hint} Abgehakt wird daraus eine Erinnerung.</Txt>
 
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingLeft: 14, paddingRight: 6 }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" placeholder={info.placeholder} placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" placeholder={info.placeholder} placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
         <IconButton icon="add-circle" color={colors.primary} size={30} onPress={add} label="Hinzufügen" />
       </View>
 
@@ -114,7 +117,7 @@ export default function Ideas() {
         <View style={{ gap: 8 }}>
           <Txt variant="label">Offen · {open.length}</Txt>
           {open.map((i) => (
-            <IdeaRow key={i.id} idea={i} onCheck={() => complete(i)} onDelete={() => remove(i)} />
+            <IdeaRow key={i.id} idea={i} onCheck={() => complete(i)} onDelete={() => remove(i)} onOpen={() => router.push({ pathname: '/idea/[id]', params: { id: i.id } })} />
           ))}
         </View>
       ) : (
@@ -131,7 +134,7 @@ export default function Ideas() {
         <View style={{ gap: 8 }}>
           <Txt variant="label">Schon gemacht · {done.length}</Txt>
           {done.map((i) => (
-            <IdeaRow key={i.id} idea={i} onCheck={() => setIdeaDone(i.id, false)} onDelete={() => remove(i)} />
+            <IdeaRow key={i.id} idea={i} onCheck={() => setIdeaDone(i.id, false)} onDelete={() => remove(i)} onOpen={() => router.push({ pathname: '/idea/[id]', params: { id: i.id } })} />
           ))}
         </View>
       ) : null}
@@ -139,18 +142,27 @@ export default function Ideas() {
   );
 }
 
-function IdeaRow({ idea, onCheck, onDelete }: { idea: Idea; onCheck: () => void; onDelete: () => void }) {
+function IdeaRow({ idea, onCheck, onDelete, onOpen }: { idea: Idea; onCheck: () => void; onDelete: () => void; onOpen: () => void }) {
   const { colors } = useTheme();
   const kind = idea.kind && (idea.list ?? 'dates') === 'dates' ? kindInfo(idea.kind) : null;
+  const t = idea.trip;
+  const meta = [
+    kind?.label,
+    t?.date && t.date >= dateKey() ? `📅 ${countdown(t.date)}` : undefined,
+    t?.checklist.length ? `☑ ${t.checklist.filter((c) => c.done).length}/${t.checklist.length}` : undefined,
+    t?.budget ? `💶 ${euro(t.budget)}` : undefined,
+    idea.geo && idea.list !== 'dates' ? '📍' : undefined,
+  ].filter(Boolean).join('  ·  ');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, paddingRight: 4, paddingVertical: 4 }}>
       <Pressable onPress={onCheck} hitSlop={8}>
         <Ionicons name={idea.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={idea.done ? colors.primary : colors.muted} />
       </Pressable>
-      <View style={{ flex: 1, paddingVertical: 8 }}>
+      <Pressable onPress={onOpen} style={{ flex: 1, paddingVertical: 8 }}>
         <Text style={{ color: idea.done ? colors.muted : colors.text, fontSize: 15.5, textDecorationLine: idea.done ? 'line-through' : 'none' }}>{idea.text}</Text>
-        {kind ? <Text style={{ color: colors.muted, fontSize: 12.5 }}>{kind.label}</Text> : null}
-      </View>
+        {meta ? <Text style={{ color: colors.muted, fontSize: 12.5 }}>{meta}</Text> : null}
+      </Pressable>
+      <Ionicons name="chevron-forward" size={16} color={colors.muted} />
       <IconButton icon="trash-outline" size={18} color={colors.muted} onPress={onDelete} label="Löschen" />
     </View>
   );

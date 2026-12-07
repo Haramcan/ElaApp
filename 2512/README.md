@@ -4,17 +4,33 @@ Eigene, von FitLife/Ela komplett getrennte App (eigener Name, eigene Paket-ID `c
 
 ## Was die App kann
 
-- **Erinnerungen anlegen**: Titel, Datum, Art (Date, Treffen, Besonderer Moment, Ausflug, Urlaub, Essen gehen, Alltag), Ort, Notiz, Favorit
-- **Fotos**: mehrere auf einmal aus der Galerie oder direkt mit der Kamera; ein Foto als Titelbild wählen
-- **Zeitstrahl** nach Monaten, **Alle Fotos** als Galerie, Filter (Favoriten, Art) und Suche
-- **Vollbild-Ansicht** zum Durchwischen der Fotos
-- **„Heute vor …“**: zeigt Erinnerungen vom gleichen Tag in früheren Jahren
-- **Zusammen seit**: Tage-Zähler und Countdown zum nächsten Jahrestag (Einstellungen)
-- **Bucketlist** mit drei Listen: **Date-Ideen**, **Reiseziele**, **Wunschorte** – mit Vorschlägen, Zufallsauswahl („Was machen wir heute?“) und beim Abhaken direkt eine Erinnerung anlegen
-- **Herz-Bewertung** (1–5) pro Erinnerung
-- **Rückblick**: Statistik (Arten, pro Jahr, Lieblingsorte, schönste Erinnerungen, erste Erinnerung)
-- **Zufall**: öffnet eine zufällige alte Erinnerung
-- **Backup**: alles (Daten + Fotos) in einen Ordner auf dem Handy sichern und wiederherstellen
+**Erinnerungen**
+- Titel, Datum (+ Uhrzeit), Art, Ort (mit Kartenposition oder aktuellem Standort), Fotos (Galerie/Kamera), Notiz, 1–5 Herzen, Favorit
+- **Lied des Tages**: Spotify-Link (Titel + Cover werden geladen) oder Songname
+- **Zwei Sichtweisen**: jede Person schreibt ihren eigenen Text und kann eine **Sprachnachricht** aufnehmen
+- **Geplante Dates**: Datum in der Zukunft → „Demnächst“ mit Countdown auf der Startseite
+- Zeitstrahl, „Alle Fotos“, Filter, Suche, Vollbild mit **Pinch-Zoom** und Doppeltipp-Zoom
+- **Als Bild teilen**: Polaroid-, Story- (9:16) oder Collage-Karte für WhatsApp/Instagram
+
+**Entdecken & Erinnern**
+- **Karte** (OpenStreetMap/OpenFreeMap, ohne API-Schlüssel): Erinnerungen als Herz-Pins, offene Reiseziele/Wunschorte als gestrichelte Pins
+- **„Heute vor …“** auf der Startseite und als **Benachrichtigung** am Morgen
+- **Zeitkapseln**: Nachricht + Fotos, die sich erst an einem Datum öffnen lassen
+- **Monatsrückblick**: automatische Collage eines Monats zum Teilen
+- **Rückblick**: Statistik, Lieblingsorte, schönste Erinnerungen
+- **Frage des Tages**: beide antworten verdeckt, aufgedeckt wird erst, wenn beide fertig sind
+- **Widget** (Android): Tage zusammen + Foto des Tages
+
+**Planen**
+- **Bucketlist**: Date-Ideen, Reiseziele, Wunschorte – mit Vorschlägen und Zufallsauswahl
+- Pro Eintrag: Zeitraum mit Countdown, **Budget & Ausgaben**, **Packliste/Checkliste**, Notizen
+
+**Sonstiges**
+- **Benachrichtigungen**: Heute vor …, Jahrestag & 100-Tage-Jubiläen, geplante Dates/Reisen, Zeitkapseln, Frage des Tages
+- **App-Sperre** mit Fingerabdruck / Displaysperre
+- **Design**: 8 Akzentfarben, Hell/Dunkel/Automatisch
+- **An Partner senden**: einzelne Erinnerung oder alles als Datei (z. B. per WhatsApp) → auf dem anderen Handy „Von Partner übernehmen“ (wird zusammengeführt)
+- **Backup** (Daten, Fotos, Sprachnachrichten) in einen Ordner und Wiederherstellen
 
 Die Fotos werden in den privaten Speicher der App kopiert – auch wenn sie in der Galerie gelöscht werden, bleiben sie in 2512.
 Deinstalliert man die App, sind sie weg → vorher **Einstellungen → Backup in Ordner speichern**.

@@ -3,14 +3,18 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, FlatList, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Linking, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, Txt } from '../../components/ui';
-import { formatLong, relative } from '../../lib/date';
+import { VoicePlayer } from '../../components/Voice';
+import { countdown, dateKey, formatLong, relative } from '../../lib/date';
+import { sharePackage } from '../../lib/partner';
+import { songLink } from '../../lib/song';
 import { kindInfo } from '../../lib/kinds';
 import { photoUri } from '../../lib/storage';
-import { useStore } from '../../lib/store';
+import { usePeople, useStore } from '../../lib/store';
+import type { Person } from '../../lib/types';
 import { radius, useTheme } from '../../lib/theme';
 
 export default function MemoryDetail() {
@@ -20,6 +24,8 @@ export default function MemoryDetail() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
+  const people = usePeople();
+  const [sending, setSending] = useState(false);
   const memory = data.memories.find((m) => m.id === id);
 
   if (!memory) {
@@ -32,6 +38,17 @@ export default function MemoryDetail() {
   }
 
   const kind = kindInfo(memory.kind);
+
+  const sendToPartner = async () => {
+    setSending(true);
+    try {
+      await sharePackage(data, { only: memory });
+    } catch (e) {
+      Alert.alert('Senden', e instanceof Error ? e.message : String(e));
+    } finally {
+      setSending(false);
+    }
+  };
   const hasPhotos = memory.photos.length > 0;
   const heroH = Math.round(width * 1.1);
 
@@ -98,15 +115,53 @@ export default function MemoryDetail() {
               ))}
             </View>
           ) : null}
+          {memory.date > dateKey() ? (
+            <View style={{ backgroundColor: colors.primary, borderRadius: radius.lg, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Ionicons name="hourglass" size={26} color="#fff" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{countdown(memory.date)}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.9)' }}>Geplant{memory.time ? ` · ${memory.time} Uhr` : ''} – danach Fotos ergänzen</Text>
+              </View>
+            </View>
+          ) : null}
           <View style={{ gap: 8 }}>
-            <Info icon="calendar" text={formatLong(memory.date)} sub={relative(memory.date)} />
-            {memory.place ? <Info icon="location" text={memory.place} /> : null}
+            <Info icon="calendar" text={formatLong(memory.date)} sub={`${relative(memory.date)}${memory.time ? ` · ${memory.time} Uhr` : ''}`} />
+            {memory.place ? (
+              <Pressable disabled={!memory.geo} onPress={() => router.push({ pathname: '/map', params: { focus: memory.id } })}>
+                <Info icon="location" text={memory.place} sub={memory.geo ? 'Auf der Karte zeigen' : undefined} />
+              </Pressable>
+            ) : null}
           </View>
+          {memory.song ? (
+            <Pressable onPress={() => void Linking.openURL(songLink(memory.song!))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 10, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.8 : 1 })}>
+              {memory.song.thumb ? <Image source={{ uri: memory.song.thumb }} style={{ width: 54, height: 54, borderRadius: 8 }} /> : (
+                <View style={{ width: 54, height: 54, borderRadius: 8, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="musical-notes" size={24} color={colors.primary} />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.5 }}>LIED DES TAGES</Text>
+                <Text style={{ color: colors.text, fontSize: 15.5, fontWeight: '700' }} numberOfLines={2}>{memory.song.title || 'Song'}</Text>
+              </View>
+              <Ionicons name="play-circle" size={34} color="#1DB954" />
+            </Pressable>
+          ) : null}
           {memory.note ? (
             <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.border }}>
               <Txt>{memory.note}</Txt>
             </View>
           ) : null}
+          {(['a', 'b'] as Person[]).map((who) => {
+            const p = memory.perspectives?.[who];
+            if (!p || (!p.text && !p.voice)) return null;
+            return (
+              <View key={who} style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.border, gap: 10, borderLeftWidth: 4, borderLeftColor: who === 'a' ? colors.primary : colors.text }}>
+                <Text style={{ color: colors.muted, fontWeight: '700', fontSize: 12.5, letterSpacing: 0.5 }}>{people[who].toUpperCase()} ERZÄHLT</Text>
+                {p.text ? <Txt>{p.text}</Txt> : null}
+                {p.voice ? <VoicePlayer name={p.voice} sec={p.voiceSec} /> : null}
+              </View>
+            );
+          })}
 
           {memory.photos.length > 1 ? (
             <View style={{ gap: 10 }}>
@@ -121,7 +176,11 @@ export default function MemoryDetail() {
             </View>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {hasPhotos ? <Button title="Als Bild" icon="share-social-outline" variant="secondary" onPress={() => router.push({ pathname: '/share-card', params: { id: memory.id } })} style={{ flex: 1 }} /> : null}
+            {Platform.OS !== 'web' ? <Button title={sending ? 'Moment …' : 'An Partner'} icon="paper-plane-outline" variant="secondary" loading={sending} onPress={() => void sendToPartner()} style={{ flex: 1 }} /> : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button title="Bearbeiten" icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} style={{ flex: 1 }} />
             <Button title="Löschen" icon="trash-outline" variant="danger" onPress={remove} style={{ flex: 1 }} />
           </View>

@@ -54,3 +54,22 @@ export const SUGGESTIONS: Record<BucketList, { text: string; kind: MemoryKind }[
     { text: 'Gemütliches Café mit Kuchen', kind: 'essen' },
   ],
 };
+
+export const PACKING_DEFAULTS = [
+  'Ausweis / Reisepass',
+  'Tickets & Buchungen',
+  'Ladekabel & Powerbank',
+  'Kopfhörer',
+  'Zahnbürste & Kosmetik',
+  'Medikamente',
+  'Sonnencreme / Sonnenbrille',
+  'Bequeme Schuhe',
+  'Regenjacke',
+  'Adapter (Steckdose)',
+  'Bargeld & Karte',
+  'Kamera / Speicherplatz',
+];
+
+export function euro(n: number): string {
+  return `${n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+}

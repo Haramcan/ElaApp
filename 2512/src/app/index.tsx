@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { coverOf, MemoryCard } from '../components/MemoryCard';
 import { Button, Card, Chip, IconButton, Txt } from '../components/ui';
-import { dateKey, daysBetween, formatMonth, nextAnniversary, relative } from '../lib/date';
+import { countdown, dateKey, daysBetween, formatMonth, formatShort, nextAnniversary, relative } from '../lib/date';
 import { KINDS } from '../lib/kinds';
 import { photoUri } from '../lib/storage';
 import { sortMemories, useStore } from '../lib/store';
@@ -26,7 +26,12 @@ export default function Home() {
   const [searching, setSearching] = useState(false);
   const today = dateKey();
 
-  const all = useMemo(() => sortMemories(data.memories), [data.memories]);
+  const everything = useMemo(() => sortMemories(data.memories), [data.memories]);
+  const all = useMemo(() => everything.filter((m) => m.date <= today), [everything, today]);
+  const planned = useMemo(() => everything.filter((m) => m.date > today).reverse(), [everything, today]);
+  const readyCapsules = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
+  const todayAnswer = data.answers.find((a) => a.date === today);
+  const answeredToday = !!(todayAnswer?.a && todayAnswer?.b);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return all.filter((m) => {
@@ -71,18 +76,55 @@ export default function Home() {
       {searching ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput autoFocus value={query} onChangeText={setQuery} placeholder="Titel, Ort oder Notiz suchen" placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 12 }} />
+          <TextInput autoFocus value={query} onChangeText={setQuery} placeholder="Titel, Ort oder Notiz suchen" placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 12 }} />
         </View>
       ) : null}
 
       {!searching && data.settings.togetherSince ? <TogetherCard since={data.settings.togetherSince} today={today} /> : null}
       {!searching && onThisDay.length ? <OnThisDay list={onThisDay} /> : null}
 
+      {!searching && readyCapsules ? (
+        <Pressable onPress={() => router.push('/capsules')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.text, borderRadius: radius.lg, padding: 16, opacity: pressed ? 0.85 : 1 })}>
+          <Ionicons name="gift" size={26} color={colors.bg} />
+          <Text style={{ flex: 1, color: colors.bg, fontWeight: '800', fontSize: 16 }}>{readyCapsules === 1 ? 'Eine Zeitkapsel kann geöffnet werden!' : `${readyCapsules} Zeitkapseln können geöffnet werden!`}</Text>
+          <Ionicons name="chevron-forward" size={20} color={colors.bg} />
+        </Pressable>
+      ) : null}
+
+      {!searching && planned.length ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="hourglass" size={15} color={colors.primary} />
+            <Txt variant="label" color={colors.primary}>Demnächst</Txt>
+          </View>
+          {planned.slice(0, 3).map((m) => (
+            <Pressable key={m.id} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, opacity: pressed ? 0.8 : 1 })}>
+              <View style={{ minWidth: 58, alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 6 }}>
+                <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 18 }}>{Math.max(0, daysBetween(today, m.date))}</Text>
+                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>{daysBetween(today, m.date) === 1 ? 'Tag' : 'Tage'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }} numberOfLines={1}>{m.title}</Text>
+                <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>{formatShort(m.date)}{m.time ? ` · ${m.time}` : ''}{m.place ? ` · ${m.place}` : ''}</Text>
+              </View>
+              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12.5 }}>{countdown(m.date)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
       {!searching ? (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <QuickAction icon="list" label="Bucketlist" sub={openIdeas ? `${openIdeas} offen` : 'Ideen & Reisen'} onPress={() => router.push('/ideas')} />
-          <QuickAction icon="stats-chart" label="Rückblick" sub="Eure Statistik" onPress={() => router.push('/review')} disabled={!all.length} />
-          <QuickAction icon="shuffle" label="Zufall" sub="Alte Erinnerung" onPress={randomMemory} disabled={all.length < 2} />
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <QuickAction icon="map" label="Karte" sub="Eure Orte" onPress={() => router.push('/map')} />
+            <QuickAction icon="list" label="Bucketlist" sub={openIdeas ? `${openIdeas} offen` : 'Ideen & Reisen'} onPress={() => router.push('/ideas')} />
+            <QuickAction icon="chatbubbles" label="Frage" sub={answeredToday ? 'Beantwortet ✓' : 'Frage des Tages'} onPress={() => router.push('/question')} dot={!answeredToday} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <QuickAction icon="gift" label="Zeitkapsel" sub={data.capsules.length ? `${data.capsules.length} Kapseln` : 'Für später'} onPress={() => router.push('/capsules')} />
+            <QuickAction icon="stats-chart" label="Rückblick" sub="Statistik & Monate" onPress={() => router.push('/review')} disabled={!all.length} />
+            <QuickAction icon="shuffle" label="Zufall" sub="Alte Erinnerung" onPress={randomMemory} disabled={all.length < 2} />
+          </View>
         </View>
       ) : null}
 
@@ -141,7 +183,7 @@ export default function Home() {
       ) : (
         <PhotoGrid memories={filtered} header={header} bottom={insets.bottom} />
       )}
-      {all.length ? (
+      {everything.length ? (
         <Pressable
           onPress={() => router.push('/edit')}
           accessibilityLabel="Neue Erinnerung"
@@ -155,7 +197,7 @@ export default function Home() {
   );
 }
 
-function QuickAction({ icon, label, sub, onPress, disabled }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; sub: string; onPress: () => void; disabled?: boolean }) {
+function QuickAction({ icon, label, sub, onPress, disabled, dot }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; sub: string; onPress: () => void; disabled?: boolean; dot?: boolean }) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -165,6 +207,7 @@ function QuickAction({ icon, label, sub, onPress, disabled }: { icon: React.Comp
     >
       <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={18} color={colors.primary} />
+        {dot ? <View style={{ position: 'absolute', top: 0, right: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.card }} /> : null}
       </View>
       <View>
         <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14.5 }}>{label}</Text>

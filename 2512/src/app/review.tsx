@@ -14,7 +14,7 @@ export default function Review() {
   const { data } = useStore();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const all = useMemo(() => sortMemories(data.memories), [data.memories]);
+  const all = useMemo(() => sortMemories(data.memories.filter((m) => m.date <= dateKey())), [data.memories]);
 
   const stats = useMemo(() => {
     const photos = all.reduce((n, m) => n + m.photos.length, 0);
@@ -38,7 +38,8 @@ export default function Review() {
     const first = all.at(-1);
     const ideasDone = data.ideas.filter((i) => i.done).length;
     const travelDone = data.ideas.filter((i) => i.done && i.list === 'reisen').length;
-    return { photos, byKind, byYear: [...byYear.entries()].sort((a, b) => b[0] - a[0]), topMonth, topPlaces, best, first, ideasDone, travelDone };
+    const lastMonth = all[0]?.date.slice(0, 7) ?? dateKey().slice(0, 7);
+    return { lastMonth, photos, byKind, byYear: [...byYear.entries()].sort((a, b) => b[0] - a[0]), topMonth, topPlaces, best, first, ideasDone, travelDone };
   }, [all, data.ideas]);
 
   if (!all.length) {
@@ -61,6 +62,15 @@ export default function Review() {
         <Stat icon="images" value={stats.photos} label="Fotos" />
         <Stat icon="checkmark-done" value={stats.ideasDone} label="Bucketlist erledigt" />
       </View>
+
+      <Pressable onPress={() => router.push({ pathname: '/month', params: { m: stats.lastMonth } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.lg, padding: 16, opacity: pressed ? 0.85 : 1 })}>
+        <Ionicons name="grid" size={24} color="#fff" />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>Monatsrückblick</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>Collage aus den Fotos eines Monats – zum Teilen</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#fff" />
+      </Pressable>
 
       {stats.first ? (
         <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: stats.first!.id } })}>
@@ -96,7 +106,7 @@ export default function Review() {
           {stats.topPlaces.map(([p, n], i) => (
             <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ width: 22, color: colors.primary, fontWeight: '800' }}>{i + 1}.</Text>
-              <Text style={{ flex: 1, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{p}</Text>
+              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{p}</Text>
               <Text style={{ color: colors.muted }}>{n}×</Text>
             </View>
           ))}
@@ -108,7 +118,7 @@ export default function Review() {
           <Txt variant="label">Am schönsten bewertet</Txt>
           {stats.best.map((m) => (
             <Pressable key={m.id} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-              <Text style={{ flex: 1, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{m.title}</Text>
+              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{m.title}</Text>
               <View style={{ flexDirection: 'row' }}>
                 {Array.from({ length: m.rating ?? 0 }, (_, i) => <Ionicons key={i} name="heart" size={14} color={colors.primary} />)}
               </View>
@@ -139,7 +149,7 @@ function Bar({ icon, label, n, max }: { icon: React.ComponentProps<typeof Ionico
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={icon} size={14} color={colors.primary} />
-        <Text style={{ flex: 1, color: colors.text, fontSize: 14.5 }}>{label}</Text>
+        <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 14.5 }}>{label}</Text>
         <Text style={{ color: colors.muted, fontWeight: '700' }}>{n}</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>

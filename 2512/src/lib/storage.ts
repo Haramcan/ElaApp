@@ -2,17 +2,19 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, type AppData } from './types';
+import { EMPTY_DATA, type AppData, type Settings } from './types';
 
-const WEB = Platform.OS === 'web';
+export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
 
 export function uid(prefix = ''): string {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function photosDir(): Directory {
-  const dir = new Directory(Paths.document, 'photos');
+export type MediaFolder = 'photos' | 'audio';
+
+export function mediaDir(folder: MediaFolder): Directory {
+  const dir = new Directory(Paths.document, folder);
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
   return dir;
 }
@@ -21,13 +23,24 @@ function dataFile(): File {
   return new File(Paths.document, 'memories.json');
 }
 
+function migrateSettings(s: Settings): Settings {
+  if (s.names && !s.person1 && !s.person2) {
+    const [p1, p2] = s.names.split(/\s*(?:&|\+|und|,)\s*/);
+    return { ...s, person1: p1 || undefined, person2: p2 || undefined };
+  }
+  return s;
+}
+
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
+  const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x.id === 'string') : []);
   return {
     version: 1,
-    memories: Array.isArray(d.memories) ? d.memories.filter((m) => m && typeof m.id === 'string') : [],
-    ideas: Array.isArray(d.ideas) ? d.ideas.filter((i) => i && typeof i.id === 'string') : [],
-    settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
+    memories: ok(d.memories),
+    ideas: ok(d.ideas),
+    capsules: ok(d.capsules),
+    answers: Array.isArray(d.answers) ? d.answers.filter((a) => a && typeof a.date === 'string') : [],
+    settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
 
@@ -61,35 +74,44 @@ export function saveData(data: AppData) {
   tmp.move(f);
 }
 
-/** uri usable by <Image> for a stored photo name */
-export function photoUri(name: string): string {
-  if (WEB || name.includes('://') || name.startsWith('data:')) return name;
-  return new File(photosDir(), name).uri;
+/** uri usable by <Image>/audio player for a stored file name */
+export function mediaUri(name: string, folder: MediaFolder = 'photos'): string {
+  if (WEB || name.includes('://') || name.startsWith('data:') || name.startsWith('blob:')) return name;
+  return new File(mediaDir(folder), name).uri;
 }
 
-/** copies a picked image into the app's private photo folder; returns the stored file name */
-export async function storePhoto(uri: string): Promise<string> {
+export const photoUri = (name: string) => mediaUri(name, 'photos');
+export const audioUri = (name: string) => mediaUri(name, 'audio');
+
+/** copies a file (picked photo, recording …) into the app's private folder; returns the stored file name */
+export async function storeMedia(uri: string, folder: MediaFolder = 'photos'): Promise<string> {
   if (WEB) return uri;
-  const ext = (uri.split('?')[0].split('.').pop() ?? 'jpg').toLowerCase();
-  const name = `${uid('p_')}.${['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(ext) ? ext : 'jpg'}`;
-  await new File(uri).copy(new File(photosDir(), name));
+  const fallback = folder === 'audio' ? 'm4a' : 'jpg';
+  const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg'] : ['jpg', 'jpeg', 'png', 'webp', 'heic'];
+  const ext = (uri.split('?')[0].split('.').pop() ?? fallback).toLowerCase();
+  const name = `${uid(folder === 'audio' ? 'a_' : 'p_')}.${allowed.includes(ext) ? ext : fallback}`;
+  await new File(uri).copy(new File(mediaDir(folder), name));
   return name;
 }
 
-export function deletePhoto(name: string) {
-  if (WEB || name.includes('://')) return;
+export const storePhoto = (uri: string) => storeMedia(uri, 'photos');
+
+export function deleteMedia(name: string | undefined, folder: MediaFolder = 'photos') {
+  if (!name || WEB || name.includes('://')) return;
   try {
-    const f = new File(photosDir(), name);
+    const f = new File(mediaDir(folder), name);
     if (f.exists) f.delete();
   } catch {
     // ignore
   }
 }
 
+export const deletePhoto = (name: string) => deleteMedia(name, 'photos');
+
 export type PhotoSource = 'camera' | 'library';
 
 /** opens camera or gallery and returns the stored photo names */
-export async function addPhotos(source: PhotoSource): Promise<string[]> {
+export async function addPhotos(source: PhotoSource, multiple = true): Promise<string[]> {
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85 };
   let res: ImagePicker.ImagePickerResult;
   if (source === 'camera') {
@@ -97,7 +119,7 @@ export async function addPhotos(source: PhotoSource): Promise<string[]> {
     if (!perm.granted) throw new Error('Kein Zugriff auf die Kamera. Bitte in den Handy-Einstellungen erlauben.');
     res = await ImagePicker.launchCameraAsync(options);
   } else {
-    res = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: 0, orderedSelection: true });
+    res = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: multiple, selectionLimit: multiple ? 0 : 1, orderedSelection: multiple });
   }
   if (res.canceled) return [];
   const names: string[] = [];
@@ -105,12 +127,23 @@ export async function addPhotos(source: PhotoSource): Promise<string[]> {
   return names;
 }
 
+/** every media file referenced by the data */
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'>): { folder: MediaFolder; name: string }[] {
+  const out: { folder: MediaFolder; name: string }[] = [];
+  for (const m of data.memories) {
+    m.photos.forEach((name) => out.push({ folder: 'photos', name }));
+    for (const p of Object.values(m.perspectives ?? {})) if (p?.voice) out.push({ folder: 'audio', name: p.voice });
+  }
+  for (const c of data.capsules) c.photos.forEach((name) => out.push({ folder: 'photos', name }));
+  return out;
+}
+
 // ---------- Backup (Android: into a folder the user picks, e.g. Download) ----------
 
 const BACKUP_FILE = '2512-daten.json';
 
-/** writes data + all photos into a new sub folder of a user-picked folder */
-export async function exportBackup(data: AppData): Promise<{ folder: string; photos: number }> {
+/** writes data + all photos/voice notes into a new sub folder of a user-picked folder */
+export async function exportBackup(data: AppData): Promise<{ folder: string; files: number }> {
   if (WEB) throw new Error('Backup geht nur in der App auf dem Handy.');
   const parent = await Directory.pickDirectoryAsync();
   if (!parent) throw new Error('Kein Ordner gewählt.');
@@ -120,20 +153,17 @@ export async function exportBackup(data: AppData): Promise<{ folder: string; pho
   const json = dir.createFile(BACKUP_FILE, 'application/json');
   json.write(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
   let count = 0;
-  const src = photosDir();
-  for (const m of data.memories) {
-    for (const name of m.photos) {
-      const f = new File(src, name);
-      if (!f.exists) continue;
-      const out = dir.createFile(name, 'image/jpeg');
-      out.write(await f.bytes());
-      count++;
-    }
+  for (const { folder, name } of mediaFiles(data)) {
+    const f = new File(mediaDir(folder), name);
+    if (!f.exists) continue;
+    const out = dir.createFile(name, folder === 'audio' ? 'audio/mp4' : 'image/jpeg');
+    out.write(await f.bytes());
+    count++;
   }
-  return { folder: folderName, photos: count };
+  return { folder: folderName, files: count };
 }
 
-/** reads a backup folder (the "2512-Backup-…" folder itself) and returns its data, copying photos into the app */
+/** reads a backup folder (the "2512-Backup-…" folder itself) and returns its data, copying media into the app */
 export async function importBackup(): Promise<AppData> {
   if (WEB) throw new Error('Wiederherstellen geht nur in der App auf dem Handy.');
   const dir = await Directory.pickDirectoryAsync();
@@ -145,15 +175,12 @@ export async function importBackup(): Promise<AppData> {
   if (parsed?.app !== '2512') throw new Error('Das ist kein 2512-Backup.');
   const data = normalize(parsed.data);
   const files = new Map(entries.filter((e): e is File => e instanceof File).map((f) => [f.name, f]));
-  const dest = photosDir();
-  for (const m of data.memories) {
-    for (const name of m.photos) {
-      const target = new File(dest, name);
-      const source = files.get(name);
-      if (target.exists || !source) continue;
-      target.create();
-      target.write(await source.bytes());
-    }
+  for (const { folder, name } of mediaFiles(data)) {
+    const target = new File(mediaDir(folder), name);
+    const source = files.get(name);
+    if (target.exists || !source) continue;
+    target.create();
+    target.write(await source.bytes());
   }
   return data;
 }

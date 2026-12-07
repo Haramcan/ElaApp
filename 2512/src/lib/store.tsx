@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { deletePhoto, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Idea, Memory, MemoryKind, Settings } from './types';
+import { deleteMedia, loadData, saveData, uid } from './storage';
+import type { AppData, BucketList, Capsule, Idea, Memory, MemoryKind, Person, Settings } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
+export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
 
 interface Store {
   data: AppData;
@@ -13,13 +14,27 @@ interface Store {
   toggleFavorite: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   addIdeas: (items: { text: string; kind?: MemoryKind; list?: BucketList }[]) => void;
+  updateIdea: (id: string, patch: Partial<Idea>) => void;
   setIdeaDone: (id: string, done: boolean) => void;
   deleteIdea: (id: string) => void;
-  /** merges a restored backup: memories with the same id are replaced */
-  mergeBackup: (incoming: AppData) => number;
+  addCapsule: (c: CapsuleInput) => string;
+  updateCapsule: (id: string, patch: Partial<Capsule>) => void;
+  deleteCapsule: (id: string) => void;
+  setAnswer: (date: string, question: string, person: Person, text: string) => void;
+  /** merges a restored backup / shared package: newer versions win, nothing is deleted */
+  mergeData: (incoming: AppData) => { memories: number; ideas: number; capsules: number };
 }
 
 const Ctx = createContext<Store | null>(null);
+
+function mergeById<T extends { id: string }>(mine: T[], theirs: T[], newer: (a: T, b: T) => boolean): T[] {
+  const map = new Map(mine.map((x) => [x.id, x]));
+  for (const t of theirs) {
+    const m = map.get(t.id);
+    if (!m || newer(t, m)) map.set(t.id, t);
+  }
+  return [...map.values()];
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -51,12 +66,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteMemory = useCallback((id: string) => {
-    dataRef.current.memories.find((x) => x.id === id)?.photos.forEach(deletePhoto);
+    const m = dataRef.current.memories.find((x) => x.id === id);
+    m?.photos.forEach((p) => deleteMedia(p, 'photos'));
+    Object.values(m?.perspectives ?? {}).forEach((p) => deleteMedia(p?.voice, 'audio'));
     setData((d) => ({ ...d, memories: d.memories.filter((x) => x.id !== id) }));
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
-    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, favorite: !m.favorite } : m)) }));
+    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, favorite: !m.favorite, updatedAt: Date.now() } : m)) }));
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
@@ -75,6 +92,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const updateIdea = useCallback((id: string, patch: Partial<Idea>) => {
+    setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
+  }, []);
+
   const setIdeaDone = useCallback((id: string, done: boolean) => {
     setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, done, doneAt: done ? Date.now() : undefined } : i)) }));
   }, []);
@@ -83,20 +104,51 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setData((d) => ({ ...d, ideas: d.ideas.filter((i) => i.id !== id) }));
   }, []);
 
-  const mergeBackup = useCallback((incoming: AppData) => {
+  const addCapsule = useCallback((c: CapsuleInput) => {
+    const id = uid('c_');
+    setData((d) => ({ ...d, capsules: [...d.capsules, { ...c, id, createdAt: Date.now() }] }));
+    return id;
+  }, []);
+
+  const updateCapsule = useCallback((id: string, patch: Partial<Capsule>) => {
+    setData((d) => ({ ...d, capsules: d.capsules.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+  }, []);
+
+  const deleteCapsule = useCallback((id: string) => {
+    dataRef.current.capsules.find((c) => c.id === id)?.photos.forEach((p) => deleteMedia(p, 'photos'));
+    setData((d) => ({ ...d, capsules: d.capsules.filter((c) => c.id !== id) }));
+  }, []);
+
+  const setAnswer = useCallback((date: string, question: string, person: Person, text: string) => {
     setData((d) => {
-      const byId = new Map(d.memories.map((m) => [m.id, m]));
-      for (const m of incoming.memories) byId.set(m.id, m);
-      const ideas = new Map(d.ideas.map((i) => [i.id, i]));
-      for (const i of incoming.ideas) ideas.set(i.id, i);
-      return { ...d, memories: [...byId.values()], ideas: [...ideas.values()], settings: { ...incoming.settings, ...d.settings } };
+      const existing = d.answers.find((a) => a.date === date);
+      const next = { ...(existing ?? { date, question }), question, [person]: text.trim() || undefined };
+      return { ...d, answers: existing ? d.answers.map((a) => (a.date === date ? next : a)) : [...d.answers, next] };
     });
-    return incoming.memories.length;
+  }, []);
+
+  const mergeData = useCallback((incoming: AppData) => {
+    setData((d) => ({
+      ...d,
+      memories: mergeById(d.memories, incoming.memories, (a, b) => (a.updatedAt ?? 0) > (b.updatedAt ?? 0)),
+      ideas: mergeById(d.ideas, incoming.ideas, (a, b) => !b.done && a.done),
+      capsules: mergeById(d.capsules, incoming.capsules, () => false),
+      answers: (() => {
+        const map = new Map(d.answers.map((a) => [a.date, a]));
+        for (const a of incoming.answers) {
+          const m = map.get(a.date);
+          map.set(a.date, m ? { ...m, a: m.a ?? a.a, b: m.b ?? a.b } : a);
+        }
+        return [...map.values()];
+      })(),
+      settings: { ...incoming.settings, ...d.settings },
+    }));
+    return { memories: incoming.memories.length, ideas: incoming.ideas.length, capsules: incoming.capsules.length };
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, setIdeaDone, deleteIdea, mergeBackup }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, setIdeaDone, deleteIdea, mergeBackup],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, mergeData }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, mergeData],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -110,4 +162,10 @@ export function useStore(): Store {
 /** newest first */
 export function sortMemories(list: Memory[]): Memory[] {
   return [...list].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1));
+}
+
+/** display names of both people */
+export function usePeople(): Record<Person, string> {
+  const { data } = useStore();
+  return { a: data.settings.person1?.trim() || 'Person 1', b: data.settings.person2?.trim() || 'Person 2' };
 }
