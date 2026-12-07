@@ -85,13 +85,36 @@ export const audioUri = (name: string) => mediaUri(name, 'audio');
 
 /** copies a file (picked photo, recording …) into the app's private folder; returns the stored file name */
 export async function storeMedia(uri: string, folder: MediaFolder = 'photos'): Promise<string> {
-  if (WEB) return uri;
+  if (WEB) return folder === 'photos' ? shrinkForWeb(uri) : uri;
   const fallback = folder === 'audio' ? 'm4a' : 'jpg';
   const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg'] : ['jpg', 'jpeg', 'png', 'webp', 'heic'];
   const ext = (uri.split('?')[0].split('.').pop() ?? fallback).toLowerCase();
   const name = `${uid(folder === 'audio' ? 'a_' : 'p_')}.${allowed.includes(ext) ? ext : fallback}`;
   await new File(uri).copy(new File(mediaDir(folder), name));
   return name;
+}
+
+/** web preview: keep photos as small JPEG data URIs so they survive a reload (stored in the browser) */
+function shrinkForWeb(uri: string, max = 1100): Promise<string> {
+  const g = globalThis as any;
+  if (!g.document || !g.Image) return Promise.resolve(uri);
+  return new Promise((resolve) => {
+    const img = new g.Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = g.document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try {
+        resolve(c.toDataURL('image/jpeg', 0.75));
+      } catch {
+        resolve(uri);
+      }
+    };
+    img.onerror = () => resolve(uri);
+    img.src = uri;
+  });
 }
 
 export const storePhoto = (uri: string) => storeMedia(uri, 'photos');

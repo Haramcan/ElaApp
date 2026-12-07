@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageBackground } from '../../components/Background';
@@ -11,7 +11,7 @@ import { MemoryCard } from '../../components/MemoryCard';
 import { Button, Chip, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
 import { KINDS } from '../../lib/kinds';
-import { photoUri } from '../../lib/storage';
+import { normalize, photoUri } from '../../lib/storage';
 import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { CounterStyle, Memory, MemoryKind } from '../../lib/types';
@@ -28,9 +28,17 @@ function photoOfTheDay(list: Memory[], today: string) {
 }
 
 export default function Home() {
-  const { data } = useStore();
+  const { data, mergeData } = useStore();
   const { colors } = useTheme();
   const people = usePeople();
+  const loadDemo = async () => {
+    try {
+      const res = await fetch('./demo.json');
+      mergeData(normalize(await res.json()));
+    } catch {
+      // no demo file in this build
+    }
+  };
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<'timeline' | 'photos'>('timeline');
   const [filter, setFilter] = useState<Filter>('all');
@@ -145,6 +153,7 @@ export default function Home() {
       <Txt variant="title" style={{ textAlign: 'center' }}>Eure erste Erinnerung</Txt>
       <Txt variant="small" style={{ textAlign: 'center', maxWidth: 280 }}>Dates, Treffen und besondere Momente mit Fotos – alles bleibt nur auf diesem Handy.</Txt>
       <Button title="Erinnerung anlegen" icon="add" onPress={() => router.push('/edit')} />
+      {Platform.OS === 'web' ? <Button title="Mit Beispielen ausprobieren" variant="ghost" onPress={() => void loadDemo()} /> : null}
     </View>
   );
 
