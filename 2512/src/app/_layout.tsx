@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
+import { Intro } from '../components/Intro';
 import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
@@ -62,6 +63,11 @@ function ThemedApp() {
             <Stack.Screen name="viewer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
             <Stack.Screen name="appearance" options={{ title: 'Aussehen' }} />
+            <Stack.Screen name="slideshow" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+            <Stack.Screen name="year" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#100D0E' } }} />
+            <Stack.Screen name="photobook" options={{ title: 'Fotobuch' }} />
+            <Stack.Screen name="days" options={{ title: 'Wichtige Tage' }} />
+            <Stack.Screen name="gifts" options={{ title: 'Wunschliste' }} />
             <Stack.Screen name="ideas" options={{ title: 'Bucketlist' }} />
             <Stack.Screen name="review" options={{ title: 'Rückblick' }} />
             <Stack.Screen name="idea/[id]" options={{ title: 'Bucketlist' }} />
@@ -72,6 +78,7 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
           </Stack>
+          <Intro />
         </TouchEffects>
       </LockGate>
     </ThemeProvider>

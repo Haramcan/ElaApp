@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Group, Page } from '../../components/Page';
 import { ListRow, Txt } from '../../components/ui';
 import { countdown, dateKey, formatShort } from '../../lib/date';
+import { upcomingDays } from '../../lib/days';
 import { LISTS } from '../../lib/ideas';
 import { questionFor } from '../../lib/questions';
 import { sortMemories, useStore } from '../../lib/store';
@@ -19,6 +20,7 @@ export default function Plans() {
   const entry = data.answers.find((a) => a.date === today);
   const question = entry?.question ?? questionFor(today);
   const answered = !!(entry?.a && entry?.b);
+  const nextDays = upcomingDays(data.days, data.settings.togetherSince, 366, today);
   const readyCaps = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
   const lockedCaps = data.capsules.filter((c) => c.openAt > today).length;
 
@@ -40,6 +42,17 @@ export default function Plans() {
           ))}
         </Group>
       ) : null}
+
+      <Group title="Wichtige Tage">
+        {nextDays.slice(0, 3).map((d) => (
+          <ListRow key={d.id} icon={d.kind === 'geburtstag' ? 'gift-outline' : d.kind === 'jahrestag' ? 'heart-outline' : 'star-outline'} title={d.title} sub={[d.label, d.dateText].filter(Boolean).join(' · ')} onPress={() => router.push('/days')} right={<Text style={{ color: d.inDays <= 7 ? colors.primary : colors.muted, fontFamily: font.sansMedium, fontSize: 13 }}>{d.when}</Text>} />
+        ))}
+        <ListRow icon={nextDays.length ? 'calendar-outline' : 'add'} title={nextDays.length ? 'Alle Tage' : 'Geburtstage & Jahrestage eintragen'} onPress={() => router.push('/days')} />
+      </Group>
+
+      <Group title="Füreinander">
+        <ListRow icon="gift-outline" title="Wunschliste" sub={data.gifts.length ? `${data.gifts.filter((g) => !g.done).length} Geschenkideen` : 'Heimlich Geschenkideen sammeln'} onPress={() => router.push('/gifts')} />
+      </Group>
 
       <Group title="Bucketlist">
         {LISTS.map((l) => {

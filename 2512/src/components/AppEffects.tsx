@@ -6,6 +6,7 @@ import { AppState, Platform, Text, View } from 'react-native';
 
 import { dateKey } from '../lib/date';
 import { setupNotificationHandler, syncNotifications } from '../lib/notifications';
+import { runAutoBackup } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import { updateWidget } from '../lib/widgetData';
@@ -16,7 +17,7 @@ const RELOCK_AFTER_MS = 60_000;
 
 /** background jobs: notifications, widget, notification taps */
 export function AppEffects() {
-  const { data } = useStore();
+  const { data, updateSettings } = useStore();
   const { colors } = useTheme();
   const [today, setToday] = useState(dateKey());
 
@@ -47,6 +48,28 @@ export function AppEffects() {
     }, 1500);
     return () => clearTimeout(t);
   }, [data, colors.primary, today]);
+
+  // automatic backup: once a day / week, a few seconds after start or after returning to the app
+  const backupBusy = useRef(false);
+  useEffect(() => {
+    const ab = data.settings.autoBackup;
+    if (!NATIVE || !ab?.enabled || !ab.folder || backupBusy.current) return;
+    const every = (ab.interval === 'daily' ? 1 : 7) * 86_400_000;
+    if (ab.lastAt && Date.now() - ab.lastAt < every) return;
+    const t = setTimeout(async () => {
+      backupBusy.current = true;
+      try {
+        await runAutoBackup(data, ab.folder!);
+        const now = Date.now();
+        updateSettings({ autoBackup: { ...ab, lastAt: now, lastError: undefined }, lastBackupAt: now });
+      } catch (e) {
+        updateSettings({ autoBackup: { ...ab, lastAt: Date.now(), lastError: e instanceof Error ? e.message : String(e) } });
+      } finally {
+        backupBusy.current = false;
+      }
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [data, today, updateSettings]);
 
   return null;
 }

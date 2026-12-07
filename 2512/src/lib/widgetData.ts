@@ -6,11 +6,11 @@ import LoveWidget from '../widgets/LoveWidget';
 import type { LoveWidgetProps } from '../widgets/types';
 import { dateKey, daysBetween, formatShort } from './date';
 import { mediaDir } from './storage';
-import type { AppData } from './types';
+import { isVideo, type AppData } from './types';
 
 /** same photo all day, a new random one each day */
 function photoOfTheDay(data: AppData, today: string) {
-  const all = data.memories.filter((m) => m.date <= today).flatMap((m) => m.photos.map((p) => ({ p, m })));
+  const all = data.memories.filter((m) => m.date <= today).flatMap((m) => m.photos.filter((p) => !isVideo(p)).map((p) => ({ p, m })));
   if (!all.length) return null;
   let h = 0;
   for (const ch of today) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

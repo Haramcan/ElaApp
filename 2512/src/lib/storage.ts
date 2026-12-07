@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, type AppData, type Settings } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type GeoPoint, type Settings } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -40,6 +40,8 @@ export function normalize(raw: unknown): AppData {
     ideas: ok(d.ideas),
     capsules: ok(d.capsules),
     answers: Array.isArray(d.answers) ? d.answers.filter((a) => a && typeof a.date === 'string') : [],
+    days: ok(d.days),
+    gifts: ok(d.gifts),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
@@ -87,7 +89,7 @@ export const audioUri = (name: string) => mediaUri(name, 'audio');
 export async function storeMedia(uri: string, folder: MediaFolder = 'photos'): Promise<string> {
   if (WEB) return folder === 'photos' ? shrinkForWeb(uri) : uri;
   const fallback = folder === 'audio' ? 'm4a' : 'jpg';
-  const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg'] : ['jpg', 'jpeg', 'png', 'webp', 'heic'];
+  const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg'] : ['jpg', 'jpeg', 'png', 'webp', 'heic', 'mp4', 'mov', 'm4v', 'webm', '3gp'];
   const ext = (uri.split('?')[0].split('.').pop() ?? fallback).toLowerCase();
   const name = `${uid(folder === 'audio' ? 'a_' : 'p_')}.${allowed.includes(ext) ? ext : fallback}`;
   await new File(uri).copy(new File(mediaDir(folder), name));
@@ -124,6 +126,10 @@ export function deleteMedia(name: string | undefined, folder: MediaFolder = 'pho
   try {
     const f = new File(mediaDir(folder), name);
     if (f.exists) f.delete();
+    if (isVideo(name)) {
+      const t = new File(mediaDir(folder), thumbName(name));
+      if (t.exists) t.delete();
+    }
   } catch {
     // ignore
   }
@@ -133,9 +139,55 @@ export const deletePhoto = (name: string) => deleteMedia(name, 'photos');
 
 export type PhotoSource = 'camera' | 'library';
 
-/** opens camera or gallery and returns the stored photo names */
-export async function addPhotos(source: PhotoSource, multiple = true): Promise<string[]> {
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85 };
+/** thumbnail file stored next to a video */
+export const thumbName = (video: string) => `${video}.thumb.jpg`;
+
+/** image to show for a stored photo or video */
+export function previewUri(name: string): string {
+  if (!isVideo(name)) return photoUri(name);
+  if (WEB) return name;
+  return photoUri(thumbName(name));
+}
+
+async function makeThumb(name: string) {
+  if (WEB) return;
+  try {
+    const VT = await import('expo-video-thumbnails');
+    const res = await VT.getThumbnailAsync(photoUri(name), { time: 500, quality: 0.7 });
+    await new File(res.uri).copy(new File(mediaDir('photos'), thumbName(name)));
+  } catch {
+    // no thumbnail – the grid shows a placeholder
+  }
+}
+
+export interface PickedMedia {
+  name: string;
+  /** where the photo was taken (from the photo's EXIF data) */
+  geo?: GeoPoint;
+  /** YYYY-MM-DD the photo was taken */
+  date?: string;
+}
+
+function exifGeo(exif: Record<string, any> | null | undefined): GeoPoint | undefined {
+  if (!exif) return undefined;
+  let lat = Number(exif.GPSLatitude);
+  let lng = Number(exif.GPSLongitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return undefined;
+  if (String(exif.GPSLatitudeRef ?? '').toUpperCase() === 'S' && lat > 0) lat = -lat;
+  if (String(exif.GPSLongitudeRef ?? '').toUpperCase() === 'W' && lng > 0) lng = -lng;
+  return { lat, lng };
+}
+
+function exifDate(exif: Record<string, any> | null | undefined): string | undefined {
+  const raw = String(exif?.DateTimeOriginal ?? exif?.DateTime ?? '');
+  const m = raw.match(/^(\d{4})[:-](\d{2})[:-](\d{2})/);
+  return m && m[1] !== '0000' ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
+}
+
+/** opens camera or gallery (photos and short videos) and stores the picks; also returns place/date read from the photos */
+export async function pickMedia(source: PhotoSource, opts: { multiple?: boolean; videos?: boolean } = {}): Promise<PickedMedia[]> {
+  const { multiple = true, videos = true } = opts;
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: videos ? ['images', 'videos'] : ['images'], quality: 0.85, exif: true, videoMaxDuration: 60 };
   let res: ImagePicker.ImagePickerResult;
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -145,9 +197,27 @@ export async function addPhotos(source: PhotoSource, multiple = true): Promise<s
     res = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: multiple, selectionLimit: multiple ? 0 : 1, orderedSelection: multiple });
   }
   if (res.canceled) return [];
-  const names: string[] = [];
-  for (const a of res.assets) names.push(await storePhoto(a.uri));
-  return names;
+  const out: PickedMedia[] = [];
+  for (const a of res.assets) {
+    const video = a.type === 'video';
+    let name: string;
+    if (WEB && video) name = `${a.uri}#video`;
+    else name = await storeMedia(a.uri, 'photos');
+    if (video && !WEB && !isVideo(name)) {
+      // keep a video extension so the app knows it is a video
+      const fixed = name.replace(/\.[a-z0-9]+$/i, '.mp4');
+      new File(mediaDir('photos'), name).move(new File(mediaDir('photos'), fixed));
+      name = fixed;
+    }
+    if (video) await makeThumb(name);
+    out.push({ name, geo: exifGeo(a.exif), date: exifDate(a.exif) });
+  }
+  return out;
+}
+
+/** opens camera or gallery and returns the stored photo names */
+export async function addPhotos(source: PhotoSource, multiple = true): Promise<string[]> {
+  return (await pickMedia(source, { multiple, videos: false })).map((m) => m.name);
 }
 
 /** every media file referenced by the data */
@@ -155,7 +225,10 @@ export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { sett
   const out: { folder: MediaFolder; name: string }[] = [];
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   for (const m of data.memories) {
-    m.photos.forEach((name) => out.push({ folder: 'photos', name }));
+    m.photos.forEach((name) => {
+      out.push({ folder: 'photos', name });
+      if (isVideo(name)) out.push({ folder: 'photos', name: thumbName(name) });
+    });
     for (const p of Object.values(m.perspectives ?? {})) if (p?.voice) out.push({ folder: 'audio', name: p.voice });
   }
   for (const c of data.capsules) c.photos.forEach((name) => out.push({ folder: 'photos', name }));
@@ -163,6 +236,58 @@ export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { sett
 }
 
 // ---------- Backup (Android: into a folder the user picks, e.g. Download) ----------
+
+function mimeOf(folder: MediaFolder, name: string) {
+  return folder === 'audio' ? 'audio/mp4' : isVideo(name) ? 'video/mp4' : 'image/jpeg';
+}
+
+/** lets the user choose the folder for automatic backups */
+export async function pickBackupFolder(): Promise<string | null> {
+  if (WEB) return null;
+  try {
+    const dir = await Directory.pickDirectoryAsync();
+    return dir?.uri ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** readable name of a picked folder, e.g. "Download" */
+export function folderLabel(uri?: string): string {
+  if (!uri) return '';
+  try {
+    const decoded = decodeURIComponent(uri);
+    const m = decoded.match(/tree\/[^:]*:(.*)$/);
+    if (m) return m[1] || 'Hauptspeicher';
+    return decoded.split('/').filter(Boolean).pop() ?? decoded;
+  } catch {
+    return uri;
+  }
+}
+
+const AUTO_FOLDER = '2512-Backup';
+
+/** incremental backup into <folder>/2512-Backup: data file is replaced, only new media is copied */
+export async function runAutoBackup(data: AppData, folderUri: string): Promise<{ copied: number }> {
+  if (WEB) throw new Error('Nur in der App auf dem Handy.');
+  const parent = new Directory(folderUri);
+  let dir = parent.list().find((e): e is Directory => e instanceof Directory && e.name === AUTO_FOLDER);
+  if (!dir) dir = parent.createDirectory(AUTO_FOLDER);
+  const existing = new Map(dir.list().filter((e): e is File => e instanceof File).map((f) => [f.name, f]));
+  existing.get(BACKUP_FILE)?.delete();
+  const json = dir.createFile(BACKUP_FILE, 'application/json');
+  json.write(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
+  let copied = 0;
+  for (const { folder, name } of mediaFiles(data)) {
+    if (existing.has(name)) continue;
+    const f = new File(mediaDir(folder), name);
+    if (!f.exists) continue;
+    const out = dir.createFile(name, mimeOf(folder, name));
+    out.write(await f.bytes());
+    copied++;
+  }
+  return { copied };
+}
 
 const BACKUP_FILE = '2512-daten.json';
 
@@ -180,7 +305,7 @@ export async function exportBackup(data: AppData): Promise<{ folder: string; fil
   for (const { folder, name } of mediaFiles(data)) {
     const f = new File(mediaDir(folder), name);
     if (!f.exists) continue;
-    const out = dir.createFile(name, folder === 'audio' ? 'audio/mp4' : 'image/jpeg');
+    const out = dir.createFile(name, mimeOf(folder, name));
     out.write(await f.bytes());
     count++;
   }

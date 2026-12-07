@@ -9,7 +9,7 @@ import { Button, Chip, Txt } from '../components/ui';
 import { formatLong } from '../lib/date';
 import { kindInfo } from '../lib/kinds';
 import { shareViewAsImage } from '../lib/shareImage';
-import { photoUri } from '../lib/storage';
+import { previewUri } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 
@@ -62,14 +62,14 @@ export default function ShareCard() {
       <View ref={ref} collapsable={false} style={{ backgroundColor: colors.bg }}>
         {layout === 'polaroid' ? (
           <View style={{ width: W, backgroundColor: '#FFFDF9', padding: 16, paddingBottom: 18 }}>
-            <Image source={{ uri: photoUri(main) }} style={{ width: W - 32, height: W - 32 }} contentFit="cover" />
+            <Image source={{ uri: previewUri(main) }} style={{ width: W - 32, height: W - 32 }} contentFit="cover" />
             <Text style={{ marginTop: 14, color: '#2A1C20', fontSize: 22, fontFamily: font.sansSemi }}>{m.title}</Text>
             <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 14, marginTop: 2 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
             {footer(false)}
           </View>
         ) : layout === 'story' ? (
           <View style={{ width: W, height: W * 16 / 9, backgroundColor: '#000' }}>
-            <Image source={{ uri: photoUri(main) }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
+            <Image source={{ uri: previewUri(main) }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22, paddingTop: 60, backgroundColor: 'rgba(0,0,0,0.45)' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 }}>
                 <Ionicons name={kind.icon} size={12} color="#fff" />
@@ -85,7 +85,7 @@ export default function ShareCard() {
           <View style={{ width: W, backgroundColor: '#FFFDF9', padding: 12 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {m.photos.slice(0, 4).map((p, i) => (
-                <Image key={p} source={{ uri: photoUri(p) }} style={{ width: i === 0 && m.photos.length === 3 ? W - 24 : (W - 30) / 2, height: (W - 30) / 2 }} contentFit="cover" />
+                <Image key={p} source={{ uri: previewUri(p) }} style={{ width: i === 0 && m.photos.length === 3 ? W - 24 : (W - 30) / 2, height: (W - 30) / 2 }} contentFit="cover" />
               ))}
             </View>
             <Text style={{ marginTop: 12, color: '#2A1C20', fontSize: 20, fontFamily: font.sansSemi }}>{m.title}</Text>
@@ -101,7 +101,7 @@ export default function ShareCard() {
           <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>
             {m.photos.map((p, i) => (
               <Pressable key={p} onPress={() => setPhoto(i)} style={{ borderWidth: 3, borderColor: i === idx ? colors.primary : 'transparent', borderRadius: 10 }}>
-                <Image source={{ uri: photoUri(p) }} style={{ width: 60, height: 60, borderRadius: 7 }} />
+                <Image source={{ uri: previewUri(p) }} style={{ width: 60, height: 60, borderRadius: 7 }} />
               </Pressable>
             ))}
           </ScrollView>

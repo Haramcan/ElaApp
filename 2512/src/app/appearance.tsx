@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '../components/ui';
+import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
 import { addPhotos, deletePhoto, photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { ACCENTS, font, radius, useTheme } from '../lib/theme';
@@ -45,6 +46,11 @@ export default function Appearance() {
     if (old && old !== bg?.photo && !Object.entries(next).some(([, b]) => b?.photo === old)) deletePhoto(old);
   };
 
+  const chooseIcon = async (id: string) => {
+    if (await applyAppIcon(id)) updateSettings({ appIcon: id });
+    else Alert.alert('App-Icon', 'Das Icon konnte auf diesem Gerät nicht gewechselt werden.');
+  };
+
   const pick = async (page: BgPage) => {
     try {
       setBusy(page);
@@ -74,6 +80,22 @@ export default function Appearance() {
           })}
         </View>
         <Segment<ThemeMode> value={s.mode ?? 'system'} onChange={(mode) => updateSettings({ mode })} options={[['system', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} />
+      </Section>
+
+      <Section title="App-Icon" hint={appIconsSupported() ? 'Das Symbol auf deinem Startbildschirm. Android startet die App dabei kurz neu.' : 'Das Icon kann nur in der App auf dem Handy gewechselt werden.'}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {APP_ICONS.map((ic) => {
+            const active = (s.appIcon ?? 'default') === ic.id;
+            return (
+              <Pressable key={ic.id} disabled={!appIconsSupported()} onPress={() => void chooseIcon(ic.id)} style={{ alignItems: 'center', gap: 6 }}>
+                <View style={{ padding: 3, borderRadius: 20, borderWidth: 1.5, borderColor: active ? colors.text : 'transparent' }}>
+                  <Image source={ic.preview} style={{ width: 58, height: 58, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline }} />
+                </View>
+                <Text style={{ color: active ? colors.text : colors.muted, fontSize: 12, fontFamily: active ? font.sansSemi : font.sans }}>{ic.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </Section>
 
       <Section title="Beim Tippen" hint="Kleine Herzen oder Funken steigen auf, wo du das Display berührst. Probier’s hier aus.">

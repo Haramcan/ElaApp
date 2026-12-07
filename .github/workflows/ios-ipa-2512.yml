@@ -1,0 +1,94 @@
+# Builds an unsigned iPhone version of the separate "2512" app (folder 2512/) on a free GitHub macOS runner.
+# Install the .ipa with SideStore/AltStore and a free Apple ID (same way as the FitLife app, see APP-INSTALLIEREN.md).
+# Start manually (Actions → "iOS IPA 2512" → Run workflow) or by changing the file .github/ios-build-2512.
+name: iOS IPA 2512
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '**'
+    paths:
+      - '.github/ios-build-2512'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: 2512
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 2512/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate native iOS project
+        run: CI=1 npx expo prebuild --platform ios --clean
+
+      - name: Find project name
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -n 1)
+          NAME=$(basename "$WS" .xcworkspace)
+          echo "PROJ=$NAME" >> "$GITHUB_ENV"
+          echo "Project: $NAME"
+          # free Apple IDs have no push entitlement
+          /usr/libexec/PlistBuddy -c "Delete :aps-environment" "ios/$NAME/$NAME.entitlements" || true
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild -workspace "$PROJ.xcworkspace" -scheme "$PROJ" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|\*\* ARCHIVE" || true
+          ls "$RUNNER_TEMP/app.xcarchive/Products/Applications/"*.app >/dev/null
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/xcodebuild.log" ] && grep -E "error:|fatal error|Undefined symbol" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -n 15 | while IFS= read -r line; do
+            echo "::error title=xcodebuild::${line:0:900}"
+          done
+          exit 1
+
+      - name: Ad-hoc signature (SideStore re-signs)
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP/app.xcarchive/Products/Applications/"*.app | head -n 1)
+          find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -print0 | xargs -0 -I{} codesign --force --sign - {}
+          for ext in $(find "$APP" -name "*.appex" -prune); do codesign --force --sign - "$ext"; done
+          ENT="ios/$PROJ/$PROJ.entitlements"
+          if [ -f "$ENT" ]; then codesign --force --sign - --entitlements "$ENT" "$APP"; else codesign --force --sign - "$APP"; fi
+
+      - name: Package .ipa
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          APP=$(ls -d "$RUNNER_TEMP/app.xcarchive/Products/Applications/"*.app | head -n 1)
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/2512-$VERSION.ipa" Payload
+          echo "IPA=2512-$VERSION.ipa" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2512-ipa
+          path: ${{ env.IPA }}
+          if-no-files-found: error
+          retention-days: 90

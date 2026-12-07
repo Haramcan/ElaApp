@@ -32,6 +32,18 @@ Eigene, von FitLife/Ela komplett getrennte App (eigener Name, eigene Paket-ID `c
 - **Eigene Hintergrundbilder pro Seite** (Dezent/Mittel/Kräftig)
 - Begrüßung und Zähler als Tage, „Jahre · Monate · Tage“ oder Wochen
 
+**Neu in 1.4**
+- **Automatisches Backup** (täglich/wöchentlich) in einen Ordner deiner Wahl – nur neue Dateien werden kopiert; Hinweis auf der Startseite, wenn lange kein Backup gemacht wurde
+- **Schnell festhalten**: Kamera-Knopf auf der Startseite → Foto, Datum und aktueller Ort werden sofort gespeichert, Details später
+- **Ort und Datum aus dem Foto** (EXIF) beim Auswählen übernehmen
+- **Videos** (bis 60 s) in Erinnerungen, mit Vorschaubild und Abspielen im Vollbild
+- **Reihenfolge der Fotos** per Pfeilen ändern
+- **Jahresrückblick** als Story, **Diashow** (Erinnerung, Monat, Favoriten, alles), **Fotobuch als PDF**
+- **Wichtige Tage** (Geburtstage, Jahrestage …) mit Countdown und Erinnerung 3 Tage vorher
+- **Wunschliste** mit Geschenkideen pro Person – wird nie an den Partner gesendet
+- **Start-Animation** und **App-Icon zur Auswahl** (Altrosa, Nacht, Minimal, Polaroid)
+- **iPhone-Version** über GitHub Actions (`.github/workflows/ios-ipa-2512.yml`, Installation mit SideStore)
+
 **Sonstiges**
 - **Benachrichtigungen**: Heute vor …, Jahrestag & 100-Tage-Jubiläen, geplante Dates/Reisen, Zeitkapseln, Frage des Tages
 - **App-Sperre** mit Fingerabdruck / Displaysperre

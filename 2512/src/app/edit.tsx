@@ -14,10 +14,11 @@ import { VoicePlayer, VoiceRecorder } from '../components/Voice';
 import { dateKey } from '../lib/date';
 import { KINDS } from '../lib/kinds';
 import { resolveSong } from '../lib/song';
-import { addPhotos, deleteMedia, photoUri, type PhotoSource } from '../lib/storage';
+import { reverseGeocode } from '../lib/geo';
+import { deleteMedia, pickMedia, previewUri, type PhotoSource } from '../lib/storage';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
-import type { GeoPoint, MemoryKind, Person, Perspective, Song } from '../lib/types';
+import { isVideo, type GeoPoint, type MemoryKind, type Person, type Perspective, type Song } from '../lib/types';
 
 function notify(title: string, msg: string) {
   if (Platform.OS === 'web') (globalThis as any).alert?.(`${title}\n${msg}`);
@@ -58,6 +59,7 @@ export default function EditMemory() {
   // media created during this edit; removed again if the edit is cancelled
   const added = useRef<Media[]>([]);
   const saved = useRef(false);
+  const dateTouched = useRef(false);
 
   useEffect(() => {
     navigation.setOptions({ title: existing ? 'Bearbeiten' : 'Neue Erinnerung' });
@@ -73,14 +75,35 @@ export default function EditMemory() {
   const pick = async (source: PhotoSource) => {
     try {
       setBusy(true);
-      const names = await addPhotos(source);
+      const picked = await pickMedia(source);
+      const names = picked.map((m) => m.name);
       names.forEach((name) => added.current.push({ folder: 'photos', name }));
       if (names.length) setPhotos((p) => [...p, ...names]);
+      // place and date from the photo itself, if nothing was entered yet
+      const withGeo = picked.find((m) => m.geo);
+      if (withGeo?.geo && !place.trim() && !geo) {
+        setGeo(withGeo.geo);
+        const label = await reverseGeocode(withGeo.geo);
+        setPlace((cur) => cur || label || 'Ort aus dem Foto');
+      }
+      const dates = picked.map((m) => m.date).filter((d): d is string => !!d).sort();
+      if (dates.length && !existing && !params.date && !dateTouched.current) setDate(dates[0]);
     } catch (e) {
       notify('Fotos', e instanceof Error ? e.message : 'Die Fotos konnten nicht gespeichert werden.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= photos.length) return;
+    setPhotos((p) => {
+      const n = [...p];
+      [n[i], n[j]] = [n[j], n[i]];
+      return n;
+    });
+    setCover((c) => (c === i ? j : c === j ? i : c));
   };
 
   const removePhoto = (i: number) => {
@@ -125,6 +148,7 @@ export default function EditMemory() {
       favorite,
       rating: rating || undefined,
       song,
+      draft: undefined,
       perspectives: Object.keys(cleanPersp).length ? cleanPersp : undefined,
     };
     const keepVoices = new Set(Object.values(cleanPersp).map((p) => p?.voice).filter(Boolean));
@@ -150,7 +174,26 @@ export default function EditMemory() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {photos.map((p, i) => (
               <Pressable key={`${p}-${i}`} onPress={() => setCover(i)} style={{ width: 110, height: 140, borderRadius: radius.md, overflow: 'hidden', borderWidth: cover === i ? 3 : 0, borderColor: colors.primary }}>
-                <Image source={{ uri: photoUri(p) }} style={{ flex: 1 }} contentFit="cover" />
+                <Image source={{ uri: previewUri(p) }} style={{ flex: 1, backgroundColor: colors.cardAlt }} contentFit="cover" />
+                {isVideo(p) ? (
+                  <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="play-circle" size={34} color="rgba(255,255,255,0.9)" />
+                  </View>
+                ) : null}
+                {photos.length > 1 ? (
+                  <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 4 }}>
+                    {i > 0 ? (
+                      <Pressable onPress={() => move(i, -1)} hitSlop={4} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="chevron-back" size={14} color="#fff" />
+                      </Pressable>
+                    ) : null}
+                    {i < photos.length - 1 ? (
+                      <Pressable onPress={() => move(i, 1)} hitSlop={4} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="chevron-forward" size={14} color="#fff" />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
                 {cover === i ? (
                   <View style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
                     <Text style={{ color: colors.onPrimary, fontSize: 11, fontFamily: font.sansSemi }}>Titelbild</Text>
@@ -164,11 +207,11 @@ export default function EditMemory() {
             <AddTile icon="images" label="Galerie" onPress={() => void pick('library')} disabled={busy} />
             <AddTile icon="camera" label="Kamera" onPress={() => void pick('camera')} disabled={busy} />
           </ScrollView>
-          {photos.length > 1 ? <Txt variant="small">Tipp: Foto antippen, um es als Titelbild zu nehmen.</Txt> : null}
+          {photos.length > 1 ? <Txt variant="small">Antippen = Titelbild · Pfeile = Reihenfolge. Fotos und kurze Videos.</Txt> : <Txt variant="small">Fotos und kurze Videos. Ort und Datum werden – wenn vorhanden – aus dem Foto übernommen.</Txt>}
         </View>
 
         <Field label="Titel" value={title} onChangeText={setTitle} placeholder="z. B. Erstes Date am Hafen" icon="text" maxLength={80} />
-        <DateField label="Datum" value={date} onChange={(v) => v && setDate(v)} />
+        <DateField label="Datum" value={date} onChange={(v) => { if (v) { dateTouched.current = true; setDate(v); } }} />
         {isFuture ? (
           <>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 2 }}>

@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { parseKey } from '../lib/date';
 import { kindInfo } from '../lib/kinds';
-import { photoUri } from '../lib/storage';
+import { previewUri } from '../lib/storage';
 import { font, radius, useTheme } from '../lib/theme';
 import type { Memory } from '../lib/types';
 
@@ -13,7 +13,7 @@ const MONTHS_SHORT = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', '
 
 export function coverOf(m: Memory): string | undefined {
   const name = m.photos[m.cover] ?? m.photos[0];
-  return name ? photoUri(name) : undefined;
+  return name ? previewUri(name) : undefined;
 }
 
 /** editorial timeline entry: photo first, quiet meta line, serif title */

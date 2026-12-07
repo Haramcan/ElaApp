@@ -13,10 +13,10 @@ import { countdown, dateKey, formatLong, relative } from '../../lib/date';
 import { kindInfo } from '../../lib/kinds';
 import { sharePackage } from '../../lib/partner';
 import { songLink } from '../../lib/song';
-import { photoUri } from '../../lib/storage';
+import { previewUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { Person } from '../../lib/types';
+import { isVideo, type Person } from '../../lib/types';
 
 export default function MemoryDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -90,7 +90,12 @@ export default function MemoryDetail() {
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
               renderItem={({ item, index }) => (
                 <Pressable onPress={() => router.push({ pathname: '/viewer', params: { id: memory.id, index: String(index) } })}>
-                  <Image source={{ uri: photoUri(item) }} style={{ width, height: heroH, backgroundColor: colors.cardAlt }} contentFit="cover" transition={250} />
+                  <Image source={{ uri: previewUri(item) }} style={{ width, height: heroH, backgroundColor: colors.cardAlt }} contentFit="cover" transition={250} />
+                  {isVideo(item) ? (
+                    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.92)" />
+                    </View>
+                  ) : null}
                 </Pressable>
               )}
             />
@@ -128,6 +133,17 @@ export default function MemoryDetail() {
               </View>
             ) : null}
           </View>
+
+          {memory.draft ? (
+            <Pressable onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, opacity: pressed ? 0.75 : 1 })}>
+              <Ionicons name="create-outline" size={20} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 15.5 }}>Schnell festgehalten</Text>
+                <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>Titel, Notiz und Song später ergänzen</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+            </Pressable>
+          ) : null}
 
           {isFuture ? (
             <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline, paddingVertical: 18, alignItems: 'center', gap: 4 }}>
@@ -169,11 +185,12 @@ export default function MemoryDetail() {
 
           {memory.photos.length > 1 ? (
             <View style={{ gap: 12 }}>
-              <Txt variant="label">{memory.photos.length} Fotos</Txt>
+              <Txt variant="label">{memory.photos.length} Fotos & Videos</Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
                 {memory.photos.map((p, i) => (
                   <Pressable key={`${p}-${i}`} onPress={() => router.push({ pathname: '/viewer', params: { id: memory.id, index: String(i) } })}>
-                    <Image source={{ uri: photoUri(p) }} style={{ width: (width - 44 - 6) / 3, aspectRatio: 1, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" transition={200} />
+                    <Image source={{ uri: previewUri(p) }} style={{ width: (width - 44 - 6) / 3, aspectRatio: 1, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" transition={200} />
+                    {isVideo(p) ? <Ionicons name="play-circle" size={22} color="rgba(255,255,255,0.9)" style={{ position: 'absolute', right: 5, bottom: 5 }} /> : null}
                   </Pressable>
                 ))}
               </View>
@@ -182,6 +199,11 @@ export default function MemoryDetail() {
 
           <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 16, marginTop: 6 }}>
             <ListRow icon="create-outline" title="Bearbeiten" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} />
+            {memory.photos.filter((p) => !isVideo(p)).length > 1 ? (
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
+                <ListRow icon="play-circle-outline" title="Als Diashow ansehen" onPress={() => router.push({ pathname: '/slideshow', params: { id: memory.id } })} />
+              </View>
+            ) : null}
             {hasPhotos ? (
               <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
                 <ListRow icon="image-outline" title="Als Bild teilen" onPress={() => router.push({ pathname: '/share-card', params: { id: memory.id } })} />

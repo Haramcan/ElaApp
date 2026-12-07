@@ -4,7 +4,9 @@ import { FlatList, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '../components/ui';
+import { VideoPage } from '../components/VideoPage';
 import { ZoomImage } from '../components/ZoomImage';
+import { isVideo } from '../lib/types';
 import { formatShort } from '../lib/date';
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
@@ -33,7 +35,7 @@ export default function Viewer() {
         showsHorizontalScrollIndicator={false}
         keyExtractor={(p, i) => `${p}-${i}`}
         onMomentumScrollEnd={(e) => { setPage(Math.round(e.nativeEvent.contentOffset.x / width)); setZoomed(false); }}
-        renderItem={({ item, index: i }) => <ZoomImage key={`${item}-${i === page ? 'on' : 'off'}`} uri={photoUri(item)} width={width} height={height} onZoomChange={setZoomed} />}
+        renderItem={({ item, index: i }) => isVideo(item) ? <VideoPage uri={photoUri(item)} width={width} height={height} active={i === page} /> : <ZoomImage key={`${item}-${i === page ? 'on' : 'off'}`} uri={photoUri(item)} width={width} height={height} onZoomChange={setZoomed} />}
       />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center' }}>
         <IconButton icon="close" color="#fff" onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} label="Schließen" />

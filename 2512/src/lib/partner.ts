@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 
 import { mediaDir, mediaFiles, normalize, WEB, type MediaFolder } from './storage';
-import type { AppData, Memory } from './types';
+import { isVideo, type AppData, type Memory } from './types';
 
 /**
  * A "2512 package": data + photos (downsized) + voice notes as base64 in one JSON file.
@@ -34,15 +34,15 @@ async function photoBase64(name: string): Promise<string | null> {
 export async function sharePackage(data: AppData, opts: { only?: Memory; onProgress?: (done: number, total: number) => void } = {}): Promise<void> {
   if (WEB) throw new Error('Senden geht nur in der App auf dem Handy.');
   const payload: AppData = opts.only
-    ? { version: 1, memories: [opts.only], ideas: [], capsules: [], answers: [], settings: {} }
-    : { ...data, settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2 } };
+    ? { version: 1, memories: [opts.only], ideas: [], capsules: [], answers: [], days: [], gifts: [], settings: {} }
+    : { ...data, gifts: [], settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2 } };
   const files = mediaFiles(payload);
   const media: Package['media'] = [];
   let i = 0;
   for (const { folder, name } of files) {
     opts.onProgress?.(i++, files.length);
-    const base64 = folder === 'photos' ? await photoBase64(name) : await (async () => {
-      const f = new File(mediaDir('audio'), name);
+    const base64 = folder === 'photos' && !isVideo(name) ? await photoBase64(name) : await (async () => {
+      const f = new File(mediaDir(folder), name);
       return f.exists ? f.base64() : null;
     })();
     if (base64) media.push({ folder, name, base64 });

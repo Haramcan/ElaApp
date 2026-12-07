@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { dateKey, daysBetween, nextAnniversary, parseKey } from './date';
+import { dateKey, daysBetween, nextAnniversary, nextYearly, parseKey } from './date';
+import { dayLabel } from './days';
 import { questionFor } from './questions';
 import { DEFAULT_NOTIFY, type AppData } from './types';
 
@@ -78,6 +79,15 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
       if (next.inDays === 3 && next.years > 0) out.push({ date: at(key, cfg.hour, 5), title: 'In 3 Tagen ist Jahrestag', body: `Euer ${next.years}. Jahrestag – schon was geplant?`, url: '/ideas' });
       const days = daysBetween(data.settings.togetherSince, key);
       if (days > 0 && days % 100 === 0) out.push({ date: at(key, cfg.hour, 10), title: `${days} Tage zusammen 🎉`, body: 'Ein kleines Jubiläum!', url: '/' });
+    }
+    if (cfg.anniversary) {
+      for (const d of data.days ?? []) {
+        if (d.date.slice(5) !== mmdd && dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 3)).slice(5) !== d.date.slice(5)) continue;
+        const n = nextYearly(d.date, key);
+        const label = dayLabel(d, n.count);
+        if (n.inDays === 0) out.push({ date: at(key, cfg.hour, 3), title: `Heute: ${d.title}`, body: label && label !== d.title ? `${label} – nicht vergessen!` : 'Nicht vergessen!', url: '/days' });
+        else if (n.inDays === 3) out.push({ date: at(key, cfg.hour, 4), title: `In 3 Tagen: ${d.title}`, body: d.kind === 'geburtstag' ? 'Schon ein Geschenk? Schau in die Wunschliste.' : label || 'Bald ist es so weit.', url: d.kind === 'geburtstag' ? '/gifts' : '/days' });
+      }
     }
     if (cfg.planned) {
       for (const m of data.memories.filter((x) => x.date === key && x.date >= today)) {

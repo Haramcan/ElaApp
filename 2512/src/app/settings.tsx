@@ -10,7 +10,7 @@ import { DateField } from '../components/DatePicker';
 import { Button, Card, Field, Txt } from '../components/ui';
 import { requestNotificationPermission, sendTestNotification } from '../lib/notifications';
 import { pickPackage, sharePackage } from '../lib/partner';
-import { exportBackup, importBackup } from '../lib/storage';
+import { exportBackup, folderLabel, importBackup, pickBackupFolder, runAutoBackup } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import { DEFAULT_NOTIFY, type NotifySettings } from '../lib/types';
@@ -50,6 +50,26 @@ export default function Settings() {
       return;
     }
     updateSettings({ notify: { ...nfy, ...patch } });
+  };
+
+  const ab = s.autoBackup;
+  const changeFolder = async () => {
+    const folder = await pickBackupFolder();
+    if (folder) updateSettings({ autoBackup: { enabled: true, interval: ab?.interval ?? 'weekly', folder } });
+  };
+  const toggleAuto = async (on: boolean) => {
+    if (!on) {
+      if (ab) updateSettings({ autoBackup: { ...ab, enabled: false } });
+      return;
+    }
+    if (Platform.OS === 'web') {
+      notify('Backup', 'Automatisches Backup geht nur in der App auf dem Handy.');
+      return;
+    }
+    if (ab?.folder) updateSettings({ autoBackup: { ...ab, enabled: true } });
+    else {
+      await changeFolder();
+    }
   };
 
   const setLock = async (on: boolean) => {
@@ -96,7 +116,7 @@ export default function Settings() {
         {nfy.enabled ? (
           <>
             <Row label="„Heute vor einem Jahr“" sub="Morgens, wenn es an dem Tag eine Erinnerung gibt" value={nfy.onThisDay} onChange={(v) => void setNotify({ onThisDay: v })} />
-            <Row label="Jahrestag & 100-Tage-Jubiläen" value={nfy.anniversary} onChange={(v) => void setNotify({ anniversary: v })} />
+            <Row label="Jahrestage, Geburtstage & Jubiläen" value={nfy.anniversary} onChange={(v) => void setNotify({ anniversary: v })} />
             <Row label="Geplante Dates & Reisen" sub="Am Tag selbst" value={nfy.planned} onChange={(v) => void setNotify({ planned: v })} />
             <Row label="Zeitkapsel kann geöffnet werden" value={nfy.capsules} onChange={(v) => void setNotify({ capsules: v })} />
             <Row label="Frage des Tages" sub="Abends um 20 Uhr" value={nfy.question} onChange={(v) => void setNotify({ question: v })} />
@@ -140,6 +160,35 @@ export default function Settings() {
       </Card>
 
       <Card style={{ gap: 12 }}>
+        <Txt variant="h2">Automatisches Backup</Txt>
+        <Row label="Automatisch sichern" sub={ab?.enabled && ab.folder ? `In „${folderLabel(ab.folder)}/2512-Backup“` : 'Kopiert Erinnerungen, Fotos und Sprachnachrichten in einen Ordner'} value={!!ab?.enabled} onChange={(v) => void toggleAuto(v)} />
+        {ab?.enabled ? (
+          <>
+            <View style={{ flexDirection: 'row', backgroundColor: colors.cardAlt, borderRadius: 999, padding: 3 }}>
+              {(['daily', 'weekly'] as const).map((iv) => (
+                <Pressable key={iv} onPress={() => updateSettings({ autoBackup: { ...ab, interval: iv } })} style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 999, backgroundColor: ab.interval === iv ? colors.card : 'transparent' }}>
+                  <Text style={{ fontFamily: ab.interval === iv ? font.sansSemi : font.sansMedium, color: ab.interval === iv ? colors.text : colors.muted, fontSize: 13 }}>{iv === 'daily' ? 'Täglich' : 'Wöchentlich'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Txt variant="small">
+              {ab.lastAt && !ab.lastError ? `Zuletzt gesichert: ${new Date(ab.lastAt).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ab.lastError ? `Letztes Backup fehlgeschlagen: ${ab.lastError}` : 'Das erste Backup startet gleich automatisch.'}
+              {' '}Tipp: Ein Google-Drive- oder OneDrive-Ordner auf dem Handy sichert zusätzlich in die Cloud.
+            </Txt>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title="Jetzt sichern" icon="save-outline" variant="secondary" loading={busy === 'auto'} disabled={!!busy} onPress={() => void run('auto', async () => {
+                const r = await runAutoBackup(data, ab.folder!);
+                const now = Date.now();
+                updateSettings({ autoBackup: { ...ab, lastAt: now, lastError: undefined }, lastBackupAt: now });
+                notify('Gesichert', r.copied ? `${r.copied} neue Datei(en) kopiert.` : 'Alles war schon gesichert.');
+              })} style={{ flex: 1 }} />
+              <Button title="Ordner ändern" variant="ghost" onPress={() => void changeFolder()} style={{ flex: 1 }} />
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      <Card style={{ gap: 12 }}>
         <Txt variant="h2">Sichern</Txt>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
           <Ionicons name="shield-checkmark-outline" size={18} color={colors.muted} style={{ marginTop: 2 }} />
@@ -154,6 +203,7 @@ export default function Settings() {
           disabled={!!busy || !data.memories.length}
           onPress={() => void run('export', async () => {
             const res = await exportBackup(data);
+            updateSettings({ lastBackupAt: Date.now() });
             notify('Backup fertig', `Ordner „${res.folder}“ mit ${data.memories.length} Erinnerungen und ${res.files} Dateien wurde gespeichert.`);
           })}
         />

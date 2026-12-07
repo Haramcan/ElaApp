@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, Txt } from '../components/ui';
 import { dateKey, monthName, parseKey } from '../lib/date';
 import { shareViewAsImage } from '../lib/shareImage';
-import { photoUri } from '../lib/storage';
+import { previewUri } from '../lib/storage';
 import { sortMemories, useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 
@@ -79,7 +79,7 @@ export default function MonthCollage() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: G }}>
                 {photos.map((p, i) => {
                   const big = n === 3 && i === 0;
-                  return <Image key={`${p}-${i}`} source={{ uri: photoUri(p) }} style={{ width: big ? W - 24 : cell, height: big ? (W - 24) * 0.6 : cell }} contentFit="cover" />;
+                  return <Image key={`${p}-${i}`} source={{ uri: previewUri(p) }} style={{ width: big ? W - 24 : cell, height: big ? (W - 24) * 0.6 : cell }} contentFit="cover" />;
                 })}
               </View>
             ) : null}
@@ -99,6 +99,7 @@ export default function MonthCollage() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             {photos.length > 1 ? <Button title="Mischen" icon="shuffle" variant="secondary" onPress={() => setSeed(seed + 1)} style={{ flex: 1 }} /> : null}
+            {photos.length > 1 ? <Button title="Diashow" icon="play" variant="secondary" onPress={() => router.push({ pathname: '/slideshow', params: { m: key } })} style={{ flex: 1 }} /> : null}
             <Button title="Teilen" icon="share-social" onPress={() => void share()} loading={busy} style={{ flex: 1 }} />
           </View>
           <View style={{ alignSelf: 'stretch', gap: 6 }}>

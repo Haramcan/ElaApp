@@ -35,7 +35,7 @@ export interface Memory {
   place?: string;
   geo?: GeoPoint;
   note?: string;
-  /** photo file names inside the app's photo folder (on web: full uris) */
+  /** photo / video file names inside the app's photo folder (on web: full uris); videos end in .mp4/.mov/... */
   photos: string[];
   /** index into photos used as cover */
   cover: number;
@@ -43,6 +43,8 @@ export interface Memory {
   /** 1–5 hearts */
   rating?: number;
   song?: Song;
+  /** quick snapshot that still needs a title / details */
+  draft?: boolean;
   /** each person's own view of the day */
   perspectives?: Partial<Record<Person, Perspective>>;
   createdAt: number;
@@ -110,6 +112,41 @@ export interface QuestionAnswer {
   b?: string;
 }
 
+export type SpecialKind = 'geburtstag' | 'jahrestag' | 'sonstiges';
+
+/** a date that repeats every year (birthday, first kiss …) */
+export interface SpecialDay {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD – the year is used to count ("30. Geburtstag"); unknown year: 0000 */
+  date: string;
+  kind: SpecialKind;
+  person?: Person;
+  createdAt: number;
+}
+
+/** gift idea for one person – never sent to the partner */
+export interface GiftIdea {
+  id: string;
+  for: Person;
+  text: string;
+  link?: string;
+  price?: number;
+  /** wish occasion, e.g. "Geburtstag" */
+  note?: string;
+  done: boolean;
+  createdAt: number;
+}
+
+export interface AutoBackup {
+  enabled: boolean;
+  /** folder picked by the user (Android SAF uri) */
+  folder?: string;
+  interval: 'daily' | 'weekly';
+  lastAt?: number;
+  lastError?: string;
+}
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface NotifySettings {
@@ -136,6 +173,10 @@ export type TouchEffect = 'hearts' | 'sparkles' | 'off';
 export type CounterStyle = 'days' | 'full' | 'weeks';
 
 export interface Settings {
+  autoBackup?: AutoBackup;
+  /** last manual or automatic backup (for the reminder) */
+  lastBackupAt?: number;
+  appIcon?: string;
   touchEffect?: TouchEffect;
   backgrounds?: Partial<Record<BgPage, PageBackground>>;
   /** "Guten Morgen, Can & Ela" on the home screen (default on) */
@@ -160,9 +201,17 @@ export interface AppData {
   ideas: Idea[];
   capsules: Capsule[];
   answers: QuestionAnswer[];
+  days: SpecialDay[];
+  gifts: GiftIdea[];
   settings: Settings;
 }
 
-export const EMPTY_DATA: AppData = { version: 1, memories: [], ideas: [], capsules: [], answers: [], settings: {} };
+export const EMPTY_DATA: AppData = { version: 1, memories: [], ideas: [], capsules: [], answers: [], days: [], gifts: [], settings: {} };
+
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|3gp|mkv)$/i;
+/** stored media name is a video */
+export function isVideo(name: string): boolean {
+  return VIDEO_EXT.test(name.split('?')[0]) || name.startsWith('data:video') || name.includes('#video');
+}
 
 export const DEFAULT_NOTIFY: NotifySettings = { enabled: false, onThisDay: true, anniversary: true, planned: true, capsules: true, question: false, hour: 9 };

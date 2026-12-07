@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageBackground } from '../../components/Background';
@@ -11,11 +11,13 @@ import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { Chip, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
+import { upcomingDays } from '../../lib/days';
 import { KINDS } from '../../lib/kinds';
-import { normalize, photoUri } from '../../lib/storage';
+import { currentPlace, reverseGeocode } from '../../lib/geo';
+import { normalize, pickMedia, previewUri } from '../../lib/storage';
 import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { CounterStyle, Memory, MemoryKind } from '../../lib/types';
+import { isVideo, type CounterStyle, type Memory, type MemoryKind } from '../../lib/types';
 
 type Filter = 'all' | 'fav' | MemoryKind;
 
@@ -29,9 +31,45 @@ function photoOfTheDay(list: Memory[], today: string) {
 }
 
 export default function Home() {
-  const { data, mergeData } = useStore();
+  const { data, mergeData, addMemory } = useStore();
   const { colors } = useTheme();
   const people = usePeople();
+  const [snapping, setSnapping] = useState(false);
+  /** camera → memory with today's date and the current place; details can be added later */
+  const snapshot = async () => {
+    try {
+      setSnapping(true);
+      const picked = await pickMedia('camera');
+      if (!picked.length) return;
+      let place: string | undefined;
+      let geo = picked[0].geo;
+      try {
+        const here = await currentPlace();
+        place = here.label;
+        geo = here.geo;
+      } catch {
+        if (geo) place = await reverseGeocode(geo);
+      }
+      const now = new Date();
+      const id = addMemory({
+        title: `Moment um ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+        date: dateKey(now),
+        kind: 'besonders',
+        place,
+        geo,
+        photos: picked.map((m) => m.name),
+        cover: 0,
+        favorite: false,
+        draft: true,
+      });
+      router.push({ pathname: '/memory/[id]', params: { id } });
+    } catch (e) {
+      if (Platform.OS === 'web') (globalThis as any).alert?.(e instanceof Error ? e.message : String(e));
+      else Alert.alert('Kamera', e instanceof Error ? e.message : String(e));
+    } finally {
+      setSnapping(false);
+    }
+  };
   const loadDemo = async () => {
     try {
       const res = await fetch('./demo.json');
@@ -75,6 +113,19 @@ export default function Home() {
   const usedKinds = useMemo(() => new Set(all.map((m) => m.kind)), [all]);
   const hero = useMemo(() => photoOfTheDay(all, today), [all, today]);
   const readyCapsules = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
+  const drafts = all.filter((m) => m.draft);
+  const soonDays = upcomingDays(data.days, data.settings.togetherSince, 7, today);
+  const backupDue = Platform.OS !== 'web' && all.length >= 3 && !data.settings.autoBackup?.enabled && (!data.settings.lastBackupAt || daysBetween(dateKey(new Date(data.settings.lastBackupAt)), today) > 21);
+
+  // calm: never more than three hints, the most important first
+  const notices: React.ReactElement[] = [
+    ...(readyCapsules ? [<Notice key="caps" icon="gift-outline" text={readyCapsules === 1 ? 'Eine Zeitkapsel kann geöffnet werden' : `${readyCapsules} Zeitkapseln können geöffnet werden`} onPress={() => router.push('/capsules')} accent />] : []),
+    ...soonDays.slice(0, 2).map((d) => <Notice key={d.id} icon={d.kind === 'geburtstag' ? 'gift-outline' : 'heart-outline'} text={`${d.title} – ${d.when}`} sub={[d.label, d.dateText].filter(Boolean).join(' · ')} onPress={() => router.push('/days')} accent={d.inDays === 0} />),
+    ...onThisDay.slice(0, 1).map((m) => <Notice key={m.id} icon="time-outline" text={`Heute ${relative(m.date)}: ${m.title}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />),
+    ...planned.slice(0, 1).map((m) => <Notice key={m.id} icon="calendar-outline" text={`${m.title} – ${countdown(m.date).replace('!', '')}`} sub={`${formatShort(m.date)}${m.time ? ` · ${m.time}` : ''}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />),
+    ...drafts.slice(0, 1).map((m) => <Notice key={m.id} icon="create-outline" text={`${m.title} – noch ergänzen`} sub={`${formatShort(m.date)}${m.place ? ` · ${m.place}` : ''}`} onPress={() => router.push({ pathname: '/edit', params: { id: m.id } })} />),
+    ...(backupDue ? [<Notice key="backup" icon="cloud-upload-outline" text="Zeit für ein Backup" sub="Am besten automatisch – in den Einstellungen" onPress={() => router.push('/settings')} />] : []),
+  ];
 
   const header = (
     <View style={{ paddingTop: insets.top + 14, gap: 30, paddingBottom: 12 }}>
@@ -111,7 +162,7 @@ export default function Home() {
 
           {hero ? (
             <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: hero.m.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
-              <Image source={{ uri: photoUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: radius.xl, backgroundColor: colors.cardAlt }} contentFit="cover" transition={300} />
+              <Image source={{ uri: previewUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: radius.xl, backgroundColor: colors.cardAlt }} contentFit="cover" transition={300} />
               <LinearGradient colors={['transparent', 'rgba(15,12,13,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl }} />
               <View style={{ position: 'absolute', left: 20, right: 20, bottom: 20, gap: 4 }}>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.sansMedium, fontSize: 11, letterSpacing: 1.6 }}>FOTO DES TAGES  ·  {relative(hero.m.date).toUpperCase()}</Text>
@@ -120,17 +171,7 @@ export default function Home() {
             </Pressable>
           ) : null}
 
-          {readyCapsules || planned.length || onThisDay.length ? (
-            <View>
-              {readyCapsules ? <Notice icon="gift-outline" text={readyCapsules === 1 ? 'Eine Zeitkapsel kann geöffnet werden' : `${readyCapsules} Zeitkapseln können geöffnet werden`} onPress={() => router.push('/capsules')} accent /> : null}
-              {onThisDay.slice(0, 2).map((m) => (
-                <Notice key={m.id} icon="time-outline" text={`Heute ${relative(m.date)}: ${m.title}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />
-              ))}
-              {planned.slice(0, 2).map((m) => (
-                <Notice key={m.id} icon="calendar-outline" text={`${m.title} – ${countdown(m.date).replace('!', '')}`} sub={`${formatShort(m.date)}${m.time ? ` · ${m.time}` : ''}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />
-              ))}
-            </View>
-          ) : null}
+          {notices.length ? <View>{notices.slice(0, 3)}</View> : null}
         </>
       )}
 
@@ -176,6 +217,16 @@ export default function Home() {
       ) : (
         <PhotoGrid memories={filtered} header={header} />
       )}
+      {everything.length ? (
+        <Pressable
+          onPress={() => void snapshot()}
+          disabled={snapping}
+          accessibilityLabel="Schnell festhalten"
+          style={({ pressed }) => ({ position: 'absolute', right: 26, bottom: 88, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed || snapping ? 0.6 : 1 })}
+        >
+          <Ionicons name="camera-outline" size={21} color={colors.text} />
+        </Pressable>
+      ) : null}
       {everything.length ? (
         <Pressable
           onPress={() => router.push('/edit')}
@@ -255,7 +306,7 @@ function PhotoGrid({ memories, header }: { memories: Memory[]; header: React.Rea
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const size = (width - 40 - 6) / 3;
-  const items = useMemo(() => memories.flatMap((m) => m.photos.map((p, i) => ({ key: `${m.id}-${i}`, uri: photoUri(p), id: m.id, index: i }))), [memories]);
+  const items = useMemo(() => memories.flatMap((m) => m.photos.map((p, i) => ({ key: `${m.id}-${i}`, uri: previewUri(p), video: isVideo(p), id: m.id, index: i }))), [memories]);
   return (
     <FlatList
       data={items}
@@ -268,6 +319,7 @@ function PhotoGrid({ memories, header }: { memories: Memory[]; header: React.Rea
       renderItem={({ item }) => (
         <Pressable onPress={() => router.push({ pathname: '/viewer', params: { id: item.id, index: String(item.index) } })}>
           <Image source={{ uri: item.uri }} style={{ width: size, height: size, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" recyclingKey={item.key} transition={200} />
+          {item.video ? <Ionicons name="play-circle" size={24} color="rgba(255,255,255,0.9)" style={{ position: 'absolute', right: 6, bottom: 6 }} /> : null}
         </Pressable>
       )}
     />

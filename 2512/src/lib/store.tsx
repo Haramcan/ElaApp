@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, Idea, Memory, MemoryKind, Person, Settings } from './types';
+import type { AppData, BucketList, Capsule, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -21,6 +21,10 @@ interface Store {
   updateCapsule: (id: string, patch: Partial<Capsule>) => void;
   deleteCapsule: (id: string) => void;
   setAnswer: (date: string, question: string, person: Person, text: string) => void;
+  saveDay: (d: Omit<SpecialDay, 'id' | 'createdAt'> & { id?: string }) => void;
+  deleteDay: (id: string) => void;
+  saveGift: (g: Omit<GiftIdea, 'id' | 'createdAt'> & { id?: string }) => void;
+  deleteGift: (id: string) => void;
   /** merges a restored backup / shared package: newer versions win, nothing is deleted */
   mergeData: (incoming: AppData) => { memories: number; ideas: number; capsules: number };
 }
@@ -127,12 +131,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const saveDay = useCallback((d: Omit<SpecialDay, 'id' | 'createdAt'> & { id?: string }) => {
+    setData((x) => {
+      if (d.id && x.days.some((y) => y.id === d.id)) return { ...x, days: x.days.map((y) => (y.id === d.id ? { ...y, ...d, id: y.id } : y)) };
+      return { ...x, days: [...x.days, { ...d, id: uid('d_'), createdAt: Date.now() }] };
+    });
+  }, []);
+  const deleteDay = useCallback((id: string) => setData((x) => ({ ...x, days: x.days.filter((y) => y.id !== id) })), []);
+  const saveGift = useCallback((g: Omit<GiftIdea, 'id' | 'createdAt'> & { id?: string }) => {
+    setData((x) => {
+      if (g.id && x.gifts.some((y) => y.id === g.id)) return { ...x, gifts: x.gifts.map((y) => (y.id === g.id ? { ...y, ...g, id: y.id } : y)) };
+      return { ...x, gifts: [{ ...g, id: uid('g_'), createdAt: Date.now() }, ...x.gifts] };
+    });
+  }, []);
+  const deleteGift = useCallback((id: string) => setData((x) => ({ ...x, gifts: x.gifts.filter((y) => y.id !== id) })), []);
+
   const mergeData = useCallback((incoming: AppData) => {
     setData((d) => ({
       ...d,
       memories: mergeById(d.memories, incoming.memories, (a, b) => (a.updatedAt ?? 0) > (b.updatedAt ?? 0)),
       ideas: mergeById(d.ideas, incoming.ideas, (a, b) => !b.done && a.done),
       capsules: mergeById(d.capsules, incoming.capsules, () => false),
+      days: mergeById(d.days, incoming.days ?? [], () => false),
       answers: (() => {
         const map = new Map(d.answers.map((a) => [a.date, a]));
         for (const a of incoming.answers) {
@@ -147,8 +167,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, mergeData }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, mergeData],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, saveGift, deleteGift, mergeData }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, saveGift, deleteGift, mergeData],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

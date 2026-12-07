@@ -105,3 +105,17 @@ export function greetingWord(h: number = new Date().getHours()): string {
   if (h >= 17 && h < 23) return 'Guten Abend';
   return 'Gute Nacht';
 }
+
+/** next occurrence of a yearly date (YYYY-MM-DD, year may be 0000); count = how many times (birthday age, n-th anniversary) */
+export function nextYearly(key: string, today: string = dateKey()): { date: string; inDays: number; count: number | null } {
+  const [y, m, d] = key.split('-').map(Number);
+  const t = parseKey(today);
+  let year = t.getFullYear();
+  let next = new Date(year, m - 1, d);
+  if (next.getTime() < t.getTime()) {
+    year += 1;
+    next = new Date(year, m - 1, d);
+  }
+  const nk = dateKey(next);
+  return { date: nk, inDays: daysBetween(today, nk), count: y > 0 ? year - y : null };
+}
