@@ -1,0 +1,30 @@
+import { router } from 'expo-router';
+import React from 'react';
+
+import { Group, Page } from '../../components/Page';
+import { ListRow } from '../../components/ui';
+import { dateKey } from '../../lib/date';
+import { useStore } from '../../lib/store';
+
+export default function More() {
+  const { data } = useStore();
+  const past = data.memories.filter((m) => m.date <= dateKey());
+  const random = () => {
+    const m = past[Math.floor(Math.random() * past.length)];
+    if (m) router.push({ pathname: '/memory/[id]', params: { id: m.id } });
+  };
+  return (
+    <Page title="Mehr">
+      <Group title="Zurückblicken">
+        <ListRow icon="stats-chart-outline" title="Rückblick" sub="Eure Statistik und Lieblingsorte" onPress={() => router.push('/review')} />
+        <ListRow icon="grid-outline" title="Monatsrückblick" sub="Collage eines Monats zum Teilen" onPress={() => router.push('/month')} />
+        <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
+      </Group>
+      <Group title="App">
+        <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Design, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />
+        <ListRow icon="paper-plane-outline" title="Mit Partner teilen" sub="Erinnerungen senden und übernehmen" onPress={() => router.push('/settings')} />
+        <ListRow icon="save-outline" title="Backup" sub="Alles sichern und wiederherstellen" onPress={() => router.push('/settings')} />
+      </Group>
+    </Page>
+  );
+}

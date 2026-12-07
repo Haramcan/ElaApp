@@ -1,14 +1,25 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Fraunces_400Regular, Fraunces_400Regular_Italic, Fraunces_500Medium, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StoreProvider } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { font, useTheme } from '../lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({ Fraunces_400Regular, Fraunces_400Regular_Italic, Fraunces_500Medium, Fraunces_600SemiBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+  if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -32,20 +43,19 @@ function ThemedApp() {
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.bg },
-              headerTintColor: colors.primary,
-              headerTitleStyle: { color: colors.text, fontWeight: '700' },
+              headerTitleStyle: { color: colors.text, fontFamily: font.serifMedium, fontSize: 19 },
+              headerTintColor: colors.text,
               headerShadowVisible: false,
               contentStyle: { backgroundColor: colors.bg },
             }}
           >
-            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="memory/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="edit" options={{ title: 'Erinnerung', presentation: 'modal' }} />
             <Stack.Screen name="viewer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
             <Stack.Screen name="ideas" options={{ title: 'Bucketlist' }} />
             <Stack.Screen name="review" options={{ title: 'Rückblick' }} />
-            <Stack.Screen name="map" options={{ headerShown: false }} />
             <Stack.Screen name="idea/[id]" options={{ title: 'Bucketlist' }} />
             <Stack.Screen name="capsules" options={{ title: 'Zeitkapseln' }} />
             <Stack.Screen name="capsule/new" options={{ title: 'Neue Zeitkapsel', presentation: 'modal' }} />

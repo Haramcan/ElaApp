@@ -4,14 +4,14 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HtmlView } from '../components/HtmlView';
-import { IconButton } from '../components/ui';
-import { formatShort } from '../lib/date';
-import { useGeocodeIdeas } from '../lib/geo';
-import { listInfo } from '../lib/ideas';
-import { buildMapHtml, type MapPin } from '../lib/mapHtml';
-import { useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { HtmlView } from '../../components/HtmlView';
+import { IconButton } from '../../components/ui';
+import { formatShort } from '../../lib/date';
+import { useGeocodeIdeas } from '../../lib/geo';
+import { listInfo } from '../../lib/ideas';
+import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
+import { useStore } from '../../lib/store';
+import { useTheme } from '../../lib/theme';
 
 export default function MapScreen() {
   const { focus } = useLocalSearchParams<{ focus?: string }>();

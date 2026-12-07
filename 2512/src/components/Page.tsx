@@ -1,0 +1,42 @@
+import React from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { font, useTheme } from '../lib/theme';
+import { Txt } from './ui';
+
+/** tab page with a large serif title */
+export function Page({ title, kicker, right, children }: { title: string; kicker?: string; right?: React.ReactNode; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 18, paddingHorizontal: 20, paddingBottom: 40, gap: 26 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          {kicker ? <Txt variant="label">{kicker}</Txt> : null}
+          <Txt variant="hero" style={{ fontFamily: font.serif }}>{title}</Txt>
+        </View>
+        {right}
+      </View>
+      {children}
+    </ScrollView>
+  );
+}
+
+/** titled group of rows on a surface */
+export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const items = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View style={{ gap: 10 }}>
+      {title ? <Txt variant="label">{title}</Txt> : null}
+      <View style={{ backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16 }}>
+        {items.map((c, i) => (
+          <View key={i} style={i ? { borderTopWidth: 1, borderTopColor: colors.hairline } : undefined}>
+            {c}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
