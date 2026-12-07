@@ -44,6 +44,9 @@ jobs:
           node -e '
           const fs=require("fs");const j=JSON.parse(fs.readFileSync("app.json"));
           j.expo.plugins=j.expo.plugins.filter(p=>(Array.isArray(p)?p[0]:p)!=="expo-widgets");
+          // Xcode targets must not start with a digit – the home screen still shows "2512"
+          j.expo.name="App2512";
+          j.expo.ios.infoPlist={...j.expo.ios.infoPlist,CFBundleDisplayName:"2512"};
           fs.writeFileSync("app.json",JSON.stringify(j,null,2));'
 
       - name: Generate native iOS project
