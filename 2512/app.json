@@ -32,8 +32,15 @@
         "NSCameraUsageDescription": "2512 nimmt Fotos für eure Erinnerungen auf.",
         "NSMicrophoneUsageDescription": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf.",
         "NSLocationWhenInUseUsageDescription": "2512 speichert den Ort eurer Erinnerung auf der Karte.",
-        "NSFaceIDUsageDescription": "2512 schützt eure Erinnerungen mit Face ID."
-      }
+        "NSFaceIDUsageDescription": "2512 schützt eure Erinnerungen mit Face ID.",
+        "NSLocalNetworkUsageDescription": "2512 verbindet sich im WLAN direkt mit dem Handy deines Partners, um eure Erinnerungen abzugleichen.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSPhotoLibraryAddUsageDescription": "2512 kann Fotos in deiner Mediathek speichern.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "supportsTablet": false
     },
     "web": {
       "output": "single"

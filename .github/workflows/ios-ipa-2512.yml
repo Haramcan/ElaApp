@@ -38,6 +38,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Prepare config for sideloading
+        # the home screen widget is Android-only; without it the app needs a single app ID (free Apple ID limit)
+        run: |
+          node -e '
+          const fs=require("fs");const j=JSON.parse(fs.readFileSync("app.json"));
+          j.expo.plugins=j.expo.plugins.filter(p=>(Array.isArray(p)?p[0]:p)!=="expo-widgets");
+          fs.writeFileSync("app.json",JSON.stringify(j,null,2));'
+
       - name: Generate native iOS project
         run: CI=1 npx expo prebuild --platform ios --clean
 

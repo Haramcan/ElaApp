@@ -10,7 +10,7 @@ import { QrCode } from '../components/QrCode';
 import { Button, Txt } from '../components/ui';
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
-import { decodeTarget, encodeTarget, readReceived, startHost, stopHost, syncSupported, syncWithHost, updateHostData, type SyncTarget } from '../lib/wifiSync';
+import { canHost, canScan, decodeTarget, encodeTarget, readReceived, startHost, stopHost, syncWithHost, updateHostData, type SyncTarget } from '../lib/wifiSync';
 
 type Mode = 'choose' | 'host' | 'scan' | 'working' | 'done' | 'error';
 
@@ -96,11 +96,11 @@ export default function SyncScreen() {
     }
   };
 
-  if (!syncSupported) {
+  if (!canScan) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 10 }}>
         <Ionicons name="wifi-outline" size={36} color={colors.faint} />
-        <Txt variant="h2">Nur in der Android-App</Txt>
+        <Txt variant="h2">Nur in der App auf dem Handy</Txt>
         <Txt variant="small" style={{ textAlign: 'center' }}>Der WLAN-Abgleich verbindet zwei Handys direkt miteinander.</Txt>
       </View>
     );
@@ -124,8 +124,9 @@ export default function SyncScreen() {
       {mode === 'choose' ? (
         <>
           <Txt variant="small">Gleicht eure Erinnerungen direkt zwischen zwei Handys ab – ohne Internet, ohne Cloud. Dafür im selben WLAN sein, oder ein Handy macht einen Hotspot und das andere verbindet sich damit.</Txt>
-          <Choice icon="qr-code-outline" title="Code zeigen" sub="Dieses Handy wartet, das andere scannt" onPress={host} />
-          <Choice icon="scan-outline" title="Code scannen" sub="Auf dem anderen Handy zuerst „Code zeigen“ tippen" onPress={() => void scan()} />
+          {canHost ? <Choice icon="qr-code-outline" title="Code zeigen" sub="Dieses Handy wartet, das andere scannt" onPress={host} /> : null}
+          <Choice icon="scan-outline" title="Code scannen" sub={canHost ? 'Auf dem anderen Handy zuerst „Code zeigen“ tippen' : 'Auf dem Android-Handy „Code zeigen“ tippen, dann hier scannen'} onPress={() => void scan()} />
+          {!canHost ? <Txt variant="small">Auf dem iPhone kann nur gescannt werden – den Code zeigt immer das Android-Handy. Der Abgleich geht trotzdem in beide Richtungen.</Txt> : null}
           <View style={{ gap: 6 }}>
             <Txt variant="label">Gut zu wissen</Txt>
             <Txt variant="small">Neues kommt dazu, geänderte Erinnerungen werden auf den neuesten Stand gebracht. Gelöscht wird beim Abgleich nichts. Die Wunschliste bleibt geheim und wird nie übertragen.</Txt>

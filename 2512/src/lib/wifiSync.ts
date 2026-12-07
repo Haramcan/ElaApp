@@ -1,11 +1,15 @@
 import { File, Paths, UploadType } from 'expo-file-system';
+import { Platform } from 'react-native';
 
 import { LocalSync } from '../../modules/local-sync';
 import { mediaDir, mediaFiles, normalize, uid, type MediaFolder } from './storage';
 import type { AppData } from './types';
 
 export const SYNC_PORT = 25120;
-export const syncSupported = !!LocalSync;
+/** this phone can show the code (needs the Android module) */
+export const canHost = !!LocalSync;
+/** this phone can scan the code and sync (Android and iPhone) */
+export const canScan = Platform.OS === 'android' || Platform.OS === 'ios';
 
 export interface SyncTarget {
   ips: string[];
