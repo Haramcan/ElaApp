@@ -26,6 +26,7 @@ export function normalize(raw: unknown): AppData {
   return {
     version: 1,
     memories: Array.isArray(d.memories) ? d.memories.filter((m) => m && typeof m.id === 'string') : [],
+    ideas: Array.isArray(d.ideas) ? d.ideas.filter((i) => i && typeof i.id === 'string') : [],
     settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
   };
 }

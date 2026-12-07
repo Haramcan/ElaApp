@@ -21,17 +21,19 @@ function notify(title: string, msg: string) {
 }
 
 export default function EditMemory() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; title?: string; kind?: MemoryKind; place?: string }>();
+  const id = params.id;
   const { data, addMemory, updateMemory } = useStore();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const existing = id ? data.memories.find((m) => m.id === id) : undefined;
 
-  const [title, setTitle] = useState(existing?.title ?? '');
+  const [title, setTitle] = useState(existing?.title ?? params.title ?? '');
   const [date, setDate] = useState(existing?.date ?? dateKey());
-  const [kind, setKind] = useState<MemoryKind>(existing?.kind ?? 'date');
-  const [place, setPlace] = useState(existing?.place ?? '');
+  const [kind, setKind] = useState<MemoryKind>(existing?.kind ?? (KINDS.some((k) => k.value === params.kind) ? params.kind! : 'date'));
+  const [place, setPlace] = useState(existing?.place ?? params.place ?? '');
+  const [rating, setRating] = useState(existing?.rating ?? 0);
   const [note, setNote] = useState(existing?.note ?? '');
   const [photos, setPhotos] = useState<string[]>(existing?.photos ?? []);
   const [cover, setCover] = useState(existing?.cover ?? 0);
@@ -77,7 +79,7 @@ export default function EditMemory() {
       notify('Titel fehlt', 'Gib der Erinnerung einen kurzen Titel, z. B. „Weihnachtsmarkt“.');
       return;
     }
-    const input = { title: t, date, kind, place: place.trim() || undefined, note: note.trim() || undefined, photos, cover: Math.min(cover, Math.max(0, photos.length - 1)), favorite };
+    const input = { title: t, date, kind, place: place.trim() || undefined, note: note.trim() || undefined, photos, cover: Math.min(cover, Math.max(0, photos.length - 1)), favorite, rating: rating || undefined };
     let targetId = id;
     if (existing) {
       // photos removed while editing are deleted for good
@@ -132,6 +134,17 @@ export default function EditMemory() {
 
         <Field label="Ort" value={place} onChangeText={setPlace} placeholder="z. B. Café am See, Hamburg" icon="location-outline" />
         <Field label="Notiz" value={note} onChangeText={setNote} placeholder="Was war besonders? Was habt ihr gemacht, gegessen, gelacht …" multiline icon="create-outline" />
+
+        <View style={{ gap: 8 }}>
+          <Txt variant="label">Wie schön war’s?</Txt>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable key={n} hitSlop={4} onPress={() => setRating(rating === n ? 0 : n)} accessibilityLabel={`${n} Herzen`}>
+                <Ionicons name={n <= rating ? 'heart' : 'heart-outline'} size={34} color={colors.primary} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
 
         <Pressable onPress={() => setFavorite(!favorite)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
           <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={colors.primary} />

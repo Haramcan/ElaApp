@@ -10,6 +10,10 @@ Eigene, von FitLife/Ela komplett getrennte App (eigener Name, eigene Paket-ID `c
 - **Vollbild-Ansicht** zum Durchwischen der Fotos
 - **„Heute vor …“**: zeigt Erinnerungen vom gleichen Tag in früheren Jahren
 - **Zusammen seit**: Tage-Zähler und Countdown zum nächsten Jahrestag (Einstellungen)
+- **Bucketlist** mit drei Listen: **Date-Ideen**, **Reiseziele**, **Wunschorte** – mit Vorschlägen, Zufallsauswahl („Was machen wir heute?“) und beim Abhaken direkt eine Erinnerung anlegen
+- **Herz-Bewertung** (1–5) pro Erinnerung
+- **Rückblick**: Statistik (Arten, pro Jahr, Lieblingsorte, schönste Erinnerungen, erste Erinnerung)
+- **Zufall**: öffnet eine zufällige alte Erinnerung
 - **Backup**: alles (Daten + Fotos) in einen Ordner auf dem Handy sichern und wiederherstellen
 
 Die Fotos werden in den privaten Speicher der App kopiert – auch wenn sie in der Galerie gelöscht werden, bleiben sie in 2512.

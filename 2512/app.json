@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "app2512",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -15,8 +15,13 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["android.permission.CAMERA"],
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "versionCode": 2
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",
@@ -45,7 +50,9 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "backgroundColor": "#FBF6F2",
-          "dark": { "backgroundColor": "#120E10" }
+          "dark": {
+            "backgroundColor": "#120E10"
+          }
         }
       ]
     ],

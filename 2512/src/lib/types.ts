@@ -13,6 +13,8 @@ export interface Memory {
   /** index into photos used as cover */
   cover: number;
   favorite: boolean;
+  /** 1–5 hearts */
+  rating?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -24,10 +26,25 @@ export interface Settings {
   names?: string;
 }
 
+export type BucketList = 'dates' | 'reisen' | 'orte';
+
+/** bucket list entry: something you want to do / a place you want to go together */
+export interface Idea {
+  id: string;
+  /** which list; missing = 'dates' */
+  list?: BucketList;
+  text: string;
+  kind?: MemoryKind;
+  done: boolean;
+  createdAt: number;
+  doneAt?: number;
+}
+
 export interface AppData {
   version: 1;
   memories: Memory[];
+  ideas: Idea[];
   settings: Settings;
 }
 
-export const EMPTY_DATA: AppData = { version: 1, memories: [], settings: {} };
+export const EMPTY_DATA: AppData = { version: 1, memories: [], ideas: [], settings: {} };

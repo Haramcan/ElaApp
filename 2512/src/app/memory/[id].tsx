@@ -91,6 +91,13 @@ export default function MemoryDetail() {
             <Text style={{ color: colors.primary, fontWeight: '700' }}>{kind.label}</Text>
           </View>
           <Txt variant="title">{memory.title || 'Ohne Titel'}</Txt>
+          {memory.rating ? (
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Ionicons key={n} name={n <= memory.rating! ? 'heart' : 'heart-outline'} size={20} color={colors.primary} />
+              ))}
+            </View>
+          ) : null}
           <View style={{ gap: 8 }}>
             <Info icon="calendar" text={formatLong(memory.date)} sub={relative(memory.date)} />
             {memory.place ? <Info icon="location" text={memory.place} /> : null}

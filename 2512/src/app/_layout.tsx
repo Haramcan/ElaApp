@@ -29,6 +29,8 @@ export default function RootLayout() {
             <Stack.Screen name="edit" options={{ title: 'Erinnerung', presentation: 'modal' }} />
             <Stack.Screen name="viewer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
+            <Stack.Screen name="ideas" options={{ title: 'Bucketlist' }} />
+            <Stack.Screen name="review" options={{ title: 'Rückblick' }} />
           </Stack>
         </ThemeProvider>
       </StoreProvider>

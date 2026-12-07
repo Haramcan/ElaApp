@@ -50,6 +50,11 @@ export default function Home() {
   // memories from this day in earlier years
   const onThisDay = useMemo(() => all.filter((m) => m.date.slice(5) === today.slice(5) && m.date < today), [all, today]);
   const usedKinds = useMemo(() => new Set(all.map((m) => m.kind)), [all]);
+  const openIdeas = data.ideas.filter((i) => !i.done).length;
+  const randomMemory = () => {
+    const m = all[Math.floor(Math.random() * all.length)];
+    if (m) router.push({ pathname: '/memory/[id]', params: { id: m.id } });
+  };
   const photoCount = useMemo(() => all.reduce((n, m) => n + m.photos.length, 0), [all]);
 
   const header = (
@@ -72,6 +77,14 @@ export default function Home() {
 
       {!searching && data.settings.togetherSince ? <TogetherCard since={data.settings.togetherSince} today={today} /> : null}
       {!searching && onThisDay.length ? <OnThisDay list={onThisDay} /> : null}
+
+      {!searching ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <QuickAction icon="list" label="Bucketlist" sub={openIdeas ? `${openIdeas} offen` : 'Ideen & Reisen'} onPress={() => router.push('/ideas')} />
+          <QuickAction icon="stats-chart" label="Rückblick" sub="Eure Statistik" onPress={() => router.push('/review')} disabled={!all.length} />
+          <QuickAction icon="shuffle" label="Zufall" sub="Alte Erinnerung" onPress={randomMemory} disabled={all.length < 2} />
+        </View>
+      ) : null}
 
       {all.length ? (
         <>
@@ -139,6 +152,25 @@ export default function Home() {
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+function QuickAction({ icon, label, sub, onPress, disabled }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; sub: string; onPress: () => void; disabled?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => ({ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}
+    >
+      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={18} color={colors.primary} />
+      </View>
+      <View>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14.5 }}>{label}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>{sub}</Text>
+      </View>
+    </Pressable>
   );
 }
 
