@@ -71,3 +71,10 @@ ANDROID_HOME=/pfad/zum/android-sdk 2512/scripts/build-apk.sh
 ```
 
 Installieren: APK aufs Handy schicken, antippen → Installieren (einmal „Apps aus dieser Quelle erlauben“).
+
+## iPhone (SideStore, kostenlose Apple-ID)
+
+- Build: GitHub Actions → „iOS IPA 2512“ (oder Datei `.github/ios-build-2512` ändern) → Artefakt `2512-<version>.ipa`.
+- Installieren wie bei FitLife (siehe `APP-INSTALLIEREN.md`): `.ipa` in SideStore → My Apps → +.
+- 2512 braucht **eine** App-ID (kein Widget auf dem iPhone). Mit kostenloser Apple-ID sind max. 3 Apps aktiv (SideStore zählt mit).
+- WLAN-Abgleich: Auf dem iPhone kann nur gescannt werden; den Code zeigt das Android-Handy.
