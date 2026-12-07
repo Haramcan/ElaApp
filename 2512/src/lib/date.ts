@@ -79,3 +79,29 @@ export function countdown(key: string, today: string = dateKey()): string {
   if (d === 1) return 'Morgen!';
   return `in ${d} Tagen`;
 }
+
+/** whole years / months / days between two dates */
+export function durationParts(from: string, to: string = dateKey()): { y: number; m: number; d: number } {
+  const a = parseKey(from);
+  const b = parseKey(to);
+  let y = b.getFullYear() - a.getFullYear();
+  let m = b.getMonth() - a.getMonth();
+  let d = b.getDate() - a.getDate();
+  if (d < 0) {
+    m -= 1;
+    d += new Date(b.getFullYear(), b.getMonth(), 0).getDate();
+  }
+  if (m < 0) {
+    y -= 1;
+    m += 12;
+  }
+  return { y, m, d };
+}
+
+/** "Guten Morgen" / "Hallo" / "Guten Abend" / "Gute Nacht" */
+export function greetingWord(h: number = new Date().getHours()): string {
+  if (h >= 5 && h < 11) return 'Guten Morgen';
+  if (h >= 11 && h < 17) return 'Hallo';
+  if (h >= 17 && h < 23) return 'Guten Abend';
+  return 'Gute Nacht';
+}

@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { dateKey, formatLong, monthName, parseKey, WEEKDAYS_SHORT } from '../lib/date';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 import { Button, IconButton, Txt } from './ui';
 
 /** a button showing the date; opens a calendar to pick another one */
@@ -15,10 +15,10 @@ export function DateField({ label, value, onChange, allowClear }: { label: strin
       <Txt variant="label">{label}</Txt>
       <Pressable
         onPress={() => setOpen(true)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, opacity: pressed ? 0.75 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 13, opacity: pressed ? 0.75 : 1 })}
       >
         <Ionicons name="calendar" size={18} color={colors.muted} />
-        <Text style={{ flex: 1, color: value ? colors.text : colors.muted, fontSize: 16 }}>{value ? formatLong(value) : 'Datum wählen'}</Text>
+        <Text style={{ fontFamily: font.sans, flex: 1, color: value ? colors.text : colors.muted, fontSize: 16 }}>{value ? formatLong(value) : 'Datum wählen'}</Text>
         {allowClear && value ? <IconButton icon="close-circle" size={20} color={colors.muted} onPress={() => onChange(undefined)} style={{ width: 28, height: 28 }} /> : null}
       </Pressable>
       <CalendarModal visible={open} value={value ?? dateKey()} onClose={() => setOpen(false)} onPick={(v) => { onChange(v); setOpen(false); }} />
@@ -63,7 +63,7 @@ function CalendarModal({ visible, value, onClose, onPick }: { visible: boolean; 
           </View>
           <View style={{ flexDirection: 'row' }}>
             {WEEKDAYS_SHORT.map((w) => (
-              <Text key={w} style={{ flex: 1, textAlign: 'center', color: colors.muted, fontWeight: '600', fontSize: 12.5 }}>{w}</Text>
+              <Text key={w} style={{ flex: 1, textAlign: 'center', color: colors.muted, fontFamily: font.sansSemi, fontSize: 12.5 }}>{w}</Text>
             ))}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -75,9 +75,9 @@ function CalendarModal({ visible, value, onClose, onPick }: { visible: boolean; 
                   {key ? (
                     <Pressable
                       onPress={() => setSelected(key)}
-                      style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? colors.primary : 'transparent', borderWidth: isToday && !isSel ? 1 : 0, borderColor: colors.primary }}
+                      style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? colors.text : 'transparent', borderWidth: isToday && !isSel ? 1 : 0, borderColor: colors.faint }}
                     >
-                      <Text style={{ color: isSel ? colors.onPrimary : colors.text, fontWeight: isSel || isToday ? '700' : '400', fontSize: 15 }}>{parseKey(key).getDate()}</Text>
+                      <Text style={{ color: isSel ? colors.bg : colors.text, fontFamily: font.sansSemi || isToday ? '700' : '400', fontSize: 15 }}>{parseKey(key).getDate()}</Text>
                     </Pressable>
                   ) : null}
                 </View>

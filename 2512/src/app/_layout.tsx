@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
+import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 
@@ -38,6 +39,7 @@ function ThemedApp() {
   return (
     <ThemeProvider value={navTheme}>
       <LockGate>
+        <TouchEffects>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <AppEffects />
           <Stack
@@ -54,6 +56,7 @@ function ThemedApp() {
             <Stack.Screen name="edit" options={{ title: 'Erinnerung', presentation: 'modal' }} />
             <Stack.Screen name="viewer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
+            <Stack.Screen name="appearance" options={{ title: 'Aussehen' }} />
             <Stack.Screen name="ideas" options={{ title: 'Bucketlist' }} />
             <Stack.Screen name="review" options={{ title: 'Rückblick' }} />
             <Stack.Screen name="idea/[id]" options={{ title: 'Bucketlist' }} />
@@ -64,6 +67,7 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
           </Stack>
+        </TouchEffects>
       </LockGate>
     </ThemeProvider>
   );

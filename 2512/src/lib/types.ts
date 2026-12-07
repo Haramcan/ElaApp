@@ -123,7 +123,24 @@ export interface NotifySettings {
   hour: number;
 }
 
+export type BgPage = 'all' | 'home' | 'plans' | 'more' | 'ideas' | 'capsules' | 'question' | 'review';
+
+export interface PageBackground {
+  /** photo file name in the app's photo folder */
+  photo: string;
+  /** 1 = dezent, 2 = mittel, 3 = kräftig */
+  strength: 1 | 2 | 3;
+}
+
+export type TouchEffect = 'hearts' | 'sparkles' | 'off';
+export type CounterStyle = 'days' | 'full' | 'weeks';
+
 export interface Settings {
+  touchEffect?: TouchEffect;
+  backgrounds?: Partial<Record<BgPage, PageBackground>>;
+  /** "Guten Morgen, Can & Ela" on the home screen (default on) */
+  greeting?: boolean;
+  counterStyle?: CounterStyle;
   /** YYYY-MM-DD – optional "zusammen seit" date for the counter on the home screen */
   togetherSince?: string;
   /** legacy combined names, e.g. "Can & Ela" */

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { audioUri, storeMedia } from '../lib/storage';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -55,10 +55,10 @@ export function VoiceRecorder({ onDone }: { onDone: (name: string, sec: number) 
     <Pressable
       onPress={() => void (rec ? stop() : start())}
       disabled={busy}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: rec ? colors.danger : colors.primarySoft, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, opacity: pressed || busy ? 0.75 : 1 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: rec ? colors.danger : colors.bg, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, opacity: pressed || busy ? 0.75 : 1 })}
     >
-      <Ionicons name={rec ? 'stop-circle' : 'mic'} size={22} color={rec ? '#fff' : colors.primary} />
-      <Text style={{ flex: 1, color: rec ? '#fff' : colors.primary, fontWeight: '700' }}>{rec ? `Aufnahme läuft … ${fmt((state.durationMillis ?? 0) / 1000)} – zum Beenden tippen` : 'Sprachnachricht aufnehmen'}</Text>
+      <Ionicons name={rec ? 'stop-circle' : 'mic-outline'} size={20} color={rec ? '#fff' : colors.text} />
+      <Text style={{ flex: 1, color: rec ? '#fff' : colors.text, fontFamily: font.sansMedium }}>{rec ? `Aufnahme läuft … ${fmt((state.durationMillis ?? 0) / 1000)} – zum Beenden tippen` : 'Sprachnachricht aufnehmen'}</Text>
     </Pressable>
   );
 }
@@ -70,7 +70,7 @@ export function VoicePlayer({ name, sec, onDelete, tint }: { name: string; sec?:
   const status = useAudioPlayerStatus(player);
   const total = status.duration || sec || 0;
   const progress = total ? Math.min(1, status.currentTime / total) : 0;
-  const color = tint ?? colors.primary;
+  const color = tint ?? colors.text;
 
   const toggle = () => {
     if (status.playing) {
@@ -82,15 +82,15 @@ export function VoicePlayer({ name, sec, onDelete, tint }: { name: string; sec?:
   };
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.cardAlt, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 8 }}>
       <Pressable onPress={toggle} hitSlop={6} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color="#fff" style={status.playing ? undefined : { marginLeft: 2 }} />
+        <Ionicons name={status.playing ? 'pause' : 'play'} size={16} color={colors.bg} style={status.playing ? undefined : { marginLeft: 2 }} />
       </Pressable>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
           <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: color }} />
         </View>
-        <Text style={{ color: colors.muted, fontSize: 12 }}>{status.playing || status.currentTime > 0 ? `${fmt(status.currentTime)} / ${fmt(total)}` : `Sprachnachricht · ${fmt(total)}`}</Text>
+        <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 12 }}>{status.playing || status.currentTime > 0 ? `${fmt(status.currentTime)} / ${fmt(total)}` : `Sprachnachricht · ${fmt(total)}`}</Text>
       </View>
       {onDelete ? (
         <Pressable onPress={onDelete} hitSlop={8}>

@@ -6,14 +6,15 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageBackground } from '../../components/Background';
 import { MemoryCard } from '../../components/MemoryCard';
 import { Button, Chip, IconButton, Txt } from '../../components/ui';
-import { countdown, dateKey, daysBetween, formatLong, formatMonth, formatShort, nextAnniversary, relative } from '../../lib/date';
+import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
 import { KINDS } from '../../lib/kinds';
 import { photoUri } from '../../lib/storage';
-import { sortMemories, useStore } from '../../lib/store';
+import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { Memory, MemoryKind } from '../../lib/types';
+import type { CounterStyle, Memory, MemoryKind } from '../../lib/types';
 
 type Filter = 'all' | 'fav' | MemoryKind;
 
@@ -29,6 +30,7 @@ function photoOfTheDay(list: Memory[], today: string) {
 export default function Home() {
   const { data } = useStore();
   const { colors } = useTheme();
+  const people = usePeople();
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<'timeline' | 'photos'>('timeline');
   const [filter, setFilter] = useState<Filter>('all');
@@ -88,7 +90,15 @@ export default function Home() {
         </View>
       ) : (
         <>
-          <Counter since={data.settings.togetherSince} today={today} count={all.length} />
+          <View style={{ gap: 14 }}>
+            {data.settings.greeting !== false ? (
+              <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 19 }}>
+                {greetingWord()}
+                {data.settings.person1 || data.settings.person2 ? `, ${[data.settings.person1 ? people.a : null, data.settings.person2 ? people.b : null].filter(Boolean).join(' & ')}` : ''}
+              </Text>
+            ) : null}
+            <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} />
+          </View>
 
           {hero ? (
             <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: hero.m.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
@@ -140,6 +150,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PageBackground page="home" />
       {view === 'timeline' || !all.length ? (
         <SectionList
           sections={sections}
@@ -173,7 +184,7 @@ export default function Home() {
   );
 }
 
-function Counter({ since, today, count }: { since?: string; today: string; count: number }) {
+function Counter({ since, today, count, style }: { since?: string; today: string; count: number; style: CounterStyle }) {
   const { colors } = useTheme();
   if (!since) {
     return (
@@ -185,12 +196,34 @@ function Counter({ since, today, count }: { since?: string; today: string; count
   }
   const days = daysBetween(since, today);
   const next = nextAnniversary(since, today);
+  const parts = days > 0 ? durationParts(since, today) : null;
+  const big = (n: number, unit: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+      <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 64, lineHeight: 70, letterSpacing: -2 }}>{n.toLocaleString('de-DE')}</Text>
+      <Text style={{ color: colors.text, fontFamily: font.serifItalic, fontSize: 24 }}>{unit}</Text>
+    </View>
+  );
+  let main: React.ReactNode = big(Math.abs(days), days >= 0 ? (days === 1 ? 'Tag' : 'Tage') : 'Tage bis');
+  if (parts && style === 'weeks') {
+    const w = Math.floor(days / 7);
+    main = big(w, w === 1 ? 'Woche' : 'Wochen');
+  }
+  if (parts && style === 'full') {
+    const seg: [number, string, string][] = [[parts.y, 'Jahr', 'Jahre'], [parts.m, 'Monat', 'Monate'], [parts.d, 'Tag', 'Tage']];
+    main = (
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 14 }}>
+        {seg.filter(([n]) => n > 0).map(([n, one, many]) => (
+          <View key={one} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 52, lineHeight: 60, letterSpacing: -1.5 }}>{n}</Text>
+            <Text style={{ color: colors.text, fontFamily: font.serifItalic, fontSize: 20 }}>{n === 1 ? one : many}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-        <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 64, lineHeight: 70, letterSpacing: -2 }}>{Math.abs(days).toLocaleString('de-DE')}</Text>
-        <Text style={{ color: colors.text, fontFamily: font.serifItalic, fontSize: 24 }}>{days >= 0 ? 'Tage' : 'Tage bis'}</Text>
-      </View>
+      {main}
       <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 14 }}>
         zusammen seit {formatLong(since).replace(/^\w+, /, '')}
         {next.years > 0 ? (next.inDays === 0 ? ` · heute ${next.years}. Jahrestag` : ` · ${next.years}. Jahrestag in ${next.inDays} ${next.inDays === 1 ? 'Tag' : 'Tagen'}`) : ''}

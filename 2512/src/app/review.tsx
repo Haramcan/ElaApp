@@ -4,11 +4,12 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageBackground } from '../components/Background';
 import { Card, Txt } from '../components/ui';
 import { dateKey, daysBetween, formatShort, monthName, parseKey, relative } from '../lib/date';
 import { KINDS } from '../lib/kinds';
 import { sortMemories, useStore } from '../lib/store';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 
 export default function Review() {
   const { data } = useStore();
@@ -56,6 +57,8 @@ export default function Review() {
   const maxYear = Math.max(...stats.byYear.map(([, n]) => n));
 
   return (
+    <View style={{ flex: 1 }}>
+    <PageBackground page="review" />
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 30 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Stat icon="heart" value={all.length} label="Erinnerungen" />
@@ -63,19 +66,19 @@ export default function Review() {
         <Stat icon="checkmark-done" value={stats.ideasDone} label="Bucketlist erledigt" />
       </View>
 
-      <Pressable onPress={() => router.push({ pathname: '/month', params: { m: stats.lastMonth } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.lg, padding: 16, opacity: pressed ? 0.85 : 1 })}>
-        <Ionicons name="grid" size={24} color="#fff" />
+      <Pressable onPress={() => router.push({ pathname: '/month', params: { m: stats.lastMonth } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, opacity: pressed ? 0.85 : 1 })}>
+        <Ionicons name="grid-outline" size={22} color={colors.text} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>Monatsrückblick</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>Collage aus den Fotos eines Monats – zum Teilen</Text>
+          <Text style={{ color: colors.text, fontFamily: font.serifMedium, fontSize: 19 }}>Monatsrückblick</Text>
+          <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 13 }}>Collage aus den Fotos eines Monats – zum Teilen</Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color="#fff" />
+        <Ionicons name="chevron-forward" size={16} color={colors.faint} />
       </Pressable>
 
       {stats.first ? (
         <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: stats.first!.id } })}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Ionicons name="flag" size={22} color={colors.primary} />
+            <Ionicons name="flag-outline" size={20} color={colors.muted} />
             <View style={{ flex: 1 }}>
               <Txt variant="label">Eure erste Erinnerung</Txt>
               <Txt variant="h2">{stats.first.title}</Txt>
@@ -105,9 +108,9 @@ export default function Review() {
           <Txt variant="label">Lieblingsorte</Txt>
           {stats.topPlaces.map(([p, n], i) => (
             <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ width: 22, color: colors.primary, fontWeight: '800' }}>{i + 1}.</Text>
-              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{p}</Text>
-              <Text style={{ color: colors.muted }}>{n}×</Text>
+              <Text style={{ width: 22, color: colors.primary, fontFamily: font.sansSemi }}>{i + 1}.</Text>
+              <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{p}</Text>
+              <Text style={{ fontFamily: font.sans, color: colors.muted }}>{n}×</Text>
             </View>
           ))}
         </Card>
@@ -118,7 +121,7 @@ export default function Review() {
           <Txt variant="label">Am schönsten bewertet</Txt>
           {stats.best.map((m) => (
             <Pressable key={m.id} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{m.title}</Text>
+              <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15.5 }} numberOfLines={1}>{m.title}</Text>
               <View style={{ flexDirection: 'row' }}>
                 {Array.from({ length: m.rating ?? 0 }, (_, i) => <Ionicons key={i} name="heart" size={14} color={colors.primary} />)}
               </View>
@@ -127,18 +130,19 @@ export default function Review() {
         </Card>
       ) : null}
 
-      {stats.travelDone ? <Txt variant="small" style={{ textAlign: 'center' }}>✈️ {stats.travelDone} Reiseziele von der Bucketlist schon erlebt</Txt> : null}
+      {stats.travelDone ? <Txt variant="small" style={{ textAlign: 'center' }}>{stats.travelDone} Reiseziele von der Bucketlist schon erlebt</Txt> : null}
     </ScrollView>
+    </View>
   );
 }
 
 function Stat({ icon, value, label }: { icon: React.ComponentProps<typeof Ionicons>['name']; value: number; label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 4 }}>
-      <Ionicons name={icon} size={18} color={colors.primary} />
-      <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>{value}</Text>
-      <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={2}>{label}</Text>
+    <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 4 }}>
+      <Ionicons name={icon} size={16} color={colors.muted} />
+      <Text style={{ color: colors.text, fontSize: 30, fontFamily: font.serif }}>{value}</Text>
+      <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 12 }} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
@@ -149,10 +153,10 @@ function Bar({ icon, label, n, max }: { icon: React.ComponentProps<typeof Ionico
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={icon} size={14} color={colors.primary} />
-        <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 14.5 }}>{label}</Text>
-        <Text style={{ color: colors.muted, fontWeight: '700' }}>{n}</Text>
+        <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 14.5 }}>{label}</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.sansSemi }}>{n}</Text>
       </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
         <View style={{ width: `${Math.max(4, (n / max) * 100)}%`, height: '100%', backgroundColor: colors.primary, borderRadius: 4 }} />
       </View>
     </View>

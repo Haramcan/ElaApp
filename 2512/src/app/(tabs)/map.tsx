@@ -11,7 +11,7 @@ import { useGeocodeIdeas } from '../../lib/geo';
 import { listInfo } from '../../lib/ideas';
 import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
 import { useStore } from '../../lib/store';
-import { useTheme } from '../../lib/theme';
+import { font, useTheme } from '../../lib/theme';
 
 export default function MapScreen() {
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -54,8 +54,8 @@ export default function MapScreen() {
       </View>
       {!memPins.length && !ideaPins.length ? (
         <View style={{ position: 'absolute', bottom: insets.bottom + 24, left: 16, right: 16, backgroundColor: colors.card, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }}>Noch keine Orte auf der Karte</Text>
-          <Text style={{ color: colors.muted, fontSize: 13.5 }}>Beim Anlegen einer Erinnerung bei „Ort“ auf „Auf Karte“ tippen. Reiseziele und Wunschorte aus der Bucketlist erscheinen automatisch.</Text>
+          <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>Noch keine Orte auf der Karte</Text>
+          <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 13.5 }}>Beim Anlegen einer Erinnerung bei „Ort“ auf „Auf Karte“ tippen. Reiseziele und Wunschorte aus der Bucketlist erscheinen automatisch.</Text>
         </View>
       ) : null}
     </View>
@@ -67,7 +67,7 @@ function Toggle({ on, label, icon, onPress, dashed }: { on: boolean; label: stri
   return (
     <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: on ? colors.card : colors.cardAlt, borderWidth: 1.5, borderStyle: dashed ? 'dashed' : 'solid', borderColor: on ? colors.primary : colors.border, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6 }}>
       <Ionicons name={icon} size={14} color={on ? colors.primary : colors.muted} />
-      <Text style={{ color: on ? colors.text : colors.muted, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: on ? colors.text : colors.muted, fontFamily: font.sansSemi, fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
 }

@@ -11,7 +11,7 @@ import { kindInfo } from '../lib/kinds';
 import { shareViewAsImage } from '../lib/shareImage';
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { font, useTheme } from '../lib/theme';
 
 type Layout = 'polaroid' | 'story' | 'grid';
 
@@ -46,8 +46,8 @@ export default function ShareCard() {
   const footer = (dark: boolean) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
       <Ionicons name="heart" size={13} color={colors.primary} />
-      <Text style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#8B777C', fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>2512</Text>
-      {data.settings.person1 && data.settings.person2 ? <Text style={{ color: dark ? 'rgba(255,255,255,0.7)' : '#A89A9E', fontSize: 12 }}>· {data.settings.person1} & {data.settings.person2}</Text> : null}
+      <Text style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#8B777C', fontSize: 12, fontFamily: font.sansSemi, letterSpacing: 1 }}>2512</Text>
+      {data.settings.person1 && data.settings.person2 ? <Text style={{ fontFamily: font.sans, color: dark ? 'rgba(255,255,255,0.7)' : '#A89A9E', fontSize: 12 }}>· {data.settings.person1} & {data.settings.person2}</Text> : null}
     </View>
   );
 
@@ -63,8 +63,8 @@ export default function ShareCard() {
         {layout === 'polaroid' ? (
           <View style={{ width: W, backgroundColor: '#FFFDF9', padding: 16, paddingBottom: 18 }}>
             <Image source={{ uri: photoUri(main) }} style={{ width: W - 32, height: W - 32 }} contentFit="cover" />
-            <Text style={{ marginTop: 14, color: '#2A1C20', fontSize: 22, fontWeight: '800' }}>{m.title}</Text>
-            <Text style={{ color: '#8B777C', fontSize: 14, marginTop: 2 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
+            <Text style={{ marginTop: 14, color: '#2A1C20', fontSize: 22, fontFamily: font.sansSemi }}>{m.title}</Text>
+            <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 14, marginTop: 2 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
             {footer(false)}
           </View>
         ) : layout === 'story' ? (
@@ -73,11 +73,11 @@ export default function ShareCard() {
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22, paddingTop: 60, backgroundColor: 'rgba(0,0,0,0.45)' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 }}>
                 <Ionicons name={kind.icon} size={12} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{kind.label}</Text>
+                <Text style={{ color: '#fff', fontFamily: font.sansSemi, fontSize: 12 }}>{kind.label}</Text>
               </View>
-              <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800' }}>{m.title}</Text>
-              <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 15, marginTop: 4 }}>{formatLong(m.date)}</Text>
-              {m.place ? <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 15 }}>📍 {m.place}</Text> : null}
+              <Text style={{ color: '#fff', fontSize: 30, fontFamily: font.sansSemi }}>{m.title}</Text>
+              <Text style={{ fontFamily: font.sans, color: 'rgba(255,255,255,0.9)', fontSize: 15, marginTop: 4 }}>{formatLong(m.date)}</Text>
+              {m.place ? <Text style={{ fontFamily: font.sans, color: 'rgba(255,255,255,0.9)', fontSize: 15 }}>{m.place}</Text> : null}
               {footer(true)}
             </View>
           </View>
@@ -88,8 +88,8 @@ export default function ShareCard() {
                 <Image key={p} source={{ uri: photoUri(p) }} style={{ width: i === 0 && m.photos.length === 3 ? W - 24 : (W - 30) / 2, height: (W - 30) / 2 }} contentFit="cover" />
               ))}
             </View>
-            <Text style={{ marginTop: 12, color: '#2A1C20', fontSize: 20, fontWeight: '800' }}>{m.title}</Text>
-            <Text style={{ color: '#8B777C', fontSize: 13.5 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
+            <Text style={{ marginTop: 12, color: '#2A1C20', fontSize: 20, fontFamily: font.sansSemi }}>{m.title}</Text>
+            <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 13.5 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
             {footer(false)}
           </View>
         )}

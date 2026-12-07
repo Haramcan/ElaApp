@@ -25,10 +25,17 @@ Eigene, von FitLife/Ela komplett getrennte App (eigener Name, eigene Paket-ID `c
 - **Bucketlist**: Date-Ideen, Reiseziele, Wunschorte – mit Vorschlägen und Zufallsauswahl
 - Pro Eintrag: Zeitraum mit Countdown, **Budget & Ausgaben**, **Packliste/Checkliste**, Notizen
 
+**Aussehen**
+- Ruhiges „Fotoalbum“-Design: Serifenschrift (Fraunces) + Inter, warmes Papier-Weiß, gedämpfte Akzentfarben
+- Tab-Leiste: Erinnerungen · Karte · Pläne · Mehr
+- **Herzchen/Funkeln beim Tippen und Wischen** (oder aus)
+- **Eigene Hintergrundbilder pro Seite** (Dezent/Mittel/Kräftig)
+- Begrüßung und Zähler als Tage, „Jahre · Monate · Tage“ oder Wochen
+
 **Sonstiges**
 - **Benachrichtigungen**: Heute vor …, Jahrestag & 100-Tage-Jubiläen, geplante Dates/Reisen, Zeitkapseln, Frage des Tages
 - **App-Sperre** mit Fingerabdruck / Displaysperre
-- **Design**: 8 Akzentfarben, Hell/Dunkel/Automatisch
+- **Design**: 8 gedämpfte Akzentfarben, Hell/Dunkel/Automatisch
 - **An Partner senden**: einzelne Erinnerung oder alles als Datei (z. B. per WhatsApp) → auf dem anderen Handy „Von Partner übernehmen“ (wird zusammengeführt)
 - **Backup** (Daten, Fotos, Sprachnachrichten) in einen Ordner und Wiederherstellen
 

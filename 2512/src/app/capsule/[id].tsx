@@ -10,7 +10,7 @@ import { Button, Card, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, formatLong, formatShort } from '../../lib/date';
 import { photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
-import { radius, useTheme } from '../../lib/theme';
+import { font, radius, useTheme } from '../../lib/theme';
 
 const timestamp = () => Date.now();
 
@@ -41,13 +41,13 @@ export default function CapsuleView() {
     const left = daysBetween(today, c.openAt);
     return (
       <ScrollView contentContainerStyle={{ padding: 24, gap: 18, alignItems: 'center', paddingTop: 50, paddingBottom: insets.bottom + 30 }}>
-        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="lock-closed" size={54} color={colors.primary} />
+        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="lock-closed-outline" size={46} color={colors.muted} />
         </View>
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
-        <Text style={{ color: colors.primary, fontSize: 28, fontWeight: '800' }}>{countdown(c.openAt)}</Text>
+        <Text style={{ color: colors.text, fontSize: 30, fontFamily: font.serifItalic }}>{countdown(c.openAt)}</Text>
         <Txt variant="small">Öffnet sich am {formatLong(c.openAt)}</Txt>
-        <View style={{ width: '100%', height: 10, borderRadius: 5, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
+        <View style={{ width: '100%', height: 4, borderRadius: 2, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
           <View style={{ width: `${Math.min(100, Math.max(3, ((total - left) / total) * 100))}%`, height: '100%', backgroundColor: colors.primary }} />
         </View>
         <Txt variant="small">Verschlossen am {formatShort(dateKey(new Date(c.createdAt)))}{c.from ? ` von ${people[c.from]}` : ''} · {c.photos.length ? `${c.photos.length} Foto(s) drin` : 'Nachricht drin'}</Txt>
@@ -59,7 +59,7 @@ export default function CapsuleView() {
   if (!c.openedAt) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 18 }}>
-        <Ionicons name="gift" size={90} color={colors.primary} />
+        <Ionicons name="gift-outline" size={70} color={colors.primary} />
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
         <Txt variant="small" style={{ textAlign: 'center' }}>Diese Zeitkapsel wurde am {formatShort(dateKey(new Date(c.createdAt)))} verschlossen{c.from ? ` von ${people[c.from]}` : ''}.</Txt>
         <Button title="Jetzt öffnen" icon="sparkles" onPress={() => openNow(c.id)} />

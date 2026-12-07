@@ -14,14 +14,15 @@ export default function More() {
     if (m) router.push({ pathname: '/memory/[id]', params: { id: m.id } });
   };
   return (
-    <Page title="Mehr">
+    <Page title="Mehr" bg="more">
       <Group title="Zurückblicken">
         <ListRow icon="stats-chart-outline" title="Rückblick" sub="Eure Statistik und Lieblingsorte" onPress={() => router.push('/review')} />
         <ListRow icon="grid-outline" title="Monatsrückblick" sub="Collage eines Monats zum Teilen" onPress={() => router.push('/month')} />
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="App">
-        <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Design, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />
+        <ListRow icon="color-palette-outline" title="Aussehen" sub="Farbe, Hintergründe, Herzchen-Effekt" onPress={() => router.push('/appearance')} />
+        <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />
         <ListRow icon="paper-plane-outline" title="Mit Partner teilen" sub="Erinnerungen senden und übernehmen" onPress={() => router.push('/settings')} />
         <ListRow icon="save-outline" title="Backup" sub="Alles sichern und wiederherstellen" onPress={() => router.push('/settings')} />
       </Group>

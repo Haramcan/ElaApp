@@ -10,7 +10,7 @@ import { Button, Chip, Field, Txt } from '../../components/ui';
 import { dateKey, nextAnniversary } from '../../lib/date';
 import { addPhotos, deletePhoto, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
-import { radius, useTheme } from '../../lib/theme';
+import { font, radius, useTheme } from '../../lib/theme';
 import type { Person } from '../../lib/types';
 
 function addDays(n: number) {
@@ -105,7 +105,7 @@ export default function NewCapsule() {
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="lock-closed" size={16} color={colors.muted} />
-        <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }}>Nach dem Verschließen ist der Inhalt bis zum Datum nicht mehr sichtbar.</Text>
+        <Text style={{ fontFamily: font.sans, flex: 1, color: colors.muted, fontSize: 13 }}>Nach dem Verschließen ist der Inhalt bis zum Datum nicht mehr sichtbar.</Text>
       </View>
       <Button title="Zeitkapsel verschließen" icon="lock-closed" onPress={save} />
     </ScrollView>

@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -11,8 +12,8 @@ import { requestNotificationPermission, sendTestNotification } from '../lib/noti
 import { pickPackage, sharePackage } from '../lib/partner';
 import { exportBackup, importBackup } from '../lib/storage';
 import { useStore } from '../lib/store';
-import { ACCENTS, useTheme } from '../lib/theme';
-import { DEFAULT_NOTIFY, type NotifySettings, type ThemeMode } from '../lib/types';
+import { font, useTheme } from '../lib/theme';
+import { DEFAULT_NOTIFY, type NotifySettings } from '../lib/types';
 
 function notify(title: string, msg: string) {
   if (Platform.OS === 'web') (globalThis as any).alert?.(`${title}\n${msg}`);
@@ -23,7 +24,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Settings() {
   const { data, updateSettings, mergeData } = useStore();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
@@ -80,34 +81,14 @@ export default function Settings() {
         <Txt variant="small">Mit Datum zeigt die Startseite (und das Widget) die Tage zusammen und den nächsten Jahrestag.</Txt>
       </Card>
 
-      <Card style={{ gap: 14 }}>
-        <Txt variant="h2">Design</Txt>
-        <Txt variant="label">Farbe</Txt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {ACCENTS.map((a) => {
-            const active = (s.accent ?? 'rose') === a.key;
-            return (
-              <Pressable key={a.key} onPress={() => updateSettings({ accent: a.key })} style={{ alignItems: 'center', gap: 4, width: 56 }}>
-                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: isDark ? a.dark : a.light, borderWidth: active ? 3 : 0, borderColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
-                  {active ? <Ionicons name="checkmark" size={22} color="#fff" /> : null}
-                </View>
-                <Text style={{ color: active ? colors.text : colors.muted, fontSize: 12, fontWeight: active ? '700' : '400' }}>{a.label}</Text>
-              </Pressable>
-            );
-          })}
+      <Pressable onPress={() => router.push('/appearance')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 18, padding: 18, opacity: pressed ? 0.7 : 1 })}>
+        <Ionicons name="color-palette-outline" size={20} color={colors.muted} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="h2">Aussehen</Txt>
+          <Txt variant="small">Farbe, Hell/Dunkel, Hintergründe, Herzchen-Effekt</Txt>
         </View>
-        <Txt variant="label">Hell / Dunkel</Txt>
-        <View style={{ flexDirection: 'row', backgroundColor: colors.cardAlt, borderRadius: 14, padding: 4 }}>
-          {([['system', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']] as [ThemeMode, string][]).map(([m, label]) => {
-            const active = (s.mode ?? 'system') === m;
-            return (
-              <Pressable key={m} onPress={() => updateSettings({ mode: m })} style={{ flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 11, backgroundColor: active ? colors.card : 'transparent' }}>
-                <Text style={{ color: active ? colors.text : colors.muted, fontWeight: '700' }}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
+        <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+      </Pressable>
 
       <Card style={{ gap: 12 }}>
         <Txt variant="h2">Benachrichtigungen</Txt>
@@ -120,10 +101,10 @@ export default function Settings() {
             <Row label="Zeitkapsel kann geöffnet werden" value={nfy.capsules} onChange={(v) => void setNotify({ capsules: v })} />
             <Row label="Frage des Tages" sub="Abends um 20 Uhr" value={nfy.question} onChange={(v) => void setNotify({ question: v })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>Uhrzeit morgens</Text>
+              <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>Uhrzeit morgens</Text>
               {[7, 8, 9, 10, 12].map((h) => (
-                <Pressable key={h} onPress={() => void setNotify({ hour: h })} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: nfy.hour === h ? colors.primary : colors.cardAlt }}>
-                  <Text style={{ color: nfy.hour === h ? '#fff' : colors.text, fontWeight: '700' }}>{h}</Text>
+                <Pressable key={h} onPress={() => void setNotify({ hour: h })} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: nfy.hour === h ? colors.text : colors.cardAlt }}>
+                  <Text style={{ color: nfy.hour === h ? colors.bg : colors.text, fontFamily: font.sansSemi }}>{h}</Text>
                 </Pressable>
               ))}
             </View>
@@ -152,7 +133,7 @@ export default function Settings() {
               const incoming = await pickPackage();
               if (!incoming) return;
               const n = mergeData(incoming);
-              notify('Übernommen ❤️', `${n.memories} Erinnerung(en), ${n.ideas} Bucketlist-Einträge und ${n.capsules} Zeitkapsel(n) wurden zusammengeführt.`);
+              notify('Übernommen', `${n.memories} Erinnerung(en), ${n.ideas} Bucketlist-Einträge und ${n.capsules} Zeitkapsel(n) wurden zusammengeführt.`);
             })
           }
         />
@@ -161,8 +142,8 @@ export default function Settings() {
       <Card style={{ gap: 12 }}>
         <Txt variant="h2">Sichern</Txt>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-          <Ionicons name="shield-checkmark" size={20} color={colors.primary} style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, color: colors.muted, fontSize: 14, lineHeight: 20 }}>
+          <Ionicons name="shield-checkmark-outline" size={18} color={colors.muted} style={{ marginTop: 2 }} />
+          <Text style={{ fontFamily: font.sans, flex: 1, color: colors.muted, fontSize: 14, lineHeight: 20 }}>
             Alles ({data.memories.length} Erinnerungen, {photoCount} Fotos) liegt nur in dieser App. Wird sie gelöscht oder das Handy getauscht, ist es weg – also ab und zu ein Backup machen, z. B. in „Download“.
           </Text>
         </View>
@@ -200,8 +181,8 @@ function Row({ label, sub, value, onChange }: { label: string; sub?: string; val
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 15.5 }}>{label}</Text>
-        {sub ? <Text style={{ color: colors.muted, fontSize: 12.5 }}>{sub}</Text> : null}
+        <Text style={{ fontFamily: font.sans, color: colors.text, fontSize: 15.5 }}>{label}</Text>
+        {sub ? <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 12.5 }}>{sub}</Text> : null}
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
     </View>

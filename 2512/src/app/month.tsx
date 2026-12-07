@@ -10,7 +10,7 @@ import { dateKey, monthName, parseKey } from '../lib/date';
 import { shareViewAsImage } from '../lib/shareImage';
 import { photoUri } from '../lib/storage';
 import { sortMemories, useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { font, useTheme } from '../lib/theme';
 
 /** YYYY-MM of today */
 export function monthKey(d: string = dateKey()) {
@@ -73,8 +73,8 @@ export default function MonthCollage() {
       {list.length ? (
         <>
           <View ref={ref} collapsable={false} style={{ width: W, backgroundColor: '#FFFDF9', padding: 12, paddingTop: 18 }}>
-            <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '800', letterSpacing: 1.5 }}>MONATSRÜCKBLICK</Text>
-            <Text style={{ color: '#2A1C20', fontSize: 28, fontWeight: '800', marginBottom: 12 }}>{title}</Text>
+            <Text style={{ color: colors.primary, fontSize: 13, fontFamily: font.sansSemi, letterSpacing: 1.5 }}>MONATSRÜCKBLICK</Text>
+            <Text style={{ color: '#2A1C20', fontSize: 28, fontFamily: font.sansSemi, marginBottom: 12 }}>{title}</Text>
             {n ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: G }}>
                 {photos.map((p, i) => {
@@ -85,16 +85,16 @@ export default function MonthCollage() {
             ) : null}
             <View style={{ marginTop: 14, gap: 3 }}>
               {list.slice(0, 6).map((m) => (
-                <Text key={m.id} style={{ color: '#2A1C20', fontSize: 14 }} numberOfLines={1}>
-                  <Text style={{ color: colors.primary, fontWeight: '800' }}>{parseKey(m.date).getDate()}.  </Text>
+                <Text key={m.id} style={{ fontFamily: font.sans, color: '#2A1C20', fontSize: 14 }} numberOfLines={1}>
+                  <Text style={{ color: colors.primary, fontFamily: font.sansSemi }}>{parseKey(m.date).getDate()}.  </Text>
                   {m.title}
                 </Text>
               ))}
-              {list.length > 6 ? <Text style={{ color: '#8B777C', fontSize: 13 }}>… und {list.length - 6} mehr</Text> : null}
+              {list.length > 6 ? <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 13 }}>… und {list.length - 6} mehr</Text> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
               <Ionicons name="heart" size={13} color={colors.primary} />
-              <Text style={{ color: '#8B777C', fontSize: 12, fontWeight: '700' }}>2512 · {list.length} {list.length === 1 ? 'Erinnerung' : 'Erinnerungen'} · {photoTotal} Fotos</Text>
+              <Text style={{ color: '#8B777C', fontSize: 12, fontFamily: font.sansSemi }}>2512 · {list.length} {list.length === 1 ? 'Erinnerung' : 'Erinnerungen'} · {photoTotal} Fotos</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
@@ -105,7 +105,7 @@ export default function MonthCollage() {
             {list.map((m) => (
               <Pressable key={m.id} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
                 <Ionicons name="chevron-forward-circle-outline" size={18} color={colors.primary} />
-                <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>{m.title}</Text>
+                <Text style={{ fontFamily: font.sans, color: colors.text, flex: 1 }} numberOfLines={1}>{m.title}</Text>
               </Pressable>
             ))}
           </View>

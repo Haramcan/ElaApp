@@ -23,7 +23,7 @@ export default function Plans() {
   const lockedCaps = data.capsules.filter((c) => c.openAt > today).length;
 
   return (
-    <Page title="Pläne" kicker="Was noch kommt">
+    <Page title="Pläne" kicker="Was noch kommt" bg="plans">
       <Pressable onPress={() => router.push('/question')} style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, gap: 10, opacity: pressed ? 0.8 : 1 })}>
         <Txt variant="label" color={colors.primary}>Frage des Tages</Txt>
         <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 22, lineHeight: 29 }}>{question}</Text>

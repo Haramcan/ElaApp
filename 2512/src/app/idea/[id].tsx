@@ -11,7 +11,7 @@ import { countdown, dateKey, daysBetween } from '../../lib/date';
 import { euro, listInfo, PACKING_DEFAULTS } from '../../lib/ideas';
 import { uid } from '../../lib/storage';
 import { useStore } from '../../lib/store';
-import { radius, useTheme } from '../../lib/theme';
+import { font, radius, useTheme } from '../../lib/theme';
 import type { TripPlan } from '../../lib/types';
 
 const EMPTY_TRIP: TripPlan = { expenses: [], checklist: [] };
@@ -80,21 +80,21 @@ export default function IdeaDetail() {
 
   const markDone = () => {
     setIdeaDone(idea.id, !idea.done);
-    if (!idea.done) confirm('Erledigt! 🎉', 'Gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', planAsDate);
+    if (!idea.done) confirm('Erledigt', 'Gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', planAsDate);
   };
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name={info.icon} size={18} color={colors.primary} />
-        <Txt variant="label" color={colors.primary}>{info.label}{idea.done ? ' · erledigt ✓' : ''}</Txt>
+        <Ionicons name={info.icon} size={16} color={colors.muted} />
+        <Txt variant="label">{info.label}{idea.done ? ' · erledigt ✓' : ''}</Txt>
       </View>
       <Field label="Titel" value={idea.text} onChangeText={(text) => updateIdea(idea.id, { text })} icon="text" />
       {idea.list !== 'dates' ? (
         <Pressable onPress={() => setPickPlace(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, opacity: pressed ? 0.75 : 1 })}>
           <Ionicons name={idea.geo ? 'location' : 'location-outline'} size={20} color={colors.primary} />
-          <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{idea.geo ? 'Auf der Karte markiert' : 'Noch nicht auf der Karte'}</Text>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{idea.geo ? 'Ändern' : 'Ort wählen'}</Text>
+          <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{idea.geo ? 'Auf der Karte markiert' : 'Noch nicht auf der Karte'}</Text>
+          <Text style={{ color: colors.primary, fontFamily: font.sansSemi }}>{idea.geo ? 'Ändern' : 'Ort wählen'}</Text>
         </Pressable>
       ) : null}
       <PlaceSearchModal visible={pickPlace} initial={idea.text} onClose={() => setPickPlace(false)} onPick={(p) => { updateIdea(idea.id, { geo: p.geo }); setPickPlace(false); }} />
@@ -104,10 +104,9 @@ export default function IdeaDetail() {
         <DateField label={isTravel ? 'Hinreise' : 'Datum'} value={trip.date} onChange={(v) => setTrip({ date: v })} allowClear />
         {isTravel ? <DateField label="Rückreise" value={trip.endDate} onChange={(v) => setTrip({ endDate: v })} allowClear /> : null}
         {trip.date && trip.date >= today ? (
-          <View style={{ backgroundColor: colors.primary, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="hourglass" size={22} color="#fff" />
-            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', flex: 1 }}>{countdown(trip.date)}</Text>
-            {trip.endDate && trip.endDate >= trip.date ? <Text style={{ color: 'rgba(255,255,255,0.9)' }}>{daysBetween(trip.date, trip.endDate) + 1} Tage</Text> : null}
+          <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline, paddingVertical: 14, alignItems: 'center', gap: 2 }}>
+            <Text style={{ color: colors.text, fontSize: 26, fontFamily: font.serifItalic }}>{countdown(trip.date)}</Text>
+            {trip.endDate && trip.endDate >= trip.date ? <Text style={{ fontFamily: font.sans, color: colors.muted }}>{daysBetween(trip.date, trip.endDate) + 1} Tage unterwegs</Text> : null}
           </View>
         ) : null}
       </Card>
@@ -115,7 +114,7 @@ export default function IdeaDetail() {
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="h2" style={{ flex: 1 }}>Budget</Txt>
-          {trip.budget ? <Text style={{ color: spent > trip.budget ? colors.danger : colors.muted, fontWeight: '700' }}>{euro(spent)} / {euro(trip.budget)}</Text> : spent ? <Text style={{ color: colors.muted, fontWeight: '700' }}>{euro(spent)}</Text> : null}
+          {trip.budget ? <Text style={{ color: spent > trip.budget ? colors.danger : colors.muted, fontFamily: font.sansSemi }}>{euro(spent)} / {euro(trip.budget)}</Text> : spent ? <Text style={{ color: colors.muted, fontFamily: font.sansSemi }}>{euro(spent)}</Text> : null}
         </View>
         <Field label="Geplantes Budget (€)" value={budgetText} onChangeText={(t) => { setBudgetText(t); setTrip({ budget: parseAmount(t) }); }} keyboardType="decimal-pad" placeholder="z. B. 800" icon="wallet-outline" />
         {trip.budget ? (
@@ -125,15 +124,15 @@ export default function IdeaDetail() {
         ) : null}
         {trip.expenses.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{e.label}</Text>
-            <Text style={{ color: colors.text, fontWeight: '700' }}>{euro(e.amount)}</Text>
+            <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{e.label}</Text>
+            <Text style={{ color: colors.text, fontFamily: font.sansSemi }}>{euro(e.amount)}</Text>
             <IconButton icon="close" size={16} color={colors.muted} onPress={() => setTrip({ expenses: trip.expenses.filter((x) => x.id !== e.id) })} style={{ width: 30, height: 30 }} label="Entfernen" />
           </View>
         ))}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TextInput value={expLabel} onChangeText={setExpLabel} placeholder="Ausgabe, z. B. Flug" placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
-          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder="€" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ width: 80, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
-          <IconButton icon="add-circle" size={30} color={colors.primary} onPress={addExpense} label="Ausgabe hinzufügen" />
+          <TextInput value={expLabel} onChangeText={setExpLabel} placeholder="Ausgabe, z. B. Flug" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder="€" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, width: 80, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <IconButton icon="add" size={24} color={colors.text} onPress={addExpense} label="Ausgabe hinzufügen" />
         </View>
         {trip.budget && spent <= trip.budget && spent > 0 ? <Txt variant="small">Noch {euro(trip.budget - spent)} übrig.</Txt> : null}
       </Card>
@@ -141,20 +140,20 @@ export default function IdeaDetail() {
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="h2" style={{ flex: 1 }}>{isTravel ? 'Packliste' : 'Checkliste'}</Txt>
-          {trip.checklist.length ? <Text style={{ color: colors.muted, fontWeight: '700' }}>{packed}/{trip.checklist.length}</Text> : null}
+          {trip.checklist.length ? <Text style={{ color: colors.muted, fontFamily: font.sansSemi }}>{packed}/{trip.checklist.length}</Text> : null}
         </View>
         {trip.checklist.map((c) => (
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Pressable hitSlop={8} onPress={() => setTrip({ checklist: trip.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)) })}>
               <Ionicons name={c.done ? 'checkbox' : 'square-outline'} size={24} color={c.done ? colors.primary : colors.muted} />
             </Pressable>
-            <Text style={{ flex: 1, color: c.done ? colors.muted : colors.text, fontSize: 15, textDecorationLine: c.done ? 'line-through' : 'none' }}>{c.text}</Text>
+            <Text style={{ fontFamily: font.sans, flex: 1, color: c.done ? colors.muted : colors.text, fontSize: 15, textDecorationLine: c.done ? 'line-through' : 'none' }}>{c.text}</Text>
             <IconButton icon="close" size={16} color={colors.muted} onPress={() => setTrip({ checklist: trip.checklist.filter((x) => x.id !== c.id) })} style={{ width: 30, height: 30 }} label="Entfernen" />
           </View>
         ))}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TextInput value={newItem} onChangeText={setNewItem} onSubmitEditing={() => { addItem(newItem); setNewItem(''); }} returnKeyType="done" placeholder={isTravel ? 'Was muss mit?' : 'Was ist noch zu tun?'} placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
-          <IconButton icon="add-circle" size={30} color={colors.primary} onPress={() => { addItem(newItem); setNewItem(''); }} label="Hinzufügen" />
+          <TextInput value={newItem} onChangeText={setNewItem} onSubmitEditing={() => { addItem(newItem); setNewItem(''); }} returnKeyType="done" placeholder={isTravel ? 'Was muss mit?' : 'Was ist noch zu tun?'} placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <IconButton icon="add" size={24} color={colors.text} onPress={() => { addItem(newItem); setNewItem(''); }} label="Hinzufügen" />
         </View>
         {isTravel ? (
           <Button

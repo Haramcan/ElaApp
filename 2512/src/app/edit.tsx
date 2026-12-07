@@ -16,7 +16,7 @@ import { KINDS } from '../lib/kinds';
 import { resolveSong } from '../lib/song';
 import { addPhotos, deleteMedia, photoUri, type PhotoSource } from '../lib/storage';
 import { usePeople, useStore } from '../lib/store';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 import type { GeoPoint, MemoryKind, Person, Perspective, Song } from '../lib/types';
 
 function notify(title: string, msg: string) {
@@ -153,7 +153,7 @@ export default function EditMemory() {
                 <Image source={{ uri: photoUri(p) }} style={{ flex: 1 }} contentFit="cover" />
                 {cover === i ? (
                   <View style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                    <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>Titelbild</Text>
+                    <Text style={{ color: colors.onPrimary, fontSize: 11, fontFamily: font.sansSemi }}>Titelbild</Text>
                   </View>
                 ) : null}
                 <Pressable onPress={() => removePhoto(i)} hitSlop={6} style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
@@ -171,9 +171,9 @@ export default function EditMemory() {
         <DateField label="Datum" value={date} onChange={(v) => v && setDate(v)} />
         {isFuture ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 12 }}>
-              <Ionicons name="hourglass-outline" size={18} color={colors.primary} />
-              <Text style={{ flex: 1, color: colors.primary, fontWeight: '600' }}>Datum in der Zukunft → wird als geplantes Date mit Countdown angezeigt.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 2 }}>
+              <Ionicons name="hourglass-outline" size={16} color={colors.muted} />
+              <Text style={{ flex: 1, color: colors.muted, fontFamily: font.sans, fontSize: 13.5 }}>Datum in der Zukunft → wird als geplantes Date mit Countdown angezeigt.</Text>
             </View>
             <TimeField value={time} onChange={setTime} />
           </>
@@ -193,20 +193,20 @@ export default function EditMemory() {
         <View style={{ gap: 6 }}>
           <Txt variant="label">Lied des Tages</Txt>
           {song ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 10 }}>
               {song.thumb ? <Image source={{ uri: song.thumb }} style={{ width: 44, height: 44, borderRadius: 6 }} /> : <Ionicons name="musical-notes" size={26} color={colors.primary} />}
-              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontWeight: '600' }} numberOfLines={2}>{song.title || song.url}</Text>
+              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sansSemi }} numberOfLines={2}>{song.title || song.url}</Text>
               <Pressable onPress={() => setSong(undefined)} hitSlop={8}>
                 <Ionicons name="close-circle" size={22} color={colors.muted} />
               </Pressable>
             </View>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingLeft: 14, paddingRight: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingLeft: 14, paddingRight: 6 }}>
               <Ionicons name="musical-notes-outline" size={18} color={colors.muted} />
-              <TextInput value={songInput} onChangeText={setSongInput} onSubmitEditing={() => void applySong()} returnKeyType="done" placeholder="Spotify-Link einfügen oder Songname" placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
+              <TextInput value={songInput} onChangeText={setSongInput} onSubmitEditing={() => void applySong()} returnKeyType="done" placeholder="Spotify-Link einfügen oder Songname" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
               {songBusy ? <ActivityIndicator color={colors.primary} /> : songInput.trim() ? (
-                <Pressable onPress={() => void applySong()} style={{ backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>OK</Text>
+                <Pressable onPress={() => void applySong()} style={{ backgroundColor: colors.text, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
+                  <Text style={{ color: colors.bg, fontFamily: font.sansSemi }}>OK</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -222,14 +222,14 @@ export default function EditMemory() {
           {(['a', 'b'] as Person[]).map((who) => {
             const p = persp[who] ?? {};
             return (
-              <View key={who} style={{ backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
+              <View key={who} style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 12, gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: who === 'a' ? colors.primary : colors.text, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: who === 'a' ? '#fff' : colors.bg, fontWeight: '800' }}>{people[who].slice(0, 1).toUpperCase()}</Text>
+                    <Text style={{ color: who === 'a' ? colors.onPrimary : colors.bg, fontFamily: font.sansSemi }}>{people[who].slice(0, 1).toUpperCase()}</Text>
                   </View>
-                  <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }}>{people[who]}</Text>
+                  <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>{people[who]}</Text>
                 </View>
-                <TextInput value={p.text ?? ''} onChangeText={(text) => setP(who, { text })} multiline placeholder={`Was ${people[who]} an dem Tag dachte …`} placeholderTextColor={colors.muted} style={{ color: colors.text, fontSize: 15.5, minHeight: 70, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
+                <TextInput value={p.text ?? ''} onChangeText={(text) => setP(who, { text })} multiline placeholder={`Was ${people[who]} an dem Tag dachte …`} placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, color: colors.text, fontSize: 15.5, minHeight: 70, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
                 {p.voice ? (
                   <VoicePlayer name={p.voice} sec={p.voiceSec} onDelete={() => setP(who, { voice: undefined, voiceSec: undefined })} />
                 ) : Platform.OS !== 'web' ? (
@@ -246,16 +246,16 @@ export default function EditMemory() {
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} hitSlop={4} onPress={() => setRating(rating === n ? 0 : n)} accessibilityLabel={`${n} Herzen`}>
-                  <Ionicons name={n <= rating ? 'heart' : 'heart-outline'} size={34} color={colors.primary} />
+                  <Ionicons name={n <= rating ? 'heart' : 'heart-outline'} size={30} color={n <= rating ? colors.primary : colors.faint} />
                 </Pressable>
               ))}
             </View>
           </View>
         ) : null}
 
-        <Pressable onPress={() => setFavorite(!favorite)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
-          <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={colors.primary} />
-          <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16 }}>Als Favorit markieren</Text>
+        <Pressable onPress={() => setFavorite(!favorite)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14 }}>
+          <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={20} color={favorite ? colors.primary : colors.muted} />
+          <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 16 }}>Als Favorit markieren</Text>
           <Ionicons name={favorite ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={favorite ? colors.primary : colors.muted} />
         </Pressable>
 
@@ -271,10 +271,10 @@ function AddTile({ icon, label, onPress, disabled }: { icon: 'images' | 'camera'
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => ({ width: 110, height: 140, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ width: 110, height: 140, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 })}
     >
-      <Ionicons name={icon} size={28} color={colors.primary} />
-      <Text style={{ color: colors.primary, fontWeight: '700' }}>{label}</Text>
+      <Ionicons name={icon} size={24} color={colors.muted} />
+      <Text style={{ color: colors.muted, fontFamily: font.sansMedium, fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
 }

@@ -3,14 +3,18 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font, useTheme } from '../lib/theme';
+import type { BgPage } from '../lib/types';
+import { PageBackground } from './Background';
 import { Txt } from './ui';
 
 /** tab page with a large serif title */
-export function Page({ title, kicker, right, children }: { title: string; kicker?: string; right?: React.ReactNode; children: React.ReactNode }) {
+export function Page({ title, kicker, right, children, bg }: { title: string; kicker?: string; right?: React.ReactNode; children: React.ReactNode; bg?: BgPage }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 18, paddingHorizontal: 20, paddingBottom: 40, gap: 26 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    {bg ? <PageBackground page={bg} /> : null}
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 18, paddingHorizontal: 20, paddingBottom: 40, gap: 26 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 4 }}>
           {kicker ? <Txt variant="label">{kicker}</Txt> : null}
@@ -20,6 +24,7 @@ export function Page({ title, kicker, right, children }: { title: string; kicker
       </View>
       {children}
     </ScrollView>
+    </View>
   );
 }
 

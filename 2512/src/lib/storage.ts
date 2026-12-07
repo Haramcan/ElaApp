@@ -128,8 +128,9 @@ export async function addPhotos(source: PhotoSource, multiple = true): Promise<s
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'>): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { settings?: Settings }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
+  for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   for (const m of data.memories) {
     m.photos.forEach((name) => out.push({ folder: 'photos', name }));
     for (const p of Object.values(m.perspectives ?? {})) if (p?.voice) out.push({ folder: 'audio', name: p.voice });

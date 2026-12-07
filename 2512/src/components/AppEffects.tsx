@@ -7,7 +7,7 @@ import { AppState, Platform, Text, View } from 'react-native';
 import { dateKey } from '../lib/date';
 import { setupNotificationHandler, syncNotifications } from '../lib/notifications';
 import { useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { font, useTheme } from '../lib/theme';
 import { updateWidget } from '../lib/widgetData';
 import { Button } from './ui';
 
@@ -92,8 +92,8 @@ export function LockGate({ children }: { children: React.ReactNode }) {
       {children}
       {locked && enabled ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 30 }}>
-          <Text style={{ fontSize: 46, color: colors.primary, fontWeight: '800' }}>2512</Text>
-          <Text style={{ color: colors.muted, fontSize: 15 }}>Eure Erinnerungen sind geschützt.</Text>
+          <Text style={{ fontSize: 44, color: colors.text, fontFamily: font.serifItalic }}>2512</Text>
+          <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 15 }}>Eure Erinnerungen sind geschützt.</Text>
           <Button title="Entsperren" icon="finger-print" onPress={() => void unlock()} />
         </View>
       ) : null}

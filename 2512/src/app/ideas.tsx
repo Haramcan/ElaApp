@@ -10,8 +10,9 @@ import { countdown, dateKey } from '../lib/date';
 import { useGeocodeIdeas } from '../lib/geo';
 import { euro, LISTS, listInfo, SUGGESTIONS } from '../lib/ideas';
 import { kindInfo } from '../lib/kinds';
+import { PageBackground } from '../components/Background';
 import { useStore } from '../lib/store';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 import type { BucketList, Idea } from '../lib/types';
 
 function ask(title: string, msg: string, yes: string, onYes: () => void, onNo?: () => void) {
@@ -65,7 +66,7 @@ export default function Ideas() {
     if (pick?.id === idea.id) setPick(null);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const l = listInfo(idea.list);
-    ask('Erledigt! 🎉', 'Wollt ihr gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', () =>
+    ask('Erledigt', 'Wollt ihr gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', () =>
       router.push({ pathname: '/edit', params: { title: idea.text, kind: idea.kind ?? l.kind, place: idea.list === 'dates' ? '' : idea.text } }),
     );
   };
@@ -73,6 +74,8 @@ export default function Ideas() {
   const remove = (idea: Idea) => ask('Idee löschen?', `„${idea.text}“`, 'Löschen', () => deleteIdea(idea.id));
 
   return (
+    <View style={{ flex: 1 }}>
+    <PageBackground page="ideas" />
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 4 }}>
         {LISTS.map((l) => {
@@ -80,35 +83,35 @@ export default function Ideas() {
           const active = list === l.value;
           return (
             <Pressable key={l.value} onPress={() => switchList(l.value)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.sm + 2, backgroundColor: active ? colors.card : 'transparent' }}>
-              <Ionicons name={l.icon} size={18} color={active ? colors.primary : colors.muted} />
-              <Text style={{ color: active ? colors.text : colors.muted, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{l.label}{n ? ` · ${n}` : ''}</Text>
+              <Ionicons name={l.icon} size={17} color={active ? colors.text : colors.faint} />
+              <Text style={{ color: active ? colors.text : colors.muted, fontFamily: font.sansSemi, fontSize: 13 }} numberOfLines={1}>{l.label}{n ? ` · ${n}` : ''}</Text>
             </Pressable>
           );
         })}
       </View>
       <Txt variant="small">{info.hint} Abgehakt wird daraus eine Erinnerung.</Txt>
 
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingLeft: 14, paddingRight: 6 }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" placeholder={info.placeholder} placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
-        <IconButton icon="add-circle" color={colors.primary} size={30} onPress={add} label="Hinzufügen" />
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, paddingLeft: 14, paddingRight: 6 }}>
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" placeholder={info.placeholder} placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 }} />
+        <IconButton icon="add" color={colors.text} size={24} onPress={add} label="Hinzufügen" />
       </View>
 
       {open.length ? (
-        <Pressable onPress={random} style={({ pressed }) => ({ backgroundColor: colors.primary, borderRadius: radius.lg, padding: 18, gap: 6, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable onPress={random} style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, gap: 8, opacity: pressed ? 0.85 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="dice" size={22} color="#fff" />
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>{info.random}</Text>
+            <Ionicons name="dice-outline" size={20} color={colors.primary} />
+            <Text style={{ color: colors.muted, fontFamily: font.sansMedium, fontSize: 12, letterSpacing: 1.3 }}>{info.random.toUpperCase()}</Text>
           </View>
           {pick ? (
             <View style={{ gap: 10 }}>
-              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{pick.text}</Text>
+              <Text style={{ color: colors.text, fontSize: 24, lineHeight: 30, fontFamily: font.serif }}>{pick.text}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <MiniBtn label="Nochmal" icon="shuffle" onPress={random} />
                 <MiniBtn label="Gemacht!" icon="checkmark" onPress={() => complete(pick)} />
               </View>
             </View>
           ) : (
-            <Text style={{ color: 'rgba(255,255,255,0.9)' }}>Antippen – der Zufall wählt aus euren {open.length} Einträgen.</Text>
+            <Text style={{ fontFamily: font.sans, fontSize: 14, color: colors.muted }}>Antippen – der Zufall wählt aus euren {open.length} Einträgen.</Text>
           )}
         </Pressable>
       ) : null}
@@ -139,6 +142,7 @@ export default function Ideas() {
         </View>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 
@@ -148,19 +152,19 @@ function IdeaRow({ idea, onCheck, onDelete, onOpen }: { idea: Idea; onCheck: () 
   const t = idea.trip;
   const meta = [
     kind?.label,
-    t?.date && t.date >= dateKey() ? `📅 ${countdown(t.date)}` : undefined,
-    t?.checklist.length ? `☑ ${t.checklist.filter((c) => c.done).length}/${t.checklist.length}` : undefined,
-    t?.budget ? `💶 ${euro(t.budget)}` : undefined,
-    idea.geo && idea.list !== 'dates' ? '📍' : undefined,
+    t?.date && t.date >= dateKey() ? countdown(t.date) : undefined,
+    t?.checklist.length ? `${t.checklist.filter((c) => c.done).length}/${t.checklist.length} gepackt` : undefined,
+    t?.budget ? euro(t.budget) : undefined,
+    undefined,
   ].filter(Boolean).join('  ·  ');
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, paddingRight: 4, paddingVertical: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingLeft: 12, paddingRight: 4, paddingVertical: 4 }}>
       <Pressable onPress={onCheck} hitSlop={8}>
         <Ionicons name={idea.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={idea.done ? colors.primary : colors.muted} />
       </Pressable>
       <Pressable onPress={onOpen} style={{ flex: 1, paddingVertical: 8 }}>
-        <Text style={{ color: idea.done ? colors.muted : colors.text, fontSize: 15.5, textDecorationLine: idea.done ? 'line-through' : 'none' }}>{idea.text}</Text>
-        {meta ? <Text style={{ color: colors.muted, fontSize: 12.5 }}>{meta}</Text> : null}
+        <Text style={{ fontFamily: font.sans, color: idea.done ? colors.muted : colors.text, fontSize: 15.5, textDecorationLine: idea.done ? 'line-through' : 'none' }}>{idea.text}</Text>
+        {meta ? <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 12.5 }}>{meta}</Text> : null}
       </Pressable>
       <Ionicons name="chevron-forward" size={16} color={colors.muted} />
       <IconButton icon="trash-outline" size={18} color={colors.muted} onPress={onDelete} label="Löschen" />
@@ -169,10 +173,11 @@ function IdeaRow({ idea, onCheck, onDelete, onOpen }: { idea: Idea; onCheck: () 
 }
 
 function MiniBtn({ label, icon, onPress }: { label: string; icon: 'shuffle' | 'checkmark'; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.22)', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, opacity: pressed ? 0.7 : 1 })}>
-      <Ionicons name={icon} size={16} color="#fff" />
-      <Text style={{ color: '#fff', fontWeight: '700' }}>{label}</Text>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={icon} size={15} color={colors.text} />
+      <Text style={{ color: colors.text, fontFamily: font.sansMedium }}>{label}</Text>
     </Pressable>
   );
 }

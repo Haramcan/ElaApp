@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Txt } from '../components/ui';
 import { dateKey, formatShort } from '../lib/date';
 import { questionFor, randomQuestion } from '../lib/questions';
+import { PageBackground } from '../components/Background';
 import { usePeople, useStore } from '../lib/store';
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 import type { Person } from '../lib/types';
 
 export default function QuestionOfTheDay() {
@@ -38,14 +39,16 @@ export default function QuestionOfTheDay() {
   };
 
   return (
+    <View style={{ flex: 1 }}>
+    <PageBackground page="question" />
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-      <View style={{ backgroundColor: colors.primary, borderRadius: radius.xl, padding: 22, gap: 10 }}>
-        <Text style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '700', letterSpacing: 0.6, fontSize: 12.5 }}>FRAGE DES TAGES · {formatShort(today).toUpperCase()}</Text>
-        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800', lineHeight: 31 }}>{question}</Text>
+      <View style={{ backgroundColor: colors.card, borderRadius: radius.xl, padding: 24, gap: 12 }}>
+        <Text style={{ color: colors.primary, fontFamily: font.sansMedium, letterSpacing: 1.4, fontSize: 11.5 }}>FRAGE DES TAGES · {formatShort(today).toUpperCase()}</Text>
+        <Text style={{ color: colors.text, fontSize: 27, fontFamily: font.serif, lineHeight: 34, letterSpacing: -0.3 }}>{question}</Text>
         {!entry?.a && !entry?.b ? (
-          <Pressable onPress={shuffle} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
-            <Ionicons name="shuffle" size={15} color="#fff" />
-            <Text style={{ color: '#fff', fontWeight: '700' }}>Andere Frage</Text>
+          <Pressable onPress={shuffle} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
+            <Ionicons name="shuffle" size={14} color={colors.muted} />
+            <Text style={{ color: colors.muted, fontFamily: font.sansMedium }}>Andere Frage</Text>
           </Pressable>
         ) : null}
       </View>
@@ -54,9 +57,9 @@ export default function QuestionOfTheDay() {
         <View style={{ gap: 10 }}>
           <Txt variant="label">Eure Antworten</Txt>
           {(['a', 'b'] as Person[]).map((p) => (
-            <Card key={p} style={{ gap: 4, borderLeftWidth: 4, borderLeftColor: p === 'a' ? colors.primary : colors.text }}>
+            <Card key={p} style={{ gap: 4, borderLeftWidth: 2, borderLeftColor: p === 'a' ? colors.primary : colors.faint }}>
               <Txt variant="label">{people[p]}</Txt>
-              <Txt>{entry![p]}</Txt>
+              <Txt variant="quote">„{entry![p]}“</Txt>
             </Card>
           ))}
         </View>
@@ -70,17 +73,17 @@ export default function QuestionOfTheDay() {
               <Card key={p} style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Ionicons name={done ? 'checkmark-circle' : 'person-circle-outline'} size={26} color={done ? colors.primary : colors.muted} />
-                  <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontWeight: '700', fontSize: 16 }}>{people[p]}</Text>
+                  <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sansSemi, fontSize: 16 }}>{people[p]}</Text>
                   {!active ? (
                     <Pressable onPress={() => { setWho(p); setDraft(''); }}>
-                      <Text style={{ color: colors.primary, fontWeight: '700' }}>{done ? 'Ändern' : 'Antworten'}</Text>
+                      <Text style={{ color: colors.primary, fontFamily: font.sansSemi }}>{done ? 'Ändern' : 'Antworten'}</Text>
                     </Pressable>
                   ) : null}
                 </View>
-                {done && !active ? <Txt variant="small">Beantwortet 🤫 – wird aufgedeckt, wenn beide fertig sind.</Txt> : null}
+                {done && !active ? <Txt variant="small">Beantwortet – wird aufgedeckt, wenn beide fertig sind.</Txt> : null}
                 {active ? (
                   <>
-                    <TextInput autoFocus value={draft} onChangeText={setDraft} multiline placeholder="Deine Antwort …" placeholderTextColor={colors.muted} style={{ color: colors.text, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
+                    <TextInput autoFocus value={draft} onChangeText={setDraft} multiline placeholder="Deine Antwort …" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, color: colors.text, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
                     <Button title="Antwort speichern" icon="lock-closed" onPress={save} disabled={!draft.trim()} />
                   </>
                 ) : null}
@@ -96,10 +99,10 @@ export default function QuestionOfTheDay() {
           {past.map((a) => (
             <Card key={a.date} style={{ gap: 8 }}>
               <Txt variant="small">{formatShort(a.date)}</Txt>
-              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }}>{a.question}</Text>
+              <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 18, lineHeight: 24 }}>{a.question}</Text>
               {(['a', 'b'] as Person[]).map((p) => (a[p] ? (
-                <Text key={p} style={{ color: colors.text, fontSize: 14.5 }}>
-                  <Text style={{ color: p === 'a' ? colors.primary : colors.muted, fontWeight: '700' }}>{people[p]}: </Text>
+                <Text key={p} style={{ fontFamily: font.sans, color: colors.text, fontSize: 14.5 }}>
+                  <Text style={{ color: p === 'a' ? colors.primary : colors.muted, fontFamily: font.sansSemi }}>{people[p]}: </Text>
                   {a[p]}
                 </Text>
               ) : null))}
@@ -108,5 +111,6 @@ export default function QuestionOfTheDay() {
         </View>
       ) : null}
     </ScrollView>
+    </View>
   );
 }

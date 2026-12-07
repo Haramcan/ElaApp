@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { radius, useTheme } from '../lib/theme';
+import { font, radius, useTheme } from '../lib/theme';
 import { Txt } from './ui';
 
 const SLOTS = Array.from({ length: 34 }, (_, i) => {
@@ -17,12 +17,12 @@ export function TimeField({ value, onChange }: { value?: string; onChange: (v: s
     <View style={{ gap: 6 }}>
       <Txt variant="label">Uhrzeit (optional)</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        <Pressable onPress={() => onChange(undefined)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: !value ? colors.primary : colors.card, borderWidth: 1, borderColor: !value ? colors.primary : colors.border }}>
-          <Ionicons name="close" size={16} color={!value ? '#fff' : colors.muted} />
+        <Pressable onPress={() => onChange(undefined)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: !value ? colors.text : colors.card }}>
+          <Ionicons name="close" size={16} color={!value ? colors.bg : colors.muted} />
         </Pressable>
         {SLOTS.map((t) => (
-          <Pressable key={t} onPress={() => onChange(t)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: value === t ? colors.primary : colors.card, borderWidth: 1, borderColor: value === t ? colors.primary : colors.border }}>
-            <Text style={{ color: value === t ? '#fff' : colors.text, fontWeight: '600' }}>{t}</Text>
+          <Pressable key={t} onPress={() => onChange(t)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: value === t ? colors.text : colors.card }}>
+            <Text style={{ color: value === t ? colors.bg : colors.text, fontFamily: font.sansSemi }}>{t}</Text>
           </Pressable>
         ))}
       </ScrollView>

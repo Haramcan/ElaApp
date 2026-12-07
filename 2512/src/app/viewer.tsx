@@ -8,6 +8,7 @@ import { ZoomImage } from '../components/ZoomImage';
 import { formatShort } from '../lib/date';
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
+import { font } from '../lib/theme';
 
 export default function Viewer() {
   const { id, index } = useLocalSearchParams<{ id: string; index?: string }>();
@@ -37,8 +38,8 @@ export default function Viewer() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center' }}>
         <IconButton icon="close" color="#fff" onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} label="Schließen" />
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>{memory.title}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5 }}>{formatShort(memory.date)} · {page + 1}/{memory.photos.length}</Text>
+          <Text style={{ color: '#fff', fontFamily: font.sansSemi }} numberOfLines={1}>{memory.title}</Text>
+          <Text style={{ fontFamily: font.sans, color: 'rgba(255,255,255,0.7)', fontSize: 12.5 }}>{formatShort(memory.date)} · {page + 1}/{memory.photos.length}</Text>
         </View>
         <View style={{ width: 42 }} />
       </View>
