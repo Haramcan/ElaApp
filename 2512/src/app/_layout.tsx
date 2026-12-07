@@ -66,6 +66,7 @@ function ThemedApp() {
             <Stack.Screen name="slideshow" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="year" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#100D0E' } }} />
             <Stack.Screen name="photobook" options={{ title: 'Fotobuch' }} />
+            <Stack.Screen name="sync" options={{ title: 'Abgleichen' }} />
             <Stack.Screen name="days" options={{ title: 'Wichtige Tage' }} />
             <Stack.Screen name="gifts" options={{ title: 'Wunschliste' }} />
             <Stack.Screen name="ideas" options={{ title: 'Bucketlist' }} />
