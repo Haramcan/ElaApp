@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "2512",
+    "slug": "app-2512",
+    "version": "1.0.0",
+    "scheme": "app2512",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FBF6F2",
+    "android": {
+      "package": "com.app2512.erinnerungen",
+      "adaptiveIcon": {
+        "backgroundColor": "#E0456B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "ios": {
+      "bundleIdentifier": "com.app2512.erinnerungen",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "2512 speichert eure Fotos zu den Erinnerungen.",
+        "NSCameraUsageDescription": "2512 nimmt Fotos für eure Erinnerungen auf."
+      }
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "2512 speichert eure Fotos zu den Erinnerungen.",
+          "cameraPermission": "2512 nimmt Fotos für eure Erinnerungen auf.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#FBF6F2",
+          "dark": { "backgroundColor": "#120E10" }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

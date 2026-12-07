@@ -1,0 +1,45 @@
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { FlatList, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { IconButton } from '../components/ui';
+import { formatShort } from '../lib/date';
+import { photoUri } from '../lib/storage';
+import { useStore } from '../lib/store';
+
+export default function Viewer() {
+  const { id, index } = useLocalSearchParams<{ id: string; index?: string }>();
+  const { data } = useStore();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const memory = data.memories.find((m) => m.id === id);
+  const start = Math.min(Number(index ?? 0) || 0, Math.max(0, (memory?.photos.length ?? 1) - 1));
+  const [page, setPage] = useState(start);
+  if (!memory) return null;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <FlatList
+        data={memory.photos}
+        horizontal
+        pagingEnabled
+        initialScrollIndex={start}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        showsHorizontalScrollIndicator={false}
+        keyExtractor={(p, i) => `${p}-${i}`}
+        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        renderItem={({ item }) => <Image source={{ uri: photoUri(item) }} style={{ width, height }} contentFit="contain" />}
+      />
+      <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center' }}>
+        <IconButton icon="close" color="#fff" onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} label="Schließen" />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>{memory.title}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5 }}>{formatShort(memory.date)} · {page + 1}/{memory.photos.length}</Text>
+        </View>
+        <View style={{ width: 42 }} />
+      </View>
+    </View>
+  );
+}

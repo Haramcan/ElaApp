@@ -9,7 +9,7 @@ WORK="${WORK_DIR:-$(mktemp -d)}"
 
 echo "› Copying project to $WORK"
 mkdir -p "$WORK"
-(cd "$ROOT" && tar --exclude=./node_modules --exclude=./.git --exclude=./android --exclude=./ios --exclude=./dist-apk -cf - .) | tar -xf - -C "$WORK"
+(cd "$ROOT" && tar --exclude=./node_modules --exclude=./.git --exclude=./android --exclude=./ios --exclude=./dist-apk --exclude=./2512 -cf - .) | tar -xf - -C "$WORK"
 ln -sfn "$ROOT/node_modules" "$WORK/node_modules"
 
 # without an Expo account there is no update server -> disable OTA updates in this build

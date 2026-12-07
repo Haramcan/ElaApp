@@ -76,6 +76,13 @@
     ],
     "setupFiles": [
       "./jest.setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/2512/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/2512/"
     ]
   }
 }
