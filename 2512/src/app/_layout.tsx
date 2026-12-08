@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StartAnimation } from '../components/Intro';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
@@ -79,6 +80,7 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
           </Stack>
+          <UpdateBanner />
           <StartAnimation />
         </TouchEffects>
       </LockGate>
