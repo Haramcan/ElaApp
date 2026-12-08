@@ -1,21 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HtmlView } from '../../components/HtmlView';
+import { HtmlView, type HtmlViewHandle } from '../../components/HtmlView';
 import { IconButton } from '../../components/ui';
 import { formatShort } from '../../lib/date';
-import { useGeocodeIdeas } from '../../lib/geo';
+import { reverseGeocode, useGeocodeIdeas } from '../../lib/geo';
 import { listInfo } from '../../lib/ideas';
 import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
 import { useStore } from '../../lib/store';
-import { font, useTheme } from '../../lib/theme';
+import { font, radius, useTheme } from '../../lib/theme';
+import type { BucketList, GeoPoint } from '../../lib/types';
 
 export default function MapScreen() {
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const { data } = useStore();
+  const params = useLocalSearchParams<{ focus?: string }>();
+  const { data, addIdeas } = useStore();
+  const web = useRef<HtmlViewHandle>(null);
+  const naming = useRef<Promise<string | undefined> | null>(null);
+  const [added, setAdded] = useState<string | undefined>();
+  const focus = added ?? params.focus;
+  // a spot tapped on the map: what should it become?
+  const [picked, setPicked] = useState<{ geo: GeoPoint; name: string; loading: boolean } | null>(null);
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [show, setShow] = useState({ memory: true, idea: true });
@@ -35,7 +42,14 @@ export default function MapScreen() {
 
   const onMessage = useCallback((raw: string) => {
     try {
-      const m = JSON.parse(raw) as { type: string; kind?: string; id?: string };
+      const m = JSON.parse(raw) as { type: string; kind?: string; id?: string; lat?: number; lng?: number };
+      if (m.type === 'pick' && typeof m.lat === 'number' && typeof m.lng === 'number') {
+        const geo = { lat: m.lat, lng: m.lng };
+        setPicked({ geo, name: '', loading: true });
+        naming.current = reverseGeocode(geo);
+        void naming.current.then((name) => setPicked((p) => (p && p.geo === geo ? { ...p, name: p.name || name || '', loading: false } : p)));
+        return;
+      }
       if (m.type !== 'open' || !m.id) return;
       if (m.kind === 'memory') router.push({ pathname: '/memory/[id]', params: { id: m.id } });
       else router.push({ pathname: '/idea/[id]', params: { id: m.id } });
@@ -44,21 +58,80 @@ export default function MapScreen() {
     }
   }, []);
 
+  const closePick = () => {
+    web.current?.run('window.clearPick&&clearPick()');
+    setPicked(null);
+  };
+  /** the typed name, or the looked-up one (waits for it if it is still on its way) */
+  const placeName = async () => (picked?.name.trim() || (picked?.loading ? ((await naming.current) ?? '') : '')).trim();
+  const saveIdea = async (list: BucketList) => {
+    if (!picked) return;
+    const name = await placeName();
+    const [id] = addIdeas([{ text: name || 'Ort auf der Karte', list, kind: listInfo(list).kind, geo: picked.geo }]);
+    setShow((s) => ({ ...s, idea: true }));
+    setAdded(id);
+    setPicked(null);
+  };
+  const saveMemory = async () => {
+    if (!picked) return;
+    const { geo } = picked;
+    const name = await placeName();
+    closePick();
+    router.push({ pathname: '/edit', params: { place: name, lat: String(geo.lat), lng: String(geo.lng) } });
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <HtmlView html={html} onMessage={onMessage} />
+      <HtmlView ref={web} html={html} onMessage={onMessage} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <IconButton icon="chevron-back" filled onPress={() => router.back()} label="Zurück" />
         <Toggle on={show.memory} label={`Erinnerungen · ${memPins.length}`} icon="heart" onPress={() => setShow((s) => ({ ...s, memory: !s.memory }))} />
         <Toggle on={show.idea} label={`Offen · ${ideaPins.length}`} icon="star" onPress={() => setShow((s) => ({ ...s, idea: !s.idea }))} dashed />
       </View>
-      {!memPins.length && !ideaPins.length ? (
+      {picked ? (
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 16 }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.border, elevation: 8, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="location" size={18} color={colors.primary} />
+              <Text style={{ flex: 1, color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>Diesen Ort merken</Text>
+              <Pressable onPress={closePick} hitSlop={10} accessibilityLabel="Abbrechen">
+                <Ionicons name="close" size={20} color={colors.muted} />
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 12 }}>
+              <TextInput value={picked.name} onChangeText={(name) => setPicked((p) => (p ? { ...p, name } : p))} placeholder={picked.loading ? 'Ort wird gesucht …' : 'Name des Ortes'} placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sans, fontSize: 15.5, paddingVertical: 11 }} />
+              {picked.loading ? <ActivityIndicator size="small" color={colors.muted} /> : null}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <PickButton icon="airplane-outline" label="Reiseziel" onPress={() => void saveIdea('reisen')} />
+              <PickButton icon="star-outline" label="Wunschort" onPress={() => void saveIdea('orte')} />
+              <PickButton icon="heart-outline" label="Erinnerung" onPress={() => void saveMemory()} />
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      ) : null}
+      {!picked && (memPins.length || ideaPins.length) ? (
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: insets.bottom + 34, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, opacity: 0.92, elevation: 3, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6 }}>
+          <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Auf die Karte tippen, um einen Ort zu merken</Text>
+        </View>
+      ) : null}
+      {!picked && !memPins.length && !ideaPins.length ? (
         <View style={{ position: 'absolute', bottom: insets.bottom + 24, left: 16, right: 16, backgroundColor: colors.card, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
           <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>Noch keine Orte auf der Karte</Text>
-          <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 13.5 }}>Beim Anlegen einer Erinnerung bei „Ort“ auf „Auf Karte“ tippen. Reiseziele und Wunschorte aus der Bucketlist erscheinen automatisch.</Text>
+          <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 13.5 }}>Tippe auf die Karte oder halte gedrückt, um einen Ort als Reiseziel, Wunschort oder Erinnerung zu merken. Reiseziele aus der Bucketlist erscheinen automatisch.</Text>
         </View>
       ) : null}
     </View>
+  );
+}
+
+function PickButton({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.cardAlt, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 12.5 }}>{label}</Text>
+    </Pressable>
   );
 }
 

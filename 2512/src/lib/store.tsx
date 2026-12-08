@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { mergeAppData, mergeMemory } from './merge';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -14,7 +14,7 @@ interface Store {
   deleteMemory: (id: string) => void;
   toggleFavorite: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
-  addIdeas: (items: { text: string; kind?: MemoryKind; list?: BucketList }[]) => void;
+  addIdeas: (items: { text: string; kind?: MemoryKind; list?: BucketList; geo?: GeoPoint }[]) => string[];
   updateIdea: (id: string, patch: Partial<Idea>) => void;
   setIdeaDone: (id: string, done: boolean) => void;
   deleteIdea: (id: string) => void;
@@ -77,16 +77,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
   }, []);
 
-  const addIdeas = useCallback((items: { text: string; kind?: MemoryKind; list?: BucketList }[]) => {
+  const addIdeas = useCallback((items: { text: string; kind?: MemoryKind; list?: BucketList; geo?: GeoPoint }[]) => {
     const now = Date.now();
+    const withIds = items.map((it) => ({ ...it, id: uid('i_') }));
     setData((d) => {
       const key = (list: BucketList | undefined, text: string) => `${list ?? 'dates'}|${text.trim().toLowerCase()}`;
       const have = new Set(d.ideas.map((i) => key(i.list, i.text)));
-      const fresh: Idea[] = items
+      const fresh: Idea[] = withIds
         .filter((it) => it.text.trim() && !have.has(key(it.list, it.text)))
-        .map((it, n) => ({ id: uid('i_'), list: it.list ?? 'dates', text: it.text.trim(), kind: it.kind, done: false, createdAt: now + n }));
+        .map((it, n) => ({ id: it.id, list: it.list ?? 'dates', text: it.text.trim(), kind: it.kind, geo: it.geo, done: false, createdAt: now + n }));
       return { ...d, ideas: [...fresh, ...d.ideas] };
     });
+    return withIds.map((it) => it.id);
   }, []);
 
   const updateIdea = useCallback((id: string, patch: Partial<Idea>) => {

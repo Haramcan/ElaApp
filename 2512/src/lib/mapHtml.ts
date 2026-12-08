@@ -29,6 +29,7 @@ html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe
 .maplibregl-popup-content{border-radius:14px;padding:10px 12px;min-width:150px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .pt{font-weight:700;font-size:15px;margin-bottom:2px;color:#222}.ps{color:#777;font-size:12.5px}
 .pb{margin-top:8px;display:inline-block;background:${opts.accent};color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;text-decoration:none}
+.tmp{background:#8a8a8a}
 .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:15px;text-align:center;padding:30px}
 </style></head><body><div id="map"></div><script>
 function send(m){var s=JSON.stringify(m);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent)window.parent.postMessage(s,'*');}
@@ -46,7 +47,21 @@ pins.forEach(function(p){
  bounds.extend([p.lng,p.lat]);if(p.id===focus)focused=mk;
 });
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.pb');if(a){e.preventDefault();send({type:'open',kind:a.dataset.type,id:a.dataset.id});}});
-if(focused){map.jumpTo({center:focused.getLngLat(),zoom:14});focused.togglePopup();}
+// tap on an empty spot or long press: mark it and ask the app what to do with it
+var temp=null,lastPick=0,hadPopup=false,lp=null;
+function pick(ll){var now=Date.now();if(now-lastPick<700)return;lastPick=now;
+ if(temp)temp.remove();var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin tmp"><span>+</span></div>';
+ temp=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll).addTo(map);
+ send({type:'pick',lat:ll.lat,lng:ll.lng});}
+window.clearPick=function(){if(temp){temp.remove();temp=null;}};
+var cv=map.getCanvasContainer();
+function down(){hadPopup=!!document.querySelector('.maplibregl-popup');}
+cv.addEventListener('touchstart',down,true);cv.addEventListener('mousedown',down,true);
+map.on('click',function(e){if(hadPopup){hadPopup=false;return;}pick(e.lngLat);});
+map.on('touchstart',function(e){clearTimeout(lp);if(e.points&&e.points.length===1){var ll=e.lngLat;lp=setTimeout(function(){pick(ll);},550);}});
+map.on('touchmove',function(){clearTimeout(lp);});map.on('touchend',function(){clearTimeout(lp);});map.on('touchcancel',function(){clearTimeout(lp);});
+map.on('movestart',function(){clearTimeout(lp);});
+if(focused){var fp=pins.filter(function(p){return p.id===focus;})[0];map.jumpTo({center:focused.getLngLat(),zoom:fp&&fp.type==='idea'?8:14});focused.togglePopup();}
 else if(pins.length===1){map.jumpTo({center:[pins[0].lng,pins[0].lat],zoom:12});}
 else if(pins.length>1){map.fitBounds(bounds,{padding:{top:90,bottom:60,left:50,right:50},maxZoom:13,duration:0});}
 send({type:'ready'});}

@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { useStore } from './store';
 
@@ -26,16 +27,59 @@ function toPlace(f: PhotonFeature): Place {
   return { label, sub: sub || undefined, geo: { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] } };
 }
 
-/** place search via OpenStreetMap (Photon) – free, no key */
+/** fetch that gives up after `ms` – a hanging map service must not block the app */
+async function getJson<T>(url: string, ms = 6000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: Platform.OS === 'web' ? undefined : { 'User-Agent': 'app2512 (private couple app)' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+interface NominatimPlace {
+  lat: string;
+  lon: string;
+  name?: string;
+  display_name?: string;
+  address?: { road?: string; house_number?: string; city?: string; town?: string; village?: string; suburb?: string; state?: string; country?: string };
+}
+
+function fromNominatim(n: NominatimPlace): Place {
+  const a = n.address ?? {};
+  const street = a.road ? `${a.road}${a.house_number ? ` ${a.house_number}` : ''}` : undefined;
+  const town = a.city ?? a.town ?? a.village;
+  const name = n.name || street || town || n.display_name?.split(',')[0] || 'Ort';
+  const city = town && town !== name ? town : a.suburb && a.suburb !== name ? a.suburb : undefined;
+  const label = city ? `${name}, ${city}` : name;
+  const sub = [name !== street ? street : undefined, a.state, a.country].filter(Boolean).join(' · ');
+  return { label, sub: sub || undefined, geo: { lat: Number(n.lat), lng: Number(n.lon) } };
+}
+
+const dedupe = (list: Place[]) => {
+  const seen = new Set<string>();
+  return list.filter((p) => (seen.has(p.label) ? false : (seen.add(p.label), true)));
+};
+
+/** place search via OpenStreetMap (Photon, falls back to Nominatim) – free, no key */
 export async function searchPlaces(query: string, near?: GeoPoint): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   const bias = near ? `&lat=${near.lat}&lon=${near.lng}` : '';
-  const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=8${bias}`);
-  if (!res.ok) throw new Error('Ortssuche gerade nicht erreichbar.');
-  const j = (await res.json()) as { features: PhotonFeature[] };
-  const seen = new Set<string>();
-  return j.features.map(toPlace).filter((p) => (seen.has(p.label) ? false : (seen.add(p.label), true)));
+  try {
+    const j = await getJson<{ features: PhotonFeature[] }>(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=8${bias}`);
+    return dedupe(j.features.map(toPlace));
+  } catch {
+    try {
+      const j = await getJson<NominatimPlace[]>(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&accept-language=de&limit=8`);
+      return dedupe(j.map(fromNominatim));
+    } catch {
+      throw new Error('Ortssuche gerade nicht erreichbar.');
+    }
+  }
 }
 
 /** best guess for a free text place (used for the bucket list) */
@@ -47,14 +91,28 @@ export async function geocode(query: string): Promise<GeoPoint | undefined> {
   }
 }
 
+/** a readable name for a point on the map */
 export async function reverseGeocode(geo: GeoPoint): Promise<string | undefined> {
   try {
-    const res = await fetch(`https://photon.komoot.io/reverse?lat=${geo.lat}&lon=${geo.lng}&lang=de&limit=1`);
-    const j = (await res.json()) as { features: PhotonFeature[] };
-    return j.features[0] ? toPlace(j.features[0]).label : undefined;
+    const j = await getJson<{ features: PhotonFeature[] }>(`https://photon.komoot.io/reverse?lat=${geo.lat}&lon=${geo.lng}&lang=de&limit=1`, 5000);
+    if (j.features[0]) return toPlace(j.features[0]).label;
   } catch {
-    return undefined;
+    // try the next service
   }
+  try {
+    const n = await getJson<NominatimPlace>(`https://nominatim.openstreetmap.org/reverse?lat=${geo.lat}&lon=${geo.lng}&format=jsonv2&accept-language=de&zoom=14`);
+    if (n?.lat) return fromNominatim(n).label;
+  } catch {
+    // try the phone itself
+  }
+  if (Platform.OS === 'web') return undefined;
+  try {
+    const [r] = await Location.reverseGeocodeAsync({ latitude: geo.lat, longitude: geo.lng });
+    if (r) return [r.name ?? r.street, r.city ?? r.region].filter(Boolean).join(', ') || undefined;
+  } catch {
+    // no name – the user can type one
+  }
+  return undefined;
 }
 
 /** current position + a readable name */

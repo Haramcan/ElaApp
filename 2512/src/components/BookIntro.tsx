@@ -22,8 +22,16 @@ import { useBookPhotos, type BookPhotos, type BookSlot } from './intros/useBookP
 // The scene is drawn on a 390 × 844 stage (like the design canvas) and scaled to cover the screen.
 const SW = 390;
 const SH = 844;
+/** moments of the timeline (seconds) – enough time to look at your photos on each page */
+const T = {
+  cover: 5.0,
+  page1: 7.9,
+  page2: 10.0,
+  dive: 11.5,
+  fade: 12.6,
+};
 /** total length in seconds – the last 0.7 s fade into the app */
-const END = 8.1;
+const END = T.fade + 0.7;
 
 const ease = {
   gate: Easing.bezierFn(0.55, 0.05, 0.25, 1),
@@ -43,8 +51,16 @@ function seg(t: number, start: number, dur: number, fn?: (x: number) => number) 
   return fn ? fn(p) : p;
 }
 
-const Art = memo(function Art({ xml, w, h }: { xml: string; w: number; h: number }) {
-  return <SvgXml xml={xml} width={w} height={h} />;
+/** a drawing rendered at `res`× resolution and scaled down, so it stays sharp when the camera zooms in */
+const Art = memo(function Art({ xml, w, h, res = 1 }: { xml: string; w: number; h: number; res?: number }) {
+  if (res === 1) return <SvgXml xml={xml} width={w} height={h} />;
+  return (
+    <View style={{ width: w, height: h }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: w * res, height: h * res, transformOrigin: [0, 0, 0], transform: [{ scale: 1 / res }] }}>
+        <SvgXml xml={xml} width={w * res} height={h * res} />
+      </View>
+    </View>
+  );
 });
 
 const cover: ViewStyle = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 };
@@ -67,33 +83,37 @@ function Glow({ id, color, opacity, cx = '50%', cy = '50%', r = '50%', inverse }
 }
 
 // ---------------------------------------------------------------- the album
+// The album is laid out at Z× its size and scaled down, so it stays sharp when the camera flies close.
+const Z = 3;
 
 const CORNER = '#3A2E2C';
 function Corners() {
-  const c = 14;
+  const c = 14 * Z;
+  const o = -4 * Z;
   const base = { position: 'absolute' as const, width: 0, height: 0 };
   return (
     <>
-      <View style={[base, { left: -4, top: -4, borderLeftWidth: c, borderLeftColor: CORNER, borderBottomWidth: c, borderBottomColor: 'transparent' }]} />
-      <View style={[base, { right: -4, top: -4, borderRightWidth: c, borderRightColor: CORNER, borderBottomWidth: c, borderBottomColor: 'transparent' }]} />
-      <View style={[base, { left: -4, bottom: -4, borderLeftWidth: c, borderLeftColor: CORNER, borderTopWidth: c, borderTopColor: 'transparent' }]} />
-      <View style={[base, { right: -4, bottom: -4, borderRightWidth: c, borderRightColor: CORNER, borderTopWidth: c, borderTopColor: 'transparent' }]} />
+      <View style={[base, { left: o, top: o, borderLeftWidth: c, borderLeftColor: CORNER, borderBottomWidth: c, borderBottomColor: 'transparent' }]} />
+      <View style={[base, { right: o, top: o, borderRightWidth: c, borderRightColor: CORNER, borderBottomWidth: c, borderBottomColor: 'transparent' }]} />
+      <View style={[base, { left: o, bottom: o, borderLeftWidth: c, borderLeftColor: CORNER, borderTopWidth: c, borderTopColor: 'transparent' }]} />
+      <View style={[base, { right: o, bottom: o, borderRightWidth: c, borderRightColor: CORNER, borderTopWidth: c, borderTopColor: 'transparent' }]} />
     </>
   );
 }
 
-/** one photo glued into the album with black photo corners */
+/** a photo in the album – decoded at the album's enlarged layout size; the polaroid at full resolution because the camera flies into it */
+function Photo({ name, full }: { name: string; full?: boolean }) {
+  return <Image source={{ uri: photoUri(name) }} style={StyleSheet.absoluteFill} contentFit="cover" allowDownscaling={!full} />;
+}
+
+/** one photo glued into the album with black photo corners (sizes in album units) */
 function Snap({ x, y, w, h, rot, slot, colors, caption }: { x: number; y: number; w: number; h: number; rot: number; slot: BookSlot; colors: [string, string]; caption?: boolean }) {
   return (
-    <View style={{ position: 'absolute', left: x, top: y, width: w, height: h, transform: [{ rotate: `${rot}deg` }], shadowColor: '#3C281E', shadowOpacity: 0.2, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 3, backgroundColor: colors[1] }}>
-      {slot.photo ? (
-        <Image source={{ uri: photoUri(slot.photo) }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : (
-        <LinearGradient colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
-      )}
+    <View style={{ position: 'absolute', left: x * Z, top: y * Z, width: w * Z, height: h * Z, transform: [{ rotate: `${rot}deg` }], shadowColor: '#3C281E', shadowOpacity: 0.2, shadowRadius: 5 * Z, shadowOffset: { width: 0, height: 3 * Z }, elevation: 3 * Z, backgroundColor: colors[1] }}>
+      {slot.photo ? <Photo name={slot.photo} /> : <LinearGradient colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />}
       <Corners />
       {caption && slot.caption ? (
-        <Text numberOfLines={1} style={{ position: 'absolute', left: -20, right: -20, bottom: -22, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 13, color: '#5A4A44' }}>
+        <Text numberOfLines={1} style={{ position: 'absolute', left: -20 * Z, right: -20 * Z, bottom: -22 * Z, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 13 * Z, color: '#5A4A44' }}>
           {slot.caption}
         </Text>
       ) : null}
@@ -103,7 +123,7 @@ function Snap({ x, y, w, h, rot, slot, colors, caption }: { x: number; y: number
 
 function Paper({ children }: { children?: React.ReactNode }) {
   return (
-    <View style={{ ...cover, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, borderTopRightRadius: 8, borderBottomRightRadius: 8, backgroundColor: '#FBF6EE', borderWidth: 1, borderColor: '#E6DACB', overflow: 'hidden' }}>
+    <View style={{ ...cover, borderTopLeftRadius: 2 * Z, borderBottomLeftRadius: 2 * Z, borderTopRightRadius: 8 * Z, borderBottomRightRadius: 8 * Z, backgroundColor: '#FBF6EE', borderWidth: Z, borderColor: '#E6DACB', overflow: 'hidden' }}>
       <LinearGradient colors={['#E3D6C4', '#FBF6EE']} start={{ x: 0, y: 0 }} end={{ x: 0.09, y: 0 }} style={StyleSheet.absoluteFill} />
       {children}
     </View>
@@ -116,24 +136,24 @@ const GOLD = '#EBCD96';
 
 function Cover() {
   return (
-    <View style={{ ...cover, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, borderTopRightRadius: 9, borderBottomRightRadius: 9, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+    <View style={{ ...cover, borderTopLeftRadius: 2 * Z, borderBottomLeftRadius: 2 * Z, borderTopRightRadius: 9 * Z, borderBottomRightRadius: 9 * Z, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 10 * Z }}>
       <LinearGradient colors={['#B85A6F', '#8E3F52']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(0,0,0,0.32)', 'rgba(0,0,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.08, y: 0 }} style={StyleSheet.absoluteFill} />
-      <View style={{ position: 'absolute', left: 16, right: 16, top: 16, bottom: 16, borderWidth: 1.5, borderColor: 'rgba(235,205,150,0.75)', borderRadius: 3 }} />
-      <View style={{ position: 'absolute', left: 22, right: 22, top: 22, bottom: 22, borderWidth: 0.8, borderColor: 'rgba(235,205,150,0.55)', borderRadius: 2 }} />
-      <Svg width={22} height={22} viewBox="0 0 22 22" style={{ position: 'absolute', left: 16, top: 16 }}>
+      <View style={{ position: 'absolute', left: 16 * Z, right: 16 * Z, top: 16 * Z, bottom: 16 * Z, borderWidth: 1.5 * Z, borderColor: 'rgba(235,205,150,0.75)', borderRadius: 3 * Z }} />
+      <View style={{ position: 'absolute', left: 22 * Z, right: 22 * Z, top: 22 * Z, bottom: 22 * Z, borderWidth: 0.8 * Z, borderColor: 'rgba(235,205,150,0.55)', borderRadius: 2 * Z }} />
+      <Svg width={22 * Z} height={22 * Z} viewBox="0 0 22 22" style={{ position: 'absolute', left: 16 * Z, top: 16 * Z }}>
         <Path d={FRAME_CORNER} stroke={GOLD} strokeWidth={1} fill="none" />
       </Svg>
-      <Svg width={22} height={22} viewBox="0 0 22 22" style={{ position: 'absolute', right: 16, bottom: 16, transform: [{ rotate: '180deg' }] }}>
+      <Svg width={22 * Z} height={22 * Z} viewBox="0 0 22 22" style={{ position: 'absolute', right: 16 * Z, bottom: 16 * Z, transform: [{ rotate: '180deg' }] }}>
         <Path d={FRAME_CORNER} stroke={GOLD} strokeWidth={1} fill="none" />
       </Svg>
-      <Svg width={36} height={32} viewBox="0 0 24 22">
+      <Svg width={36 * Z} height={32 * Z} viewBox="0 0 24 22">
         <Path d={HEART} fill="none" stroke={GOLD} strokeWidth={1.3} />
         <Path d="M12 17 C7 13 4.5 10.5 4.5 7.5" fill="none" stroke={GOLD} strokeWidth={0.6} />
       </Svg>
-      <Text style={{ fontFamily: font.serifItalic, fontSize: 46, color: '#EED39E', letterSpacing: 2, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 }}>2512</Text>
-      <View style={{ width: 60, height: 1, backgroundColor: 'rgba(235,205,150,0.7)' }} />
-      <Text style={{ fontFamily: font.sans, fontSize: 9, letterSpacing: 3.5, color: 'rgba(238,211,158,0.9)' }}>UNSERE GESCHICHTE</Text>
+      <Text style={{ fontFamily: font.serifItalic, fontSize: 46 * Z, color: '#EED39E', letterSpacing: 2 * Z, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: Z }, textShadowRadius: 0 }}>2512</Text>
+      <View style={{ width: 60 * Z, height: Z, backgroundColor: 'rgba(235,205,150,0.7)' }} />
+      <Text style={{ fontFamily: font.sans, fontSize: 9 * Z, letterSpacing: 3.5 * Z, color: 'rgba(238,211,158,0.9)' }}>UNSERE GESCHICHTE</Text>
     </View>
   );
 }
@@ -141,63 +161,61 @@ function Cover() {
 /** a leaf that turns over its left edge between `start` and `start + dur` */
 function Leaf({ t, start, dur, fn, children }: { t: SharedValue<number>; start: number; dur: number; fn: (x: number) => number; children: React.ReactNode }) {
   const style = useAnimatedStyle(() => ({
-    transform: [{ perspective: 1300 }, { rotateY: `${-174 * seg(t.get(), start, dur, fn)}deg` }],
+    transform: [{ perspective: 1300 * Z }, { rotateY: `${-174 * seg(t.get(), start, dur, fn)}deg` }],
   }));
   return <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'left center', backfaceVisibility: 'hidden' }, style]}>{children}</Animated.View>;
 }
 
 function Album({ t, photos }: { t: SharedValue<number>; photos: BookPhotos }) {
   const [p0, p1, p2, p3, p4, p5] = photos.pages;
-  const ribbon = useAnimatedStyle(() => ({ opacity: 1 - seg(t.get(), 5.0, 0.4) }));
+  const ribbon = useAnimatedStyle(() => ({ opacity: 1 - seg(t.get(), T.cover, 0.4) }));
   return (
     <View style={{ position: 'absolute', left: 70, top: 250, width: 250, height: 330 }}>
-      {/* page block */}
-      <View style={{ position: 'absolute', left: 6, right: -6, top: 6, bottom: -8, borderTopRightRadius: 8, borderBottomRightRadius: 8, backgroundColor: '#E6DACA', borderRightWidth: 2, borderBottomWidth: 2, borderColor: '#D3C4B0', shadowColor: '#321E19', shadowOpacity: 0.35, shadowRadius: 15, shadowOffset: { width: 0, height: 18 }, elevation: 12 }} />
-      <View style={{ position: 'absolute', left: 3, right: -3, top: 3, bottom: -4, borderTopRightRadius: 8, borderBottomRightRadius: 8, backgroundColor: '#F1E8DB', borderRightWidth: 1, borderBottomWidth: 1, borderColor: '#DCCFBD' }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, width: 250 * Z, height: 330 * Z, transformOrigin: [0, 0, 0], transform: [{ scale: 1 / Z }] }}>
+        {/* page block */}
+        <View style={{ position: 'absolute', left: 6 * Z, right: -6 * Z, top: 6 * Z, bottom: -8 * Z, borderTopRightRadius: 8 * Z, borderBottomRightRadius: 8 * Z, backgroundColor: '#E6DACA', borderRightWidth: 2 * Z, borderBottomWidth: 2 * Z, borderColor: '#D3C4B0', shadowColor: '#321E19', shadowOpacity: 0.35, shadowRadius: 15 * Z, shadowOffset: { width: 0, height: 18 * Z }, elevation: 12 }} />
+        <View style={{ position: 'absolute', left: 3 * Z, right: -3 * Z, top: 3 * Z, bottom: -4 * Z, borderTopRightRadius: 8 * Z, borderBottomRightRadius: 8 * Z, backgroundColor: '#F1E8DB', borderRightWidth: Z, borderBottomWidth: Z, borderColor: '#DCCFBD' }} />
 
-      {/* last page: the polaroid the camera flies into */}
-      <Paper>
-        <View style={{ position: 'absolute', left: 40, top: 34, width: 170, height: 204, backgroundColor: '#FFFDFA', transform: [{ rotate: '-3deg' }], shadowColor: '#3C281E', shadowOpacity: 0.22, shadowRadius: 7, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
-          <View style={{ position: 'absolute', left: 10, top: 10, right: 10, height: 150, overflow: 'hidden' }}>
-            {photos.polaroid.photo ? (
-              <Image source={{ uri: photoUri(photos.polaroid.photo) }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            ) : (
-              <LinearGradient colors={['#F3C9B5', '#E5A9A2', '#8C8DA6']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />
-            )}
+        {/* last page: the polaroid the camera flies into */}
+        <Paper>
+          <View style={{ position: 'absolute', left: 40 * Z, top: 34 * Z, width: 170 * Z, height: 204 * Z, backgroundColor: '#FFFDFA', transform: [{ rotate: '-3deg' }], shadowColor: '#3C281E', shadowOpacity: 0.22, shadowRadius: 7 * Z, shadowOffset: { width: 0, height: 6 * Z }, elevation: 5 * Z }}>
+            <View style={{ position: 'absolute', left: 10 * Z, top: 10 * Z, right: 10 * Z, height: 150 * Z, overflow: 'hidden' }}>
+              {photos.polaroid.photo ? <Photo name={photos.polaroid.photo} full /> : <LinearGradient colors={['#F3C9B5', '#E5A9A2', '#8C8DA6']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />}
+            </View>
+            <Text numberOfLines={1} style={{ position: 'absolute', left: 8 * Z, right: 8 * Z, bottom: 11 * Z, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 16 * Z, color: '#4A3F3C' }}>
+              {photos.polaroid.caption}
+            </Text>
+            <View style={{ position: 'absolute', left: 58 * Z, top: -9 * Z, width: 56 * Z, height: 16 * Z, backgroundColor: 'rgba(226,212,192,0.8)', transform: [{ rotate: '3deg' }] }} />
           </View>
-          <Text numberOfLines={1} style={{ position: 'absolute', left: 8, right: 8, bottom: 11, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 16, color: '#4A3F3C' }}>
-            {photos.polaroid.caption}
-          </Text>
-          <View style={{ position: 'absolute', left: 58, top: -9, width: 56, height: 16, backgroundColor: 'rgba(226,212,192,0.8)', transform: [{ rotate: '3deg' }] }} />
-        </View>
-        {photos.polaroid.date ? (
-          <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 30, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 14, color: '#8C7F78' }}>{photos.polaroid.date}</Text>
-        ) : null}
-        <Svg width={34} height={30} viewBox="0 0 34 30" style={{ position: 'absolute', right: 26, bottom: 58 }}>
-          <Path d="M17 27 C8 20 3 15 3 9 A6.5 6.5 0 0 1 17 6 A6.5 6.5 0 0 1 31 9 C31 15 26 20 17 27Z" fill="none" stroke="#C8637A" strokeWidth={1.3} strokeDasharray="2 2" />
-        </Svg>
-      </Paper>
+          {photos.polaroid.date ? (
+            <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 30 * Z, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 14 * Z, color: '#8C7F78' }}>{photos.polaroid.date}</Text>
+          ) : null}
+          <Svg width={34 * Z} height={30 * Z} viewBox="0 0 34 30" style={{ position: 'absolute', right: 26 * Z, bottom: 58 * Z }}>
+            <Path d="M17 27 C8 20 3 15 3 9 A6.5 6.5 0 0 1 17 6 A6.5 6.5 0 0 1 31 9 C31 15 26 20 17 27Z" fill="none" stroke="#C8637A" strokeWidth={1.3} strokeDasharray="2 2" />
+          </Svg>
+        </Paper>
 
-      <Leaf t={t} start={6.0} dur={0.6} fn={ease.page}>
-        <Paper>
-          <Snap x={30} y={36} w={92} h={120} rot={2} slot={p3} colors={['#F3E1C8', '#C9A07A']} />
-          <Snap x={132} y={30} w={92} h={92} rot={-4} slot={p4} colors={['#D8CDE6', '#9A8FB0']} caption />
-          <Snap x={60} y={190} w={140} h={96} rot={3} slot={p5} colors={['#F7E1D6', '#D47F8F']} caption />
-        </Paper>
-      </Leaf>
-      <Leaf t={t} start={5.75} dur={0.6} fn={ease.page}>
-        <Paper>
-          <Snap x={26} y={30} w={110} h={86} rot={-3} slot={p0} colors={['#C9D6C3', '#7F946F']} caption />
-          <Snap x={140} y={50} w={86} h={110} rot={4} slot={p1} colors={['#F2D3C0', '#D9939F']} />
-          <Snap x={40} y={170} w={170} h={110} rot={-1} slot={p2} colors={['#BFD3E0', '#EAD7BE']} caption />
-        </Paper>
-      </Leaf>
-      <Leaf t={t} start={5.0} dur={1.05} fn={ease.turn}>
-        <Cover />
-      </Leaf>
-      <Animated.View style={[{ position: 'absolute', left: 196, top: -4, width: 12, height: 362 }, ribbon]}>
-        <LinearGradient colors={['#B3824E', '#E3BA82', '#B3824E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-      </Animated.View>
+        <Leaf t={t} start={T.page2} dur={0.75} fn={ease.page}>
+          <Paper>
+            <Snap x={30} y={36} w={92} h={120} rot={2} slot={p3} colors={['#F3E1C8', '#C9A07A']} />
+            <Snap x={132} y={30} w={92} h={92} rot={-4} slot={p4} colors={['#D8CDE6', '#9A8FB0']} caption />
+            <Snap x={60} y={190} w={140} h={96} rot={3} slot={p5} colors={['#F7E1D6', '#D47F8F']} caption />
+          </Paper>
+        </Leaf>
+        <Leaf t={t} start={T.page1} dur={0.75} fn={ease.page}>
+          <Paper>
+            <Snap x={26} y={30} w={110} h={86} rot={-3} slot={p0} colors={['#C9D6C3', '#7F946F']} caption />
+            <Snap x={140} y={50} w={86} h={110} rot={4} slot={p1} colors={['#F2D3C0', '#D9939F']} />
+            <Snap x={40} y={170} w={170} h={110} rot={-1} slot={p2} colors={['#BFD3E0', '#EAD7BE']} caption />
+          </Paper>
+        </Leaf>
+        <Leaf t={t} start={T.cover} dur={1.05} fn={ease.turn}>
+          <Cover />
+        </Leaf>
+        <Animated.View style={[{ position: 'absolute', left: 196 * Z, top: -4 * Z, width: 12 * Z, height: 362 * Z }, ribbon]}>
+          <LinearGradient colors={['#B3824E', '#E3BA82', '#B3824E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -260,6 +278,11 @@ const HEARTS: [number, number, number, number, string][] = [
   [300, 330, 5.05, 13, '#E8A9B5'],
   [40, 410, 5.3, 8, '#F2C9D1'],
   [332, 560, 5.5, 9, '#D9939F'],
+  // a few more whenever a page turns
+  [36, 600, 7.9, 10, '#E8A9B5'],
+  [340, 380, 8.2, 11, '#F2C9D1'],
+  [46, 330, 10.0, 9, '#D9939F'],
+  [330, 610, 10.3, 12, '#E8A9B5'],
 ];
 
 function FloatHeart({ t, x, y, at, size, color }: { t: SharedValue<number>; x: number; y: number; at: number; size: number; color: string }) {
@@ -303,7 +326,7 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
 
   const k = Math.max(width / SW, height / SH);
 
-  const root = useAnimatedStyle(() => ({ opacity: 1 - seg(t.get(), 7.4, 0.7) }));
+  const root = useAnimatedStyle(() => ({ opacity: 1 - seg(t.get(), T.fade, 0.7) }));
   // camera: a few soft steps while walking
   const bob = useAnimatedStyle(() => {
     const p = seg(t.get(), 2.05, 2.2);
@@ -311,7 +334,7 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   });
   const far = useAnimatedStyle(() => {
     const v = t.get();
-    return { transform: [{ scale: 1 + 0.22 * seg(v, 2, 1.6, ease.walk) + 0.48 * seg(v, 6.3, 1.2, ease.dive) }] };
+    return { transform: [{ scale: 1 + 0.22 * seg(v, 2, 1.6, ease.walk) + 0.48 * seg(v, T.dive, 1.2, ease.dive) }] };
   });
   const light = useAnimatedStyle(() => ({ opacity: 0.55 * seg(t.get(), 1.2, 2.2) }));
   const ped = useAnimatedStyle(() => ({ transform: [{ scale: 0.12 + 0.18 * seg(t.get(), 2, 1.6, ease.walk) }] }));
@@ -320,8 +343,8 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   const leftWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${-112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
   const rightWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
   const dive = useAnimatedStyle(() => {
-    const p = seg(t.get(), 6.3, 1.3, ease.dive);
-    return { transform: [{ scale: 1 + 6.6 * p }, { rotate: `${3 * p}deg` }] };
+    const p = seg(t.get(), T.dive, 1.3, ease.dive);
+    return { transform: [{ scale: 1 + 4.2 * p }, { rotate: `${3 * p}deg` }] };
   });
   const book = useAnimatedStyle(() => {
     const v = t.get();
@@ -340,6 +363,9 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
       s = interpolate(f, [0, 0.22, 0.6, 1], [0.3, 0.34, 0.86, 1]);
       r = interpolate(f, [0, 0.22, 0.6, 1], [0, -3, 4, 0]);
       if (v > 5.1) y -= 3 - 3 * Math.cos(((v - 5.1) / 2.4) * Math.PI);
+      // while the pages turn the camera comes a little closer, so the photos are easy to see
+      s *= 1 + 0.14 * seg(v, T.cover + 0.6, 1.2, ease.walk);
+      y += 10 * seg(v, T.cover + 0.6, 1.2, ease.walk);
     }
     return { transform: [{ translateY: y }, { scale: s }, { rotate: `${r}deg` }] };
   });
@@ -354,11 +380,11 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
             <Animated.View style={[fill, { transformOrigin: [195, 560, 0] }, far]}>
               {photos.gate ? (
                 <>
-                  <Image source={{ uri: photoUri(photos.gate) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  <Image source={{ uri: photoUri(photos.gate) }} style={StyleSheet.absoluteFill} contentFit="cover" allowDownscaling={false} />
                   <LinearGradient colors={['rgba(246,221,203,0.35)', 'rgba(246,221,203,0)', 'rgba(70,90,60,0)', 'rgba(70,90,60,0.55)']} locations={[0, 0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
                 </>
               ) : (
-                <Art xml={LANDSCAPE} w={SW} h={SH} />
+                <Art xml={LANDSCAPE} w={SW} h={SH} res={1.3} />
               )}
               <Animated.View style={[StyleSheet.absoluteFill, light]}>
                 <Glow id="bi-light" color="#FFEFD6" opacity={0.9} cy="60%" r="62%" />
@@ -380,17 +406,17 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
 
             <Animated.View style={[fill, { transformOrigin: [195, 560, 0] }, near]}>
               <View style={{ position: 'absolute', left: -8, top: 0 }}>
-                <Art xml={PILLAR_L} w={78} h={SH} />
+                <Art xml={PILLAR_L} w={78} h={SH} res={2} />
               </View>
               <View style={{ position: 'absolute', right: -8, top: 0 }}>
-                <Art xml={PILLAR_R} w={78} h={SH} />
+                <Art xml={PILLAR_R} w={78} h={SH} res={2} />
               </View>
               <Animated.View style={[{ position: 'absolute', left: 61, top: 200, width: 134, height: 644, transformOrigin: 'left center' }, leftWing]}>
-                <Art xml={WING_L} w={134} h={644} />
+                <Art xml={WING_L} w={134} h={644} res={2} />
               </Animated.View>
               <Animated.View style={[{ position: 'absolute', right: 61, top: 200, width: 134, height: 644, transformOrigin: 'right center' }, rightWing]}>
                 <View style={{ transform: [{ scaleX: -1 }] }}>
-                  <Art xml={WING_R} w={134} h={644} />
+                  <Art xml={WING_R} w={134} h={644} res={2} />
                 </View>
               </Animated.View>
             </Animated.View>
@@ -402,8 +428,8 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
               </View>
             </Animated.View>
 
-            <Butterfly t={t} flap={flap} start={3.7} dur={3.6} path={B1} stops={[0, 0.3, 0.55, 0.8, 1]} size={1} c1="#F2C2A8" c2="#D47F8F" id="bi-b1" />
-            <Butterfly t={t} flap={flap} start={3.95} dur={3.4} path={B2} stops={[0, 0.35, 0.6, 0.85, 1]} size={0.8} c1="#F6D9C4" c2="#E8A9B5" id="bi-b2" />
+            <Butterfly t={t} flap={flap} start={3.7} dur={6.4} path={B1} stops={[0, 0.3, 0.55, 0.8, 1]} size={1} c1="#F2C2A8" c2="#D47F8F" id="bi-b1" />
+            <Butterfly t={t} flap={flap} start={4.2} dur={6.8} path={B2} stops={[0, 0.35, 0.6, 0.85, 1]} size={0.8} c1="#F6D9C4" c2="#E8A9B5" id="bi-b2" />
             {HEARTS.map(([x, y, at, size, color]) => (
               <FloatHeart key={at} t={t} x={x} y={y} at={at} size={size} color={color} />
             ))}
