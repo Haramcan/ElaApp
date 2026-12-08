@@ -26,7 +26,7 @@ interface SyncFile {
 
 /** what goes to the other phone: everything except gift ideas and personal app settings */
 function payloadOf(data: AppData): SyncFile {
-  const shared: AppData = { ...data, gifts: [], settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2 } };
+  const shared: AppData = { ...data, gifts: [], settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2, introBook: data.settings.introBook } };
   return { app: '2512', kind: 'sync', data: shared, media: mediaFiles(shared) };
 }
 

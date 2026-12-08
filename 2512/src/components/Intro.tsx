@@ -6,14 +6,16 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
+import { BookIntro } from './BookIntro';
 import { GateIntro } from './GateIntro';
 
 /** the opening animation chosen in "Aussehen" */
 export function StartAnimation() {
   const { data } = useStore();
   const { colors } = useTheme();
-  const [style] = useState(data.settings.intro ?? 'gate');
+  const [style] = useState(data.settings.intro ?? 'book');
   if (style === 'off') return null;
+  if (style === 'book') return <BookIntro />;
   if (style === 'gate') return <GateIntro accent={colors.primary} />;
   return <Intro />;
 }

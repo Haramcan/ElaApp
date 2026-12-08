@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { CountUp, DriftImage, Rise } from '../../components/Motion';
 import { Chip, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
 import { upcomingDays } from '../../lib/days';
@@ -150,6 +151,7 @@ export default function Home() {
         </View>
       ) : (
         <>
+          <Rise index={0}>
           <View style={{ gap: 14 }}>
             {data.settings.greeting !== false ? (
               <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 19 }}>
@@ -159,19 +161,24 @@ export default function Home() {
             ) : null}
             {data.settings.togetherSince || all.length ? <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} /> : null}
           </View>
+          </Rise>
 
           {hero ? (
+            <Rise index={1}>
             <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: hero.m.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
-              <Image source={{ uri: previewUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: radius.xl, backgroundColor: colors.cardAlt }} contentFit="cover" transition={300} />
+              <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
+                <DriftImage source={{ uri: previewUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.cardAlt }} contentFit="cover" transition={400} />
+              </View>
               <LinearGradient colors={['transparent', 'rgba(15,12,13,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl }} />
               <View style={{ position: 'absolute', left: 20, right: 20, bottom: 20, gap: 4 }}>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.sansMedium, fontSize: 11, letterSpacing: 1.6 }}>FOTO DES TAGES  ·  {relative(hero.m.date).toUpperCase()}</Text>
                 <Text style={{ color: '#fff', fontFamily: font.serif, fontSize: 26, lineHeight: 32 }} numberOfLines={2}>{hero.m.title}</Text>
               </View>
             </Pressable>
+            </Rise>
           ) : null}
 
-          {notices.length ? <View>{notices.slice(0, 3)}</View> : null}
+          {notices.length ? <Rise index={3}>{notices.slice(0, 3)}</Rise> : null}
         </>
       )}
 
@@ -209,9 +216,9 @@ export default function Home() {
             <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 17, marginTop: 30, marginBottom: 16 }}>{section.title}</Text>
           )}
           renderItem={({ item }) => (
-            <View style={{ marginBottom: 30 }}>
+            <Rise index={Math.min(4 + filtered.indexOf(item), 9)} style={{ marginBottom: 30 }}>
               <MemoryCard memory={item} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
-            </View>
+            </Rise>
           )}
         />
       ) : (
@@ -255,7 +262,7 @@ function Counter({ since, today, count, style }: { since?: string; today: string
   const parts = days > 0 ? durationParts(since, today) : null;
   const big = (n: number, unit: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-      <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 64, lineHeight: 70, letterSpacing: -2 }}>{n.toLocaleString('de-DE')}</Text>
+      <CountUp value={n} style={{ color: colors.text, fontFamily: font.serif, fontSize: 64, lineHeight: 70, letterSpacing: -2 }} />
       <Text style={{ color: colors.text, fontFamily: font.serifItalic, fontSize: 24 }}>{unit}</Text>
     </View>
   );

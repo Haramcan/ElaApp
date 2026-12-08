@@ -40,7 +40,7 @@ export function Button({ title, icon, onPress, variant = 'primary', loading, dis
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
-        { backgroundColor: bg, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        { backgroundColor: bg, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.4 : pressed ? 0.8 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] },
         variant === 'secondary' ? { borderWidth: 1, borderColor: colors.border } : null,
         style,
       ]}

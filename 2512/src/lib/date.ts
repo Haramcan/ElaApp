@@ -80,22 +80,21 @@ export function countdown(key: string, today: string = dateKey()): string {
   return `in ${d} Tagen`;
 }
 
-/** whole years / months / days between two dates */
+/** whole years / months / days between two dates (month ends are clamped, e.g. 31 Jan + 1 month = 29 Feb) */
 export function durationParts(from: string, to: string = dateKey()): { y: number; m: number; d: number } {
   const a = parseKey(from);
   const b = parseKey(to);
-  let y = b.getFullYear() - a.getFullYear();
-  let m = b.getMonth() - a.getMonth();
-  let d = b.getDate() - a.getDate();
-  if (d < 0) {
-    m -= 1;
-    d += new Date(b.getFullYear(), b.getMonth(), 0).getDate();
-  }
-  if (m < 0) {
-    y -= 1;
-    m += 12;
-  }
-  return { y, m, d };
+  const addMonths = (n: number) => {
+    const y = a.getFullYear() + Math.floor((a.getMonth() + n) / 12);
+    const mo = (a.getMonth() + n) % 12;
+    const last = new Date(y, mo + 1, 0).getDate();
+    return new Date(y, mo, Math.min(a.getDate(), last));
+  };
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if (months > 0 && addMonths(months).getTime() > b.getTime()) months -= 1;
+  months = Math.max(0, months);
+  const d = daysBetween(dateKey(addMonths(months)), to);
+  return { y: Math.floor(months / 12), m: months % 12, d };
 }
 
 /** "Guten Morgen" / "Hallo" / "Guten Abend" / "Gute Nacht" */

@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type GeoPoint, type Settings } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type GeoPoint, type IntroBook, type Settings } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -42,6 +42,7 @@ export function normalize(raw: unknown): AppData {
     answers: Array.isArray(d.answers) ? d.answers.filter((a) => a && typeof a.date === 'string') : [],
     days: ok(d.days),
     gifts: ok(d.gifts),
+    deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
@@ -220,11 +221,18 @@ export async function addPhotos(source: PhotoSource, multiple = true): Promise<s
   return (await pickMedia(source, { multiple, videos: false })).map((m) => m.name);
 }
 
+/** photo files used by the book opening animation */
+export function introBookPhotos(b: IntroBook | undefined): string[] {
+  if (!b) return [];
+  return [b.gate, b.polaroid, ...(b.pages ?? [])].filter((n): n is string => !!n);
+}
+
 /** every media file referenced by the data */
 export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { settings?: Settings }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   if (data.settings?.introPhoto) out.push({ folder: 'photos', name: data.settings.introPhoto });
+  for (const name of introBookPhotos(data.settings?.introBook)) out.push({ folder: 'photos', name });
   for (const m of data.memories) {
     m.photos.forEach((name) => {
       out.push({ folder: 'photos', name });

@@ -82,8 +82,8 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
     }
     if (cfg.anniversary) {
       for (const d of data.days ?? []) {
-        if (d.date.slice(5) !== mmdd && dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 3)).slice(5) !== d.date.slice(5)) continue;
         const n = nextYearly(d.date, key);
+        if (n.inDays !== 0 && n.inDays !== 3) continue;
         const label = dayLabel(d, n.count);
         if (n.inDays === 0) out.push({ date: at(key, cfg.hour, 3), title: `Heute: ${d.title}`, body: label && label !== d.title ? `${label} – nicht vergessen!` : 'Nicht vergessen!', url: '/days' });
         else if (n.inDays === 3) out.push({ date: at(key, cfg.hour, 4), title: `In 3 Tagen: ${d.title}`, body: d.kind === 'geburtstag' ? 'Schon ein Geschenk? Schau in die Wunschliste.' : label || 'Bald ist es so weit.', url: d.kind === 'geburtstag' ? '/gifts' : '/days' });

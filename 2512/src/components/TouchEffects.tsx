@@ -1,86 +1,136 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
 import type { TouchEffect } from '../lib/types';
 
-interface Particle {
-  id: number;
-  x: number;
-  y: number;
-  size: number;
-  dx: number;
-  rise: number;
-  rot: number;
-  alt: boolean;
+/**
+ * Hearts / sparkles that float up where the screen is touched.
+ * A fixed pool of particles lives on the UI thread: spawning only writes shared values,
+ * so nothing re-renders and the effect stays smooth even while scrolling.
+ */
+const POOL = 36;
+
+interface Slot {
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+  t: SharedValue<number>;
+  size: SharedValue<number>;
+  dx: SharedValue<number>;
+  rise: SharedValue<number>;
+  spin: SharedValue<number>;
+  wobble: SharedValue<number>;
 }
 
-let nextId = 1;
-
-/** page position of a touch – native gives pageX/pageY, the web gives a TouchEvent */
 function touchPos(e: GestureResponderEvent): { x: number; y: number } | null {
   const n = e.nativeEvent as unknown as { pageX?: number; pageY?: number; touches?: ArrayLike<{ pageX: number; pageY: number }>; changedTouches?: ArrayLike<{ pageX: number; pageY: number }> };
   if (typeof n.pageX === 'number' && typeof n.pageY === 'number') return { x: n.pageX, y: n.pageY };
   const t = n.touches?.[0] ?? n.changedTouches?.[0];
   return t ? { x: t.pageX, y: t.pageY } : null;
 }
-const MAX = 28;
 
-function makeParticle(x: number, y: number, small = false): Particle {
+function Particle({ slot, mode, color, alt }: { slot: Slot; mode: TouchEffect; color: string; alt: string }) {
+  const style = useAnimatedStyle(() => {
+    const t = slot.t.get();
+    // gentle pop in, long soft fade out
+    const appear = Math.min(1, t / 0.12);
+    const fade = t < 0.35 ? 1 : 1 - (t - 0.35) / 0.65;
+    const scale = (0.35 + 0.75 * (1 - Math.pow(1 - Math.min(1, t / 0.3), 3))) * (1 - t * 0.25) * (slot.size.get() / 22);
+    return {
+      opacity: t <= 0 || t >= 1 ? 0 : appear * fade * fade,
+      transform: [
+        { translateX: slot.x.get() - 11 + slot.dx.get() * t + Math.sin(t * Math.PI * 2 + slot.wobble.get()) * 7 * t },
+        { translateY: slot.y.get() - 11 - slot.rise.get() * (1 - Math.pow(1 - t, 2)) },
+        { rotate: `${slot.spin.get() * t}deg` },
+        { scale },
+      ],
+    };
+  });
+  return (
+    <Animated.View style={[styles.particle, style]}>
+      <Ionicons name={mode === 'hearts' ? 'heart' : 'sparkles'} size={22} color={color} style={styles.icon} />
+      {mode === 'sparkles' ? <View style={[styles.glow, { backgroundColor: alt }]} /> : null}
+    </Animated.View>
+  );
+}
+
+function useSlot(): Slot {
   return {
-    id: nextId++,
-    x,
-    y,
-    size: (small ? 9 : 12) + Math.random() * (small ? 6 : 9),
-    dx: (Math.random() - 0.5) * 50,
-    rise: 50 + Math.random() * 50,
-    rot: (Math.random() - 0.5) * 50,
-    alt: Math.random() < 0.35,
+    x: useSharedValue(0),
+    y: useSharedValue(0),
+    t: useSharedValue(1),
+    size: useSharedValue(16),
+    dx: useSharedValue(0),
+    rise: useSharedValue(60),
+    spin: useSharedValue(0),
+    wobble: useSharedValue(0),
   };
 }
 
-/** wraps the app; little hearts / sparkles float up wherever the screen is touched */
+/** wraps the app; touches are observed, never intercepted */
 export function TouchEffects({ children }: { children: React.ReactNode }) {
   const { data } = useStore();
+  const { colors } = useTheme();
   const mode: TouchEffect = data.settings.touchEffect ?? 'hearts';
-  const [parts, setParts] = useState<Particle[]>([]);
-  const last = useRef({ x: 0, y: 0, t: 0 });
+  // a fixed number of hooks – POOL never changes
+  const slots: Slot[] = [];
+  for (let i = 0; i < POOL; i++) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    slots.push(useSlot());
+  }
+  const next = useRef(0);
+  const last = useRef({ x: 0, y: 0 });
+  const tints = useMemo(() => (mode === 'hearts' ? [colors.primary, colors.primary, '#E8A9B5', '#F2C9D1'] : ['#F1C977', colors.primary, '#FFE8B0', '#F6D9A8']), [mode, colors.primary]);
 
-  const add = useCallback((list: Particle[]) => setParts((p) => [...p, ...list].slice(-MAX)), []);
-  const remove = useCallback((id: number) => setParts((p) => p.filter((x) => x.id !== id)), []);
+  const spawn = (x: number, y: number, small: boolean, burstAngle?: number) => {
+    const s = slots[next.current];
+    next.current = (next.current + 1) % POOL;
+    const size = small ? 9 + Math.random() * 6 : 14 + Math.random() * 8;
+    s.x.set(x);
+    s.y.set(y);
+    s.size.set(size);
+    s.dx.set(burstAngle === undefined ? (Math.random() - 0.5) * 36 : Math.cos(burstAngle) * (28 + Math.random() * 16));
+    s.rise.set(burstAngle === undefined ? 60 + Math.random() * 50 : 50 + Math.sin(burstAngle) * -18 + Math.random() * 30);
+    s.spin.set((Math.random() - 0.5) * 40);
+    s.wobble.set(Math.random() * Math.PI * 2);
+    s.t.set(0);
+    s.t.set(withTiming(1, { duration: 1200 + Math.random() * 600, easing: Easing.out(Easing.quad) }));
+  };
 
   const onStart = (e: GestureResponderEvent) => {
     if (mode === 'off') return;
-    const pos = touchPos(e);
-    if (!pos) return;
-    const { x, y } = pos;
-    last.current = { x, y, t: Date.now() };
-    add([makeParticle(x, y), makeParticle(x, y, true), makeParticle(x, y, true)]);
+    const p = touchPos(e);
+    if (!p) return;
+    last.current = p;
+    spawn(p.x, p.y, false);
+    // small burst around the finger
+    for (let i = 0; i < 4; i++) spawn(p.x, p.y, true, -Math.PI / 2 + (i - 1.5) * 0.7);
   };
 
   const onMove = (e: GestureResponderEvent) => {
     if (mode === 'off') return;
-    const pos = touchPos(e);
-    if (!pos) return;
-    const { x, y } = pos;
-    const now = Date.now();
+    const p = touchPos(e);
+    if (!p) return;
     const l = last.current;
-    if (now - l.t < 45 || Math.hypot(x - l.x, y - l.y) < 22) return;
-    last.current = { x, y, t: now };
-    add([makeParticle(x, y, true)]);
+    const dist = Math.hypot(p.x - l.x, p.y - l.y);
+    const step = 26;
+    if (dist < step) return;
+    // evenly spaced trail along the finger's path
+    const n = Math.min(4, Math.floor(dist / step));
+    for (let i = 1; i <= n; i++) spawn(l.x + ((p.x - l.x) * i) / n, l.y + ((p.y - l.y) * i) / n, true);
+    last.current = p;
   };
 
   return (
-    <View style={{ flex: 1 }} onTouchStart={onStart} onTouchMove={onMove}>
+    <View style={styles.fill} onTouchStart={onStart} onTouchMove={onMove}>
       {children}
       {mode !== 'off' ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {parts.map((p) => (
-            <FloatingParticle key={p.id} p={p} mode={mode} onDone={remove} />
+          {slots.map((s, i) => (
+            <Particle key={i} slot={s} mode={mode} color={tints[i % tints.length]} alt={tints[(i + 2) % tints.length]} />
           ))}
         </View>
       ) : null}
@@ -88,27 +138,9 @@ export function TouchEffects({ children }: { children: React.ReactNode }) {
   );
 }
 
-function FloatingParticle({ p, mode, onDone }: { p: Particle; mode: TouchEffect; onDone: (id: number) => void }) {
-  const { colors } = useTheme();
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(
-      withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) }, (finished) => {
-        if (finished) scheduleOnRN(onDone, p.id);
-      }),
-    );
-  }, [t, onDone, p.id]);
-  const style = useAnimatedStyle(() => {
-    const v = t.get();
-    return {
-      opacity: v < 0.15 ? v / 0.15 : 1 - (v - 0.15) / 0.85,
-      transform: [{ translateX: p.dx * v }, { translateY: -p.rise * v }, { scale: 0.5 + v * 0.7 }, { rotate: `${p.rot * v}deg` }],
-    };
-  });
-  const color = mode === 'hearts' ? (p.alt ? colors.faint : colors.primary) : p.alt ? '#E8C26A' : colors.primary;
-  return (
-    <Animated.View style={[{ position: 'absolute', left: p.x - p.size / 2, top: p.y - p.size / 2 }, style]}>
-      <Ionicons name={mode === 'hearts' ? 'heart' : 'sparkles'} size={p.size} color={color} />
-    </Animated.View>
-  );
-}
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  particle: { position: 'absolute', left: 0, top: 0, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  icon: {},
+  glow: { position: 'absolute', width: '60%', height: '60%', borderRadius: 99, opacity: 0.35, zIndex: -1 },
+});

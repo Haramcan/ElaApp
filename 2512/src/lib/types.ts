@@ -87,6 +87,7 @@ export interface Idea {
   trip?: TripPlan;
   done: boolean;
   createdAt: number;
+  updatedAt?: number;
   doneAt?: number;
 }
 
@@ -172,11 +173,27 @@ export interface PageBackground {
 export type TouchEffect = 'hearts' | 'sparkles' | 'off';
 export type CounterStyle = 'days' | 'full' | 'weeks';
 
-export type IntroStyle = 'gate' | 'simple' | 'off';
+export type IntroStyle = 'book' | 'gate' | 'simple' | 'off';
+
+/** photos for the "Tor + Buch" opening animation (shared with the partner on sync, newest wins) */
+export interface IntroBook {
+  /** photo behind the gate instead of the painted landscape */
+  gate?: string;
+  /** six photos on the two album pages (empty slots are filled with your memories) */
+  pages?: (string | null)[];
+  /** the polaroid the camera flies into at the end */
+  polaroid?: string;
+  /** handwritten line under the polaroid */
+  caption?: string;
+  /** a different selection of memories every time the app opens */
+  shuffle?: boolean;
+  updatedAt?: number;
+}
 
 export interface Settings {
-  /** opening animation (default: gate) */
+  /** opening animation (default: book) */
   intro?: IntroStyle;
+  introBook?: IntroBook;
   /** photo shown behind the garden gate (file name in the photo folder) */
   introPhoto?: string;
   autoBackup?: AutoBackup;
@@ -209,6 +226,8 @@ export interface AppData {
   answers: QuestionAnswer[];
   days: SpecialDay[];
   gifts: GiftIdea[];
+  /** ids of deleted entries (memories, ideas, capsules, days) → deletion time, so a sync doesn't bring them back */
+  deleted?: Record<string, number>;
   settings: Settings;
 }
 

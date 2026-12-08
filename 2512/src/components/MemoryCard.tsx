@@ -24,7 +24,7 @@ export function MemoryCard({ memory, onPress }: { memory: Memory; onPress: () =>
   const d = parseKey(memory.date);
   const meta = [`${String(d.getDate()).padStart(2, '0')} ${MONTHS_SHORT[d.getMonth()]}`, kind.label.toUpperCase(), memory.place?.toUpperCase()].filter(Boolean).join('  ·  ');
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ gap: 12, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ gap: 12, opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       {cover ? (
         <View>
           <Image source={{ uri: cover }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.cardAlt }} contentFit="cover" transition={250} recyclingKey={memory.id} />

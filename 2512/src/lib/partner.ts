@@ -35,7 +35,7 @@ export async function sharePackage(data: AppData, opts: { only?: Memory; onProgr
   if (WEB) throw new Error('Senden geht nur in der App auf dem Handy.');
   const payload: AppData = opts.only
     ? { version: 1, memories: [opts.only], ideas: [], capsules: [], answers: [], days: [], gifts: [], settings: {} }
-    : { ...data, gifts: [], settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2 } };
+    : { ...data, gifts: [], settings: { togetherSince: data.settings.togetherSince, person1: data.settings.person1, person2: data.settings.person2, introBook: data.settings.introBook } };
   const files = mediaFiles(payload);
   const media: Package['media'] = [];
   let i = 0;

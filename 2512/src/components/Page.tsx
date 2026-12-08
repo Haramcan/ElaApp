@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, useTheme } from '../lib/theme';
 import type { BgPage } from '../lib/types';
 import { PageBackground } from './Background';
+import { Rise } from './Motion';
 import { Txt } from './ui';
 
 /** tab page with a large serif title */
@@ -22,7 +23,11 @@ export function Page({ title, kicker, right, children, bg }: { title: string; ki
         </View>
         {right}
       </View>
-      {children}
+      {React.Children.toArray(children).filter(Boolean).map((c, i) => (
+        <Rise key={i} index={i + 1}>
+          {c}
+        </Rise>
+      ))}
     </ScrollView>
     </View>
   );

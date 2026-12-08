@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IntroBookSettings } from '../components/IntroBookSettings';
 import { Txt } from '../components/ui';
 import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
-import { addPhotos, deletePhoto, photoUri } from '../lib/storage';
+import { addPhotos, deletePhoto, introBookPhotos, photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { ACCENTS, font, radius, useTheme } from '../lib/theme';
 import { isVideo, type BgPage, type CounterStyle, type IntroStyle, type PageBackground, type ThemeMode, type TouchEffect } from '../lib/types';
@@ -43,14 +44,15 @@ export default function Appearance() {
     else delete next[page];
     updateSettings({ backgrounds: next });
     // delete the old photo file if no other page uses it
-    if (old && old !== bg?.photo && !Object.entries(next).some(([, b]) => b?.photo === old)) deletePhoto(old);
+    if (old && old !== bg?.photo && !Object.entries(next).some(([, b]) => b?.photo === old) && old !== s.introPhoto && !introBookPhotos(s.introBook).includes(old)) deletePhoto(old);
   };
 
+  const intro = s.intro ?? 'book';
   const gatePhoto = s.introPhoto ?? data.memories.find((m) => m.favorite && m.photos.some((p) => !isVideo(p)))?.photos.find((p) => !isVideo(p));
   const setIntroPhoto = (name: string | undefined) => {
     const old = s.introPhoto;
     updateSettings({ introPhoto: name });
-    if (old && old !== name && !Object.values(bgs).some((b) => b?.photo === old)) deletePhoto(old);
+    if (old && old !== name && !Object.values(bgs).some((b) => b?.photo === old) && !introBookPhotos(s.introBook).includes(old)) deletePhoto(old);
   };
   const pickIntro = async () => {
     try {
@@ -98,8 +100,9 @@ export default function Appearance() {
       </Section>
 
       <Section title="Start-Animation" hint="Was beim Öffnen der App passiert. Antippen überspringt sie.">
-        <Segment<IntroStyle> value={s.intro ?? 'gate'} onChange={(intro) => updateSettings({ intro })} options={[['gate', 'Gartentor'], ['simple', 'Schlicht'], ['off', 'Aus']]} />
-        {(s.intro ?? 'gate') === 'gate' ? (
+        <Segment<IntroStyle> value={intro} onChange={(v) => updateSettings({ intro: v })} options={[['book', 'Tor + Buch'], ['gate', 'Nur Tor'], ['simple', 'Schlicht'], ['off', 'Aus']]} />
+        {intro === 'book' ? <IntroBookSettings /> : null}
+        {intro === 'gate' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14 }}>
             {gatePhoto ? (
               <Image source={{ uri: photoUri(gatePhoto) }} style={{ width: 54, height: 72, borderRadius: 8 }} contentFit="cover" />

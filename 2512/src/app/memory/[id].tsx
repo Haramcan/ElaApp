@@ -8,6 +8,7 @@ import { Alert, FlatList, Linking, Platform, Pressable, ScrollView, Text, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, ListRow, Txt } from '../../components/ui';
+import { Pop, Rise } from '../../components/Motion';
 import { VoicePlayer } from '../../components/Voice';
 import { countdown, dateKey, formatLong, relative } from '../../lib/date';
 import { kindInfo } from '../../lib/kinds';
@@ -16,11 +17,11 @@ import { songLink } from '../../lib/song';
 import { previewUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import { isVideo, type Person } from '../../lib/types';
+import { isVideo, type Memory, type Person } from '../../lib/types';
 
 export default function MemoryDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, toggleFavorite, deleteMemory } = useStore();
+  const { data, toggleFavorite, deleteMemory, combineMemories } = useStore();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -39,6 +40,23 @@ export default function MemoryDetail() {
   }
 
   const kind = kindInfo(memory.kind);
+  const sameDay = data.memories.filter((o) => o.id !== memory.id && o.date === memory.date);
+
+  const combine = (other: Memory) => {
+    const doIt = () => {
+      combineMemories(memory.id, other.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    };
+    const msg = `„${other.title}“ wird in diese Erinnerung übernommen: ${other.photos.length} Fotos, Notizen und Sichtweisen kommen dazu.`;
+    if (Platform.OS === 'web') {
+      if ((globalThis as any).confirm?.(msg)) doIt();
+      return;
+    }
+    Alert.alert('Zusammenführen?', msg, [
+      { text: 'Abbrechen', style: 'cancel' },
+      { text: 'Zusammenführen', onPress: doIt },
+    ]);
+  };
   const hasPhotos = memory.photos.length > 0;
   const heroH = Math.round(width * 1.2);
   const isFuture = memory.date > dateKey();
@@ -112,7 +130,7 @@ export default function MemoryDetail() {
           <View style={{ height: insets.top + 64 }} />
         )}
 
-        <View style={{ paddingHorizontal: 22, paddingTop: 26, gap: 22 }}>
+        <Rise index={1} style={{ paddingHorizontal: 22, paddingTop: 26, gap: 22 }}>
           <View style={{ gap: 10 }}>
             <Txt variant="label">{meta}</Txt>
             <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 34, lineHeight: 40, letterSpacing: -0.6 }}>{memory.title || 'Ohne Titel'}</Text>
@@ -197,6 +215,24 @@ export default function MemoryDetail() {
             </View>
           ) : null}
 
+          {sameDay.length ? (
+            <View style={{ gap: 10 }}>
+              <Txt variant="label">Am selben Tag</Txt>
+              {sameDay.map((o) => (
+                <View key={o.id} style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10 }}>
+                  <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 18 }} numberOfLines={1}>{o.title}</Text>
+                  <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13.5, lineHeight: 19 }}>
+                    {o.photos.length} Fotos{o.note ? ' · mit Notiz' : ''}. War das dasselbe Date? Dann zu einer Erinnerung zusammenführen – alle Fotos, Notizen und Sichtweisen bleiben erhalten.
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Button title="Ansehen" variant="secondary" onPress={() => router.push({ pathname: '/memory/[id]', params: { id: o.id } })} style={{ flex: 1 }} />
+                    <Button title="Zusammenführen" icon="git-merge-outline" onPress={() => combine(o)} style={{ flex: 1.4 }} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 16, marginTop: 6 }}>
             <ListRow icon="create-outline" title="Bearbeiten" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} />
             {memory.photos.filter((p) => !isVideo(p)).length > 1 ? (
@@ -216,12 +252,14 @@ export default function MemoryDetail() {
             ) : null}
           </View>
           <Button title="Erinnerung löschen" variant="danger" onPress={remove} />
-        </View>
+        </Rise>
       </ScrollView>
 
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
         <RoundButton icon="chevron-back" onPress={() => router.back()} onPhoto={hasPhotos} label="Zurück" />
-        <RoundButton icon={memory.favorite ? 'heart' : 'heart-outline'} onPress={fav} onPhoto={hasPhotos} tint={memory.favorite ? colors.primary : undefined} label="Favorit" />
+        <Pop trigger={memory.favorite}>
+          <RoundButton icon={memory.favorite ? 'heart' : 'heart-outline'} onPress={fav} onPhoto={hasPhotos} tint={memory.favorite ? colors.primary : undefined} label="Favorit" />
+        </Pop>
       </View>
     </View>
   );

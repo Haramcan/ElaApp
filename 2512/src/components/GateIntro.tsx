@@ -1,15 +1,14 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { photoUri } from '../lib/storage';
-import { useStore } from '../lib/store';
 import { font } from '../lib/theme';
-import { isVideo } from '../lib/types';
+import { useIntroPhoto } from './intros/useIntroPhoto';
 
 const OPEN_AT = 600;
 const OPEN_MS = 1600;
@@ -96,22 +95,10 @@ function Pillar({ side, top, width }: { side: 'left' | 'right'; top: number; wid
   );
 }
 
-/** the photo shown behind the gate: chosen one → first favourite photo → none (painted landscape) */
-function useGatePhoto(): string | undefined {
-  const { data } = useStore();
-  return useMemo(() => {
-    if (data.settings.introPhoto) return data.settings.introPhoto;
-    const fav = data.memories.find((m) => m.favorite && m.photos.some((p) => !isVideo(p)));
-    return fav ? (fav.photos[fav.cover] && !isVideo(fav.photos[fav.cover]) ? fav.photos[fav.cover] : fav.photos.find((p) => !isVideo(p))) : undefined;
-    // only decided once per start
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
-
 /** opening animation: a garden gate swings open and you walk into your own photo */
 export function GateIntro({ accent }: { accent: string }) {
   const { width, height } = useWindowDimensions();
-  const photo = useGatePhoto();
+  const photo = useIntroPhoto();
   const [done, setDone] = useState(false);
   const open = useSharedValue(0);
   const walk = useSharedValue(0);
