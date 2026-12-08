@@ -4,7 +4,19 @@ import { StyleSheet, Text } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
+import { GateIntro } from './GateIntro';
+
+/** the opening animation chosen in "Aussehen" */
+export function StartAnimation() {
+  const { data } = useStore();
+  const { colors } = useTheme();
+  const [style] = useState(data.settings.intro ?? 'gate');
+  if (style === 'off') return null;
+  if (style === 'gate') return <GateIntro accent={colors.primary} />;
+  return <Intro />;
+}
 
 /** short, calm opening: the heart grows in, "2512" fades in, then everything fades away */
 export function Intro() {

@@ -44,6 +44,9 @@ Eigene, von FitLife/Ela komplett getrennte App (eigener Name, eigene Paket-ID `c
 - **Start-Animation** und **App-Icon zur Auswahl** (Altrosa, Nacht, Minimal, Polaroid)
 - **iPhone-Version** über GitHub Actions (`.github/workflows/ios-ipa-2512.yml`, Installation mit SideStore)
 
+**Neu in 1.6**
+- **Start-Animation „Gartentor“**: ein schmiedeeisernes Tor öffnet sich, dahinter euer eigenes Foto (Aussehen → Start-Animation; sonst euer erstes Favoriten-Foto oder eine gemalte Abendlandschaft). Antippen überspringt sie.
+
 **Sonstiges**
 - **Benachrichtigungen**: Heute vor …, Jahrestag & 100-Tage-Jubiläen, geplante Dates/Reisen, Zeitkapseln, Frage des Tages
 - **App-Sperre** mit Fingerabdruck / Displaysperre

@@ -9,7 +9,7 @@ import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
 import { addPhotos, deletePhoto, photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { ACCENTS, font, radius, useTheme } from '../lib/theme';
-import type { BgPage, CounterStyle, PageBackground, ThemeMode, TouchEffect } from '../lib/types';
+import { isVideo, type BgPage, type CounterStyle, type IntroStyle, type PageBackground, type ThemeMode, type TouchEffect } from '../lib/types';
 
 const PAGES: { key: BgPage; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
   { key: 'all', label: 'Alle Seiten', icon: 'layers-outline' },
@@ -46,6 +46,21 @@ export default function Appearance() {
     if (old && old !== bg?.photo && !Object.entries(next).some(([, b]) => b?.photo === old)) deletePhoto(old);
   };
 
+  const gatePhoto = s.introPhoto ?? data.memories.find((m) => m.favorite && m.photos.some((p) => !isVideo(p)))?.photos.find((p) => !isVideo(p));
+  const setIntroPhoto = (name: string | undefined) => {
+    const old = s.introPhoto;
+    updateSettings({ introPhoto: name });
+    if (old && old !== name && !Object.values(bgs).some((b) => b?.photo === old)) deletePhoto(old);
+  };
+  const pickIntro = async () => {
+    try {
+      const [name] = await addPhotos('library', false);
+      if (name) setIntroPhoto(name);
+    } catch (e) {
+      Alert.alert('Foto', e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const chooseIcon = async (id: string) => {
     if (await applyAppIcon(id)) updateSettings({ appIcon: id });
     else Alert.alert('App-Icon', 'Das Icon konnte auf diesem Gerät nicht gewechselt werden.');
@@ -80,6 +95,34 @@ export default function Appearance() {
           })}
         </View>
         <Segment<ThemeMode> value={s.mode ?? 'system'} onChange={(mode) => updateSettings({ mode })} options={[['system', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} />
+      </Section>
+
+      <Section title="Start-Animation" hint="Was beim Öffnen der App passiert. Antippen überspringt sie.">
+        <Segment<IntroStyle> value={s.intro ?? 'gate'} onChange={(intro) => updateSettings({ intro })} options={[['gate', 'Gartentor'], ['simple', 'Schlicht'], ['off', 'Aus']]} />
+        {(s.intro ?? 'gate') === 'gate' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14 }}>
+            {gatePhoto ? (
+              <Image source={{ uri: photoUri(gatePhoto) }} style={{ width: 54, height: 72, borderRadius: 8 }} contentFit="cover" />
+            ) : (
+              <View style={{ width: 54, height: 72, borderRadius: 8, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="image-outline" size={20} color={colors.faint} />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 15.5 }}>Foto hinter dem Tor</Text>
+              <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>{s.introPhoto ? 'Euer eigenes Foto' : gatePhoto ? 'Automatisch: euer erstes Favoriten-Foto' : 'Gemalte Abendlandschaft'}</Text>
+            </View>
+            <Pressable onPress={() => void pickIntro()} hitSlop={6}>
+              <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 14 }}>{s.introPhoto ? 'Ändern' : 'Foto wählen'}</Text>
+            </Pressable>
+            {s.introPhoto ? (
+              <Pressable onPress={() => setIntroPhoto(undefined)} hitSlop={8}>
+                <Ionicons name="close" size={18} color={colors.muted} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        <Txt variant="small">Die neue Einstellung siehst du beim nächsten Öffnen der App.</Txt>
       </Section>
 
       <Section title="App-Icon" hint={appIconsSupported() ? 'Das Symbol auf deinem Startbildschirm. Android startet die App dabei kurz neu.' : 'Das Icon kann nur in der App auf dem Handy gewechselt werden.'}>

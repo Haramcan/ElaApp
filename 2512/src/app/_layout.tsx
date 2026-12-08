@@ -14,7 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
-import { Intro } from '../components/Intro';
+import { StartAnimation } from '../components/Intro';
 import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
@@ -79,7 +79,7 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
           </Stack>
-          <Intro />
+          <StartAnimation />
         </TouchEffects>
       </LockGate>
     </ThemeProvider>

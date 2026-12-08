@@ -172,7 +172,13 @@ export interface PageBackground {
 export type TouchEffect = 'hearts' | 'sparkles' | 'off';
 export type CounterStyle = 'days' | 'full' | 'weeks';
 
+export type IntroStyle = 'gate' | 'simple' | 'off';
+
 export interface Settings {
+  /** opening animation (default: gate) */
+  intro?: IntroStyle;
+  /** photo shown behind the garden gate (file name in the photo folder) */
+  introPhoto?: string;
   autoBackup?: AutoBackup;
   /** last manual or automatic backup (for the reminder) */
   lastBackupAt?: number;

@@ -224,6 +224,7 @@ export async function addPhotos(source: PhotoSource, multiple = true): Promise<s
 export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { settings?: Settings }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
+  if (data.settings?.introPhoto) out.push({ folder: 'photos', name: data.settings.introPhoto });
   for (const m of data.memories) {
     m.photos.forEach((name) => {
       out.push({ folder: 'photos', name });
