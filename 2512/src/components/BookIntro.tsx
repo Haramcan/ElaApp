@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
+  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -32,6 +33,9 @@ const T = {
 };
 /** total length in seconds – the last 0.7 s fade into the app */
 const END = T.fade + 0.7;
+
+/** where a tap jumps to: gate open → in front of the pedestal → book arrived → first page → second page → polaroid → into the app */
+const STOPS = [2.4, 3.6, 5.0, T.cover + 1.05, T.page1 + 0.75, T.page2 + 0.75, END];
 
 const ease = {
   gate: Easing.bezierFn(0.55, 0.05, 0.25, 1),
@@ -315,14 +319,27 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   const t = useSharedValue(0);
   const flap = useSharedValue(0);
 
+  /** plays from `from` to the end in real time */
+  const playRest = (from: number) =>
+    withTiming(END, { duration: Math.max(0, (END - from) * 1000), easing: Easing.linear }, (finished) => {
+      if (finished) scheduleOnRN(setDone, true);
+    });
+
   useEffect(() => {
-    t.set(
-      withTiming(END, { duration: END * 1000, easing: Easing.linear }, (finished) => {
-        if (finished) scheduleOnRN(setDone, true);
-      }),
-    );
+    t.set(playRest(0));
     flap.set(withRepeat(withTiming(1, { duration: 130, easing: Easing.inOut(Easing.quad) }), -1, true));
   }, [t, flap]);
+
+  // a tap glides quickly to the next part of the story, then it plays on normally – nothing is cut off
+  const goal = useRef({ to: 0, until: 0 });
+  const skip = () => {
+    const now = Date.now();
+    const from = now < goal.current.until ? goal.current.to : t.get();
+    const to = STOPS.find((s) => s > from + 0.05) ?? END;
+    const dur = Math.min(900, Math.max(450, (to - t.get()) * 260));
+    goal.current = { to, until: now + dur };
+    t.set(withSequence(withTiming(to, { duration: dur, easing: Easing.inOut(Easing.cubic) }), playRest(to)));
+  };
 
   const k = Math.max(width / SW, height / SH);
 
@@ -374,7 +391,7 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   if (done) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#F6F2EC', overflow: 'hidden' }, root]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => setDone(true)} accessibilityLabel="Start-Animation überspringen">
+      <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityLabel="Weiter">
         <View style={{ position: 'absolute', left: (width - SW) / 2, top: (height - SH) / 2, width: SW, height: SH, transform: [{ scale: k }] }}>
           <Animated.View style={[fill, bob]}>
             <Animated.View style={[fill, { transformOrigin: [195, 560, 0] }, far]}>
