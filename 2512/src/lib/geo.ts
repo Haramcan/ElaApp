@@ -70,7 +70,7 @@ export async function searchPlaces(query: string, near?: GeoPoint): Promise<Plac
   if (q.length < 2) return [];
   const bias = near ? `&lat=${near.lat}&lon=${near.lng}` : '';
   try {
-    const j = await getJson<{ features: PhotonFeature[] }>(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=8${bias}`);
+    const j = await getJson<{ features: PhotonFeature[] }>(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=8${bias}`, 3500);
     return dedupe(j.features.map(toPlace));
   } catch {
     try {

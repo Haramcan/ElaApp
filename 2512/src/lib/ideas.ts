@@ -71,5 +71,6 @@ export const PACKING_DEFAULTS = [
 ];
 
 export function euro(n: number): string {
-  return `${n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+  const cents = Math.round(n * 100) % 100 !== 0;
+  return `${n.toLocaleString('de-DE', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })} €`;
 }

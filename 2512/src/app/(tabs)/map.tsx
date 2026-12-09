@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HtmlView, type HtmlViewHandle } from '../../components/HtmlView';
 import { IconButton } from '../../components/ui';
 import { formatShort } from '../../lib/date';
-import { reverseGeocode, useGeocodeIdeas } from '../../lib/geo';
+import { reverseGeocode, searchPlaces, useGeocodeIdeas, type Place } from '../../lib/geo';
 import { listInfo } from '../../lib/ideas';
 import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
 import { useStore } from '../../lib/store';
@@ -21,6 +21,33 @@ export default function MapScreen() {
   const naming = useRef<Promise<string | undefined> | null>(null);
   const [added, setAdded] = useState<string | undefined>();
   const focus = added ?? params.focus;
+  // search: type a city, jump there
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      setSearching(true);
+      searchPlaces(q)
+        .then((r) => alive && setResults(r.slice(0, 6)))
+        .catch(() => alive && setResults([]))
+        .finally(() => alive && setSearching(false));
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+  const goTo = (p: Place) => {
+    Keyboard.dismiss();
+    setQuery('');
+    setResults([]);
+    web.current?.run(`window.showPlace&&showPlace(${p.geo.lat},${p.geo.lng},11)`);
+    setPicked({ geo: p.geo, name: p.label, loading: false });
+  };
   // a spot tapped on the map: what should it become?
   const [picked, setPicked] = useState<{ geo: GeoPoint; name: string; loading: boolean } | null>(null);
   const { colors, isDark } = useTheme();
@@ -56,7 +83,7 @@ export default function MapScreen() {
     } catch {
       // ignore
     }
-  }, []);
+  }, [setPicked]);
 
   const closePick = () => {
     web.current?.run('window.clearPick&&clearPick()');
@@ -87,6 +114,30 @@ export default function MapScreen() {
         <IconButton icon="chevron-back" filled onPress={() => router.back()} label="Zurück" />
         <Toggle on={show.memory} label={`Erinnerungen · ${memPins.length}`} icon="heart" onPress={() => setShow((s) => ({ ...s, memory: !s.memory }))} />
         <Toggle on={show.idea} label={`Offen · ${ideaPins.length}`} icon="star" onPress={() => setShow((s) => ({ ...s, idea: !s.idea }))} dashed />
+      </View>
+      <View style={{ position: 'absolute', top: insets.top + 56, left: 12, right: 12, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, elevation: 4, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8 }}>
+          <Ionicons name="search" size={17} color={colors.muted} />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Ort suchen, z. B. Osaka" placeholderTextColor={colors.muted} returnKeyType="search" onSubmitEditing={() => results[0] && goTo(results[0])} style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sans, fontSize: 15.5, paddingVertical: 8 }} />
+          {searching ? <ActivityIndicator size="small" color={colors.muted} /> : query ? (
+            <Pressable onPress={() => { setQuery(''); setResults([]); }} hitSlop={10} accessibilityLabel="Suche leeren">
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        {results.length && query.trim().length >= 2 ? (
+          <View style={{ borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', elevation: 6, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 10 }}>
+            {results.map((r, i) => (
+              <Pressable key={`${r.label}-${i}`} onPress={() => goTo(r)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: colors.hairline, backgroundColor: pressed ? colors.cardAlt : 'transparent' })}>
+                <Ionicons name="location-outline" size={17} color={colors.primary} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 14.5 }}>{r.label}</Text>
+                  {r.sub ? <Text numberOfLines={1} style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>{r.sub}</Text> : null}
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
       {picked ? (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 16 }}>

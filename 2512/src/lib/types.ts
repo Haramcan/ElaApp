@@ -57,12 +57,40 @@ export interface CheckItem {
   id: string;
   text: string;
   done: boolean;
+  /** who packs / does it; missing = both */
+  who?: Person;
 }
 
 export interface Expense {
   id: string;
   label: string;
   amount: number;
+  /** who paid; missing = shared / not set */
+  paidBy?: Person;
+}
+
+export type BookingKind = 'flug' | 'zug' | 'hotel' | 'auto' | 'aktivitaet' | 'sonstiges';
+
+/** a flight, hotel, train … of a trip */
+export interface Booking {
+  id: string;
+  kind: BookingKind;
+  /** e.g. "LH 714" or "Hotel Gracery" */
+  title: string;
+  /** YYYY-MM-DD */
+  date?: string;
+  /** HH:MM */
+  time?: string;
+  /** arrival / check-out */
+  endDate?: string;
+  endTime?: string;
+  from?: string;
+  to?: string;
+  /** booking number / seat */
+  code?: string;
+  price?: number;
+  paidBy?: Person;
+  notes?: string;
 }
 
 /** travel planning for a bucket list entry */
@@ -73,6 +101,7 @@ export interface TripPlan {
   budget?: number;
   expenses: Expense[];
   checklist: CheckItem[];
+  bookings?: Booking[];
   notes?: string;
 }
 

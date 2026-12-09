@@ -85,6 +85,7 @@ function mergeTrip(older?: TripPlan, newer?: TripPlan): TripPlan | undefined {
     budget: pick(newer.budget, older.budget),
     expenses: unionList(newer.expenses, older.expenses, (e) => e.id),
     checklist: unionList(newer.checklist, older.checklist, (c) => c.id).map((c) => ({ ...c, done: done.has(c.id) })),
+    bookings: unionList(newer.bookings ?? [], older.bookings ?? [], (b) => b.id),
     notes: mergeText(older.notes, newer.notes),
   };
 }

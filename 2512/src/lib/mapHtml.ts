@@ -50,9 +50,10 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 // tap on an empty spot or long press: mark it and ask the app what to do with it
 var temp=null,lastPick=0,hadPopup=false,lp=null;
 function pick(ll){var now=Date.now();if(now-lastPick<700)return;lastPick=now;
- if(temp)temp.remove();var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin tmp"><span>+</span></div>';
- temp=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll).addTo(map);
+ tempAt(ll);
  send({type:'pick',lat:ll.lat,lng:ll.lng});}
+function tempAt(ll){if(temp)temp.remove();var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin tmp"><span>+</span></div>';temp=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll).addTo(map);}
+window.showPlace=function(lat,lng,z){tempAt([lng,lat]);map.flyTo({center:[lng,lat],zoom:z||11,duration:2200,essential:true});};
 window.clearPick=function(){if(temp){temp.remove();temp=null;}};
 var cv=map.getCanvasContainer();
 function down(){hadPopup=!!document.querySelector('.maplibregl-popup');}

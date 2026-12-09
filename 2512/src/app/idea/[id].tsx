@@ -6,13 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../../components/DatePicker';
 import { PlaceSearchModal } from '../../components/PlacePicker';
+import { BookingList } from '../../components/TripBookings';
 import { Button, Card, Field, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween } from '../../lib/date';
 import { euro, listInfo, PACKING_DEFAULTS } from '../../lib/ideas';
 import { uid } from '../../lib/storage';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { TripPlan } from '../../lib/types';
+import type { Person, TripPlan } from '../../lib/types';
 
 const EMPTY_TRIP: TripPlan = { expenses: [], checklist: [] };
 
@@ -34,6 +35,8 @@ export default function IdeaDetail() {
   const [expLabel, setExpLabel] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [budgetText, setBudgetText] = useState(idea?.trip?.budget != null ? String(idea.trip.budget) : '');
+  const [expPaid, setExpPaid] = useState<Person | undefined>();
+  const names: Record<Person, string> = { a: data.settings.person1?.trim() || 'Person 1', b: data.settings.person2?.trim() || 'Person 2' };
 
   useEffect(() => {
     navigation.setOptions({ title: info.label });
@@ -49,7 +52,13 @@ export default function IdeaDetail() {
 
   const trip = idea.trip ?? EMPTY_TRIP;
   const setTrip = (patch: Partial<TripPlan>) => updateIdea(idea.id, { trip: { ...trip, ...patch } });
-  const spent = trip.expenses.reduce((s, e) => s + e.amount, 0);
+  const bookings = trip.bookings ?? [];
+  const costs = [...trip.expenses.map((e) => ({ amount: e.amount, paidBy: e.paidBy })), ...bookings.filter((b) => b.price != null).map((b) => ({ amount: b.price!, paidBy: b.paidBy }))];
+  const spent = costs.reduce((s, e) => s + e.amount, 0);
+  const paidA = costs.filter((c) => c.paidBy === 'a').reduce((s, c) => s + c.amount, 0);
+  const paidB = costs.filter((c) => c.paidBy === 'b').reduce((s, c) => s + c.amount, 0);
+  // shared trip: whoever paid more gets half the difference back
+  const owe = Math.round(((paidA - paidB) / 2) * 100) / 100;
   const packed = trip.checklist.filter((c) => c.done).length;
   const today = dateKey();
   const isTravel = idea.list === 'reisen';
@@ -62,7 +71,7 @@ export default function IdeaDetail() {
   const addExpense = () => {
     const amount = parseAmount(expAmount);
     if (!expLabel.trim() || amount == null) return;
-    setTrip({ expenses: [...trip.expenses, { id: uid('e_'), label: expLabel.trim(), amount }] });
+    setTrip({ expenses: [...trip.expenses, { id: uid('e_'), label: expLabel.trim(), amount, paidBy: expPaid }] });
     setExpLabel('');
     setExpAmount('');
   };
@@ -111,6 +120,16 @@ export default function IdeaDetail() {
         ) : null}
       </Card>
 
+      {isTravel ? (
+        <Card style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Txt variant="h2">Reiseablauf</Txt>
+            <Txt variant="small">Flüge, Unterkunft, Züge und Aktivitäten mit Zeiten und Preisen – Preise zählen automatisch zum Budget.</Txt>
+          </View>
+          <BookingList bookings={bookings} names={names} onChange={(list) => setTrip({ bookings: list })} />
+        </Card>
+      ) : null}
+
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="h2" style={{ flex: 1 }}>Budget</Txt>
@@ -125,16 +144,27 @@ export default function IdeaDetail() {
         {trip.expenses.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{e.label}</Text>
+            <PersonChip who={e.paidBy} names={names} empty="geteilt" onPress={() => setTrip({ expenses: trip.expenses.map((x) => (x.id === e.id ? { ...x, paidBy: nextPerson(x.paidBy) } : x)) })} />
             <Text style={{ color: colors.text, fontFamily: font.sansSemi }}>{euro(e.amount)}</Text>
             <IconButton icon="close" size={16} color={colors.muted} onPress={() => setTrip({ expenses: trip.expenses.filter((x) => x.id !== e.id) })} style={{ width: 30, height: 30 }} label="Entfernen" />
           </View>
         ))}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TextInput value={expLabel} onChangeText={setExpLabel} placeholder="Ausgabe, z. B. Flug" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
-          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder="€" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, width: 80, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <TextInput value={expLabel} onChangeText={setExpLabel} placeholder="z. B. Essen" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder="€" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, width: 70, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          <PersonChip who={expPaid} names={names} empty="geteilt" onPress={() => setExpPaid(nextPerson(expPaid))} />
           <IconButton icon="add" size={24} color={colors.text} onPress={addExpense} label="Ausgabe hinzufügen" />
         </View>
         {trip.budget && spent <= trip.budget && spent > 0 ? <Txt variant="small">Noch {euro(trip.budget - spent)} übrig.</Txt> : null}
+        {paidA || paidB ? (
+          <View style={{ borderTopWidth: 1, borderColor: colors.hairline, paddingTop: 10, gap: 2 }}>
+            <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 13.5 }}>{names.a} hat {euro(paidA)} bezahlt, {names.b} {euro(paidB)}.</Text>
+            <Text style={{ fontFamily: font.sansSemi, color: colors.text, fontSize: 14.5 }}>
+              {owe === 0 ? 'Ihr seid quitt.' : owe > 0 ? `${names.b} gibt ${names.a} ${euro(owe)} zurück.` : `${names.a} gibt ${names.b} ${euro(-owe)} zurück.`}
+            </Text>
+          </View>
+        ) : null}
+        <Txt variant="small">Tippe auf „geteilt“, um festzulegen, wer bezahlt hat.</Txt>
       </Card>
 
       <Card style={{ gap: 10 }}>
@@ -148,6 +178,7 @@ export default function IdeaDetail() {
               <Ionicons name={c.done ? 'checkbox' : 'square-outline'} size={24} color={c.done ? colors.primary : colors.muted} />
             </Pressable>
             <Text style={{ fontFamily: font.sans, flex: 1, color: c.done ? colors.muted : colors.text, fontSize: 15, textDecorationLine: c.done ? 'line-through' : 'none' }}>{c.text}</Text>
+            {isTravel ? <PersonChip who={c.who} names={names} empty="beide" onPress={() => setTrip({ checklist: trip.checklist.map((x) => (x.id === c.id ? { ...x, who: nextPerson(x.who) } : x)) })} /> : null}
             <IconButton icon="close" size={16} color={colors.muted} onPress={() => setTrip({ checklist: trip.checklist.filter((x) => x.id !== c.id) })} style={{ width: 30, height: 30 }} label="Entfernen" />
           </View>
         ))}
@@ -174,5 +205,17 @@ export default function IdeaDetail() {
       <Button title={idea.done ? 'Wieder als offen markieren' : 'Erledigt!'} icon={idea.done ? 'arrow-undo' : 'checkmark-circle'} onPress={markDone} />
       <Button title="Löschen" icon="trash-outline" variant="danger" onPress={() => confirm('Eintrag löschen?', `„${idea.text}“`, 'Löschen', () => { deleteIdea(idea.id); router.back(); })} />
     </ScrollView>
+  );
+}
+
+const nextPerson = (p: Person | undefined): Person | undefined => (p === undefined ? 'a' : p === 'a' ? 'b' : undefined);
+
+/** small tappable name chip: undefined → name 1 → name 2 → undefined */
+function PersonChip({ who, names, empty, onPress }: { who?: Person; names: Record<Person, string>; empty: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: who ? colors.primary : colors.border, backgroundColor: who ? colors.cardAlt : 'transparent', maxWidth: 90 }}>
+      <Text numberOfLines={1} style={{ color: who ? colors.text : colors.muted, fontFamily: font.sansMedium, fontSize: 12 }}>{who ? names[who] : empty}</Text>
+    </Pressable>
   );
 }
