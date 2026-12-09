@@ -228,7 +228,7 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { settings?: Settings }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; settings?: Settings }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   if (data.settings?.introPhoto) out.push({ folder: 'photos', name: data.settings.introPhoto });
@@ -241,6 +241,7 @@ export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { sett
     for (const p of Object.values(m.perspectives ?? {})) if (p?.voice) out.push({ folder: 'audio', name: p.voice });
   }
   for (const c of data.capsules) c.photos.forEach((name) => out.push({ folder: 'photos', name }));
+  for (const i of data.ideas ?? []) for (const b of i.trip?.bookings ?? []) for (const name of b.docs ?? []) out.push({ folder: 'photos', name });
   return out;
 }
 

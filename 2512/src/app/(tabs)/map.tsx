@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HtmlView, type HtmlViewHandle } from '../../components/HtmlView';
 import { IconButton } from '../../components/ui';
-import { formatShort } from '../../lib/date';
+import { dateKey, formatShort } from '../../lib/date';
 import { reverseGeocode, searchPlaces, useGeocodeIdeas, type Place } from '../../lib/geo';
 import { listInfo } from '../../lib/ideas';
 import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
@@ -53,6 +53,9 @@ export default function MapScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [show, setShow] = useState({ memory: true, idea: true });
+  const [countriesOn, setCountriesOn] = useState(false);
+  const [visited, setVisited] = useState<{ count: number; names: string[] } | null>(null);
+  const visitPts = useMemo(() => data.memories.filter((m) => m.geo && m.date <= dateKey()).map((m) => ({ lat: m.geo!.lat, lng: m.geo!.lng })), [data.memories]);
 
   useGeocodeIdeas();
 
@@ -64,12 +67,28 @@ export default function MapScreen() {
     () => data.ideas.filter((i) => !i.done && i.geo).map((i) => ({ id: i.id, type: 'idea', lat: i.geo!.lat, lng: i.geo!.lng, title: i.text, sub: `Noch offen · ${listInfo(i.list).label}` })),
     [data.ideas],
   );
-  const pins = useMemo(() => [...(show.memory ? memPins : []), ...(show.idea ? ideaPins : [])], [show, memPins, ideaPins]);
-  const html = useMemo(() => buildMapHtml(pins, { accent: colors.primary, dark: isDark, focus }), [pins, colors.primary, isDark, focus]);
+  // places from the day plans of open trips
+  const stopPins = useMemo<MapPin[]>(
+    () =>
+      data.ideas
+        .filter((i) => !i.done)
+        .flatMap((i) =>
+          (i.trip?.days ?? []).flatMap((d) =>
+            d.stops.filter((st) => st.geo).map((st) => ({ id: i.id, type: 'stop' as const, lat: st.geo!.lat, lng: st.geo!.lng, title: st.text, sub: `${formatShort(d.date)}${st.time ? ` · ${st.time}` : ''} · ${i.text}` })),
+          ),
+        ),
+    [data.ideas],
+  );
+  const pins = useMemo(() => [...(show.memory ? memPins : []), ...(show.idea ? [...ideaPins, ...stopPins] : [])], [show, memPins, ideaPins, stopPins]);
+  const html = useMemo(() => buildMapHtml(pins, { accent: colors.primary, dark: isDark, focus, countries: countriesOn ? visitPts : undefined }), [pins, colors.primary, isDark, focus, countriesOn, visitPts]);
 
   const onMessage = useCallback((raw: string) => {
     try {
-      const m = JSON.parse(raw) as { type: string; kind?: string; id?: string; lat?: number; lng?: number };
+      const m = JSON.parse(raw) as { type: string; kind?: string; id?: string; lat?: number; lng?: number; count?: number; names?: string[] };
+      if (m.type === 'countries') {
+        setVisited({ count: m.count ?? 0, names: m.names ?? [] });
+        return;
+      }
       if (m.type === 'pick' && typeof m.lat === 'number' && typeof m.lng === 'number') {
         const geo = { lat: m.lat, lng: m.lng };
         setPicked({ geo, name: '', loading: true });
@@ -83,7 +102,7 @@ export default function MapScreen() {
     } catch {
       // ignore
     }
-  }, [setPicked]);
+  }, [setPicked, setVisited]);
 
   const closePick = () => {
     web.current?.run('window.clearPick&&clearPick()');
@@ -112,9 +131,24 @@ export default function MapScreen() {
       <HtmlView ref={web} html={html} onMessage={onMessage} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <IconButton icon="chevron-back" filled onPress={() => router.back()} label="Zurück" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 4, paddingVertical: 4 }}>
         <Toggle on={show.memory} label={`Erinnerungen · ${memPins.length}`} icon="heart" onPress={() => setShow((s) => ({ ...s, memory: !s.memory }))} />
         <Toggle on={show.idea} label={`Offen · ${ideaPins.length}`} icon="star" onPress={() => setShow((s) => ({ ...s, idea: !s.idea }))} dashed />
+        <Toggle on={countriesOn} label="Länder" icon="globe" onPress={() => { setVisited(null); setCountriesOn((v) => !v); }} />
+        </ScrollView>
       </View>
+      {countriesOn && visited ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 108, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', elevation: 4, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, maxWidth: '86%' }}>
+          {visited.count >= 0 ? (
+            <>
+              <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 18 }}>{visited.count} von 195 Ländern</Text>
+              <Text numberOfLines={2} style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12, textAlign: 'center' }}>{visited.count ? 'zusammen bereist – jede Erinnerung mit Ort färbt ihr Land ein' : 'Erinnerungen mit Ort färben ihr Land ein'}</Text>
+            </>
+          ) : (
+            <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>Länder konnten nicht geladen werden</Text>
+          )}
+        </View>
+      ) : null}
       <View style={{ position: 'absolute', top: insets.top + 56, left: 12, right: 12, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, elevation: 4, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8 }}>
           <Ionicons name="search" size={17} color={colors.muted} />
@@ -186,7 +220,7 @@ function PickButton({ icon, label, onPress }: { icon: React.ComponentProps<typeo
   );
 }
 
-function Toggle({ on, label, icon, onPress, dashed }: { on: boolean; label: string; icon: 'heart' | 'star'; onPress: () => void; dashed?: boolean }) {
+function Toggle({ on, label, icon, onPress, dashed }: { on: boolean; label: string; icon: 'heart' | 'star' | 'globe'; onPress: () => void; dashed?: boolean }) {
   const { colors } = useTheme();
   return (
     <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: on ? colors.card : colors.cardAlt, borderWidth: 1.5, borderStyle: dashed ? 'dashed' : 'solid', borderColor: on ? colors.primary : colors.border, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6 }}>

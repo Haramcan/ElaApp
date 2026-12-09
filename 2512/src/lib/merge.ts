@@ -9,7 +9,7 @@
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan } from './types';
+import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -75,6 +75,17 @@ export function mergeMemory(a: Memory, b: Memory): Memory {
   };
 }
 
+function mergeDays(older?: TripDay[], newer?: TripDay[]): TripDay[] | undefined {
+  if (!older?.length) return newer;
+  if (!newer?.length) return older;
+  const map = new Map<string, TripDay>();
+  for (const d of [...newer, ...older]) {
+    const have = map.get(d.date);
+    map.set(d.date, have ? { date: d.date, stops: unionList(have.stops, d.stops, (x) => x.id) } : d);
+  }
+  return [...map.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
 function mergeTrip(older?: TripPlan, newer?: TripPlan): TripPlan | undefined {
   if (!older) return newer;
   if (!newer) return older;
@@ -86,6 +97,8 @@ function mergeTrip(older?: TripPlan, newer?: TripPlan): TripPlan | undefined {
     expenses: unionList(newer.expenses, older.expenses, (e) => e.id),
     checklist: unionList(newer.checklist, older.checklist, (c) => c.id).map((c) => ({ ...c, done: done.has(c.id) })),
     bookings: unionList(newer.bookings ?? [], older.bookings ?? [], (b) => b.id),
+    days: mergeDays(older.days, newer.days),
+    currency: pick(newer.currency, older.currency),
     notes: mergeText(older.notes, newer.notes),
   };
 }

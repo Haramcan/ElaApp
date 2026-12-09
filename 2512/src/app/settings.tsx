@@ -118,7 +118,7 @@ export default function Settings() {
           <>
             <Row label="„Heute vor einem Jahr“" sub="Morgens, wenn es an dem Tag eine Erinnerung gibt" value={nfy.onThisDay} onChange={(v) => void setNotify({ onThisDay: v })} />
             <Row label="Jahrestage, Geburtstage & Jubiläen" value={nfy.anniversary} onChange={(v) => void setNotify({ anniversary: v })} />
-            <Row label="Geplante Dates & Reisen" sub="Am Tag selbst" value={nfy.planned} onChange={(v) => void setNotify({ planned: v })} />
+            <Row label="Geplante Dates & Reisen" sub="Am Tag selbst – bei Reisen auch am Abend vorher und 3 Std. vor Abflug" value={nfy.planned} onChange={(v) => void setNotify({ planned: v })} />
             <Row label="Zeitkapsel kann geöffnet werden" value={nfy.capsules} onChange={(v) => void setNotify({ capsules: v })} />
             <Row label="Frage des Tages" sub="Abends um 20 Uhr" value={nfy.question} onChange={(v) => void setNotify({ question: v })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

@@ -67,6 +67,24 @@ export interface Expense {
   amount: number;
   /** who paid; missing = shared / not set */
   paidBy?: Person;
+  /** what was typed in when paid in a foreign currency (amount is always in €) */
+  original?: { amount: number; currency: string };
+}
+
+/** one stop of a trip day, e.g. "10:00 Fushimi Inari" */
+export interface DayStop {
+  id: string;
+  text: string;
+  time?: string;
+  place?: string;
+  geo?: GeoPoint;
+  done?: boolean;
+}
+
+export interface TripDay {
+  /** YYYY-MM-DD */
+  date: string;
+  stops: DayStop[];
 }
 
 export type BookingKind = 'flug' | 'zug' | 'hotel' | 'auto' | 'aktivitaet' | 'sonstiges';
@@ -91,6 +109,8 @@ export interface Booking {
   price?: number;
   paidBy?: Person;
   notes?: string;
+  /** photos of tickets / confirmations (file names in the photo folder) */
+  docs?: string[];
 }
 
 /** travel planning for a bucket list entry */
@@ -102,6 +122,10 @@ export interface TripPlan {
   expenses: Expense[];
   checklist: CheckItem[];
   bookings?: Booking[];
+  /** plan per travel day */
+  days?: TripDay[];
+  /** local currency at the destination, e.g. "JPY" */
+  currency?: string;
   notes?: string;
 }
 

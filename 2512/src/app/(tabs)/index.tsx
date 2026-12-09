@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { nextTrip, TripCountdown } from '../../components/TripCountdown';
 import { CountUp, DriftImage, Rise } from '../../components/Motion';
 import { Chip, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth, formatShort, greetingWord, nextAnniversary, relative } from '../../lib/date';
@@ -113,6 +114,7 @@ export default function Home() {
   const onThisDay = useMemo(() => all.filter((m) => m.date.slice(5) === today.slice(5) && m.date < today), [all, today]);
   const usedKinds = useMemo(() => new Set(all.map((m) => m.kind)), [all]);
   const hero = useMemo(() => photoOfTheDay(all, today), [all, today]);
+  const trip = nextTrip(data.ideas, today);
   const readyCapsules = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
   const drafts = all.filter((m) => m.draft);
   const soonDays = upcomingDays(data.days, data.settings.togetherSince, 7, today);
@@ -163,8 +165,14 @@ export default function Home() {
           </View>
           </Rise>
 
-          {hero ? (
+          {trip ? (
             <Rise index={1}>
+              <TripCountdown trip={trip} today={today} />
+            </Rise>
+          ) : null}
+
+          {hero ? (
+            <Rise index={2}>
             <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: hero.m.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
               <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
                 <DriftImage source={{ uri: previewUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.cardAlt }} contentFit="cover" transition={400} />

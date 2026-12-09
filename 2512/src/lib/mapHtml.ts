@@ -1,6 +1,6 @@
 export interface MapPin {
   id: string;
-  type: 'memory' | 'idea';
+  type: 'memory' | 'idea' | 'stop';
   lat: number;
   lng: number;
   title: string;
@@ -12,13 +12,13 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const MAPLIBRE = 'https://unpkg.com/maplibre-gl@5.24.1/dist';
 
 /** self-contained MapLibre page with OpenFreeMap tiles (OpenStreetMap data, free, no API key) */
-export function buildMapHtml(pins: MapPin[], opts: { accent: string; dark: boolean; focus?: string }): string {
+export function buildMapHtml(pins: MapPin[], opts: { accent: string; dark: boolean; focus?: string; countries?: { lat: number; lng: number }[] }): string {
   const data = JSON.stringify(pins.map((p) => ({ ...p, title: esc(p.title), sub: esc(p.sub) })));
   const style = `https://tiles.openfreemap.org/styles/${opts.dark ? 'dark' : 'liberty'}`;
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css"/>
-<script src="${MAPLIBRE}/maplibre-gl.js"></script>
+<script src="${MAPLIBRE}/maplibre-gl.js"></script>${opts.countries ? '\n<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>' : ''}
 <style>
 html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe9'};font-family:-apple-system,Roboto,sans-serif}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;cursor:pointer}
@@ -30,6 +30,7 @@ html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe
 .pt{font-weight:700;font-size:15px;margin-bottom:2px;color:#222}.ps{color:#777;font-size:12.5px}
 .pb{margin-top:8px;display:inline-block;background:${opts.accent};color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;text-decoration:none}
 .tmp{background:#8a8a8a}
+.stop{background:#fff;border:2px solid ${opts.accent};width:22px;height:22px}.stop span{color:${opts.accent};font-size:11px}
 .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:15px;text-align:center;padding:30px}
 </style></head><body><div id="map"></div><script>
 function send(m){var s=JSON.stringify(m);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent)window.parent.postMessage(s,'*');}
@@ -40,8 +41,8 @@ map.touchZoomRotate.disableRotation();
 map.on('style.load',function(){map.getStyle().layers.forEach(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name']]);}catch(e){}}});});
 var bounds=new maplibregl.LngLatBounds();var focused=null;
 pins.forEach(function(p){
- var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin '+(p.type==='memory'?'mem':'idea')+'"><span>'+(p.type==='memory'?'♥':'★')+'</span></div>';
- var html='<div class="pt">'+p.title+'</div><div class="ps">'+p.sub+'</div><a class="pb" href="#" data-id="'+p.id+'" data-type="'+p.type+'">'+(p.type==='memory'?'Öffnen':'Planen')+'</a>';
+ var el=document.createElement('div');el.style.width='30px';el.style.height='36px';el.innerHTML='<div class="pin '+(p.type==='memory'?'mem':p.type==='stop'?'stop':'idea')+'"><span>'+(p.type==='memory'?'♥':p.type==='stop'?'●':'★')+'</span></div>';
+ var html='<div class="pt">'+p.title+'</div><div class="ps">'+p.sub+'</div><a class="pb" href="#" data-id="'+p.id+'" data-type="'+(p.type==='stop'?'idea':p.type)+'">'+(p.type==='memory'?'Öffnen':p.type==='stop'?'Zur Reise':'Planen')+'</a>';
  var popup=new maplibregl.Popup({offset:28,closeButton:false}).setHTML(html);
  var mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([p.lng,p.lat]).setPopup(popup).addTo(map);
  bounds.extend([p.lng,p.lat]);if(p.id===focus)focused=mk;
@@ -65,6 +66,23 @@ map.on('movestart',function(){clearTimeout(lp);});
 if(focused){var fp=pins.filter(function(p){return p.id===focus;})[0];map.jumpTo({center:focused.getLngLat(),zoom:fp&&fp.type==='idea'?8:14});focused.togglePopup();}
 else if(pins.length===1){map.jumpTo({center:[pins[0].lng,pins[0].lat],zoom:12});}
 else if(pins.length>1){map.fitBounds(bounds,{padding:{top:90,bottom:60,left:50,right:50},maxZoom:13,duration:0});}
+var visitPts=${JSON.stringify(opts.countries ?? null)};
+if(visitPts&&typeof topojson!=='undefined'){
+ // countries you have memories in are coloured in
+ function inRing(x,y,r){var c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
+ function inPoly(x,y,p){if(!inRing(x,y,p[0]))return false;for(var h=1;h<p.length;h++)if(inRing(x,y,p[h]))return false;return true;}
+ function inGeom(x,y,g){if(!g)return false;if(g.type==='Polygon')return inPoly(x,y,g.coordinates);if(g.type==='MultiPolygon'){for(var k=0;k<g.coordinates.length;k++)if(inPoly(x,y,g.coordinates[k]))return true;}return false;}
+ fetch('https://unpkg.com/world-atlas@2/countries-50m.json').then(function(r){return r.json();}).then(function(topo){
+  var fc=topojson.feature(topo,topo.objects.countries);var names=[];
+  fc.features.forEach(function(f){f.properties.v=visitPts.some(function(p){return inGeom(p.lng,p.lat,f.geometry);})?1:0;if(f.properties.v)names.push(f.properties.name);});
+  function addLayers(){if(map.getSource('ctry'))return;map.addSource('ctry',{type:'geojson',data:fc});
+   var before=map.getStyle().layers.filter(function(l){return l.type==='symbol';})[0];
+   map.addLayer({id:'ctry-fill',type:'fill',source:'ctry',filter:['==',['get','v'],1],paint:{'fill-color':'${opts.accent}','fill-opacity':0.35}},before&&before.id);
+   map.addLayer({id:'ctry-line',type:'line',source:'ctry',filter:['==',['get','v'],1],paint:{'line-color':'${opts.accent}','line-width':1.2}},before&&before.id);}
+  if(map.isStyleLoaded())addLayers();else map.on('load',addLayers);
+  send({type:'countries',count:names.length,names:names});
+ }).catch(function(){send({type:'countries',count:-1,names:[]});});
+}
 send({type:'ready'});}
 </script></body></html>`;
 }

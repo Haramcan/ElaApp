@@ -100,6 +100,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteIdea = useCallback((id: string) => {
+    const idea = dataRef.current.ideas.find((x) => x.id === id);
+    idea?.trip?.bookings?.forEach((b) => b.docs?.forEach((p) => deleteMedia(p, 'photos')));
     setData((d) => ({ ...d, ideas: d.ideas.filter((i) => i.id !== id), deleted: { ...d.deleted, [id]: Date.now() } }));
   }, []);
 

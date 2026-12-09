@@ -1,15 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseKey } from '../lib/date';
 import { euro } from '../lib/ideas';
-import { uid } from '../lib/storage';
+import { addPhotos, deletePhoto, photoUri, uid, type PhotoSource } from '../lib/storage';
 import { font, radius, useTheme } from '../lib/theme';
 import type { Booking, BookingKind, Person } from '../lib/types';
 import { DateField } from './DatePicker';
 import { Button, Field, IconButton, Txt, type IconName } from './ui';
+import { ZoomImage } from './ZoomImage';
 
 export const BOOKING_KINDS: { value: BookingKind; label: string; icon: IconName; title: string; from: string; to: string }[] = [
   { value: 'flug', label: 'Flug', icon: 'airplane-outline', title: 'z. B. LH 714', from: 'Abflug, z. B. Frankfurt', to: 'Ankunft, z. B. Tokio Haneda' },
@@ -76,9 +79,9 @@ export function BookingList({ bookings, names, onChange }: { bookings: Booking[]
               </View>
               {when(b) ? <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>{when(b)}</Text> : null}
               {route ? <Text numberOfLines={1} style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>{route}</Text> : null}
-              {b.code || b.paidBy ? (
+              {b.code || b.paidBy || b.docs?.length ? (
                 <Text numberOfLines={1} style={{ color: colors.faint, fontFamily: font.sans, fontSize: 12.5 }}>
-                  {[b.code ? `Buchung: ${b.code}` : '', b.paidBy ? `bezahlt von ${names[b.paidBy]}` : ''].filter(Boolean).join(' · ')}
+                  {[b.code ? `Buchung: ${b.code}` : '', b.paidBy ? `bezahlt von ${names[b.paidBy]}` : '', b.docs?.length ? `${b.docs.length} ${b.docs.length === 1 ? 'Dokument' : 'Dokumente'}` : ''].filter(Boolean).join(' · ')}
                 </Text>
               ) : null}
             </View>
@@ -101,6 +104,8 @@ export function BookingList({ bookings, names, onChange }: { bookings: Booking[]
           onClose={() => setEdit(null)}
           onSave={save}
           onDelete={() => {
+            const old = bookings.find((x) => x.id === edit.id);
+            old?.docs?.forEach(deletePhoto);
             onChange(bookings.filter((x) => x.id !== edit.id));
             setEdit(null);
           }}
@@ -121,8 +126,25 @@ function BookingEditor({ booking, names, isNew, onClose, onSave, onDelete }: { b
   const set = (patch: Partial<Booking>) => setB((x) => ({ ...x, ...patch }));
   const isHotel = b.kind === 'hotel';
   const timeOk = (!time.trim() || cleanTime(time)) && (!endTime.trim() || cleanTime(endTime));
+  const [viewDoc, setViewDoc] = useState<string | null>(null);
+  const docs = b.docs ?? [];
+  const before = new Set(booking.docs ?? []);
+  const addDoc = async (source: PhotoSource) => {
+    try {
+      const names = await addPhotos(source, source === 'library');
+      if (names.length) set({ docs: [...docs, ...names] });
+    } catch (e) {
+      Alert.alert('Foto', e instanceof Error ? e.message : String(e));
+    }
+  };
+  // files added here but not saved are removed again
+  const cancel = () => {
+    docs.filter((d) => !before.has(d)).forEach(deletePhoto);
+    onClose();
+  };
 
-  const submit = () =>
+  const submit = () => {
+    (booking.docs ?? []).filter((d) => !docs.includes(d)).forEach(deletePhoto);
     onSave({
       ...b,
       title: b.title.trim(),
@@ -133,14 +155,16 @@ function BookingEditor({ booking, names, isNew, onClose, onSave, onDelete }: { b
       time: cleanTime(time),
       endTime: cleanTime(endTime),
       price: parseAmount(price),
+      docs: docs.length ? docs : undefined,
     });
+  };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={cancel}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8 }}>
           <Txt variant="h2" style={{ flex: 1 }}>{isNew ? `${k.label} hinzufügen` : k.label}</Txt>
-          <IconButton icon="close" onPress={onClose} label="Schließen" />
+          <IconButton icon="close" onPress={cancel} label="Schließen" />
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 14, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -172,10 +196,45 @@ function BookingEditor({ booking, names, isNew, onClose, onSave, onDelete }: { b
             </View>
           </View>
           <Field label="Notizen" value={b.notes ?? ''} onChangeText={(notes) => set({ notes })} multiline placeholder="Gepäck, Terminal, Frühstück …" icon="document-text-outline" />
+          <View style={{ gap: 8 }}>
+            <Txt variant="label">Tickets & Dokumente</Txt>
+            {docs.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {docs.map((d) => (
+                  <Pressable key={d} onPress={() => setViewDoc(d)}>
+                    <Image source={{ uri: photoUri(d) }} style={{ width: 74, height: 98, borderRadius: 8, backgroundColor: colors.card }} contentFit="cover" />
+                    <Pressable onPress={() => set({ docs: docs.filter((x) => x !== d) })} hitSlop={8} style={{ position: 'absolute', right: 3, top: 3, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 999, padding: 2 }} accessibilityLabel="Dokument entfernen">
+                      <Ionicons name="close" size={13} color="#fff" />
+                    </Pressable>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button title="Foto machen" icon="camera-outline" variant="secondary" onPress={() => void addDoc('camera')} style={{ flex: 1 }} />
+              <Button title="Aus Galerie" icon="images-outline" variant="secondary" onPress={() => void addDoc('library')} style={{ flex: 1 }} />
+            </View>
+            <Txt variant="small">Z. B. Bordkarte, Hotelbestätigung, Screenshot vom Ticket.</Txt>
+          </View>
           <Button title="Speichern" icon="checkmark" onPress={submit} disabled={!timeOk} />
           {!isNew ? <Button title="Löschen" icon="trash-outline" variant="danger" onPress={onDelete} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      {viewDoc ? <DocViewer name={viewDoc} onClose={() => setViewDoc(null)} /> : null}
+    </Modal>
+  );
+}
+
+/** a ticket photo full screen, pinch to zoom */
+function DocViewer({ name, onClose }: { name: string; onClose: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000' }}>
+        <ZoomImage uri={photoUri(name)} width={width} height={height} onZoomChange={() => {}} />
+        <IconButton icon="close" color="#fff" onPress={onClose} label="Schließen" style={{ position: 'absolute', top: insets.top + 8, right: 12 }} />
+      </GestureHandlerRootView>
     </Modal>
   );
 }

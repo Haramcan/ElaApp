@@ -6,9 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../../components/DatePicker';
 import { PlaceSearchModal } from '../../components/PlacePicker';
-import { BookingList } from '../../components/TripBookings';
+import { BookingList, kindInfo, sortBookings } from '../../components/TripBookings';
+import { TripCurrency, useRates } from '../../components/TripCurrency';
+import { TripDays } from '../../components/TripDays';
 import { Button, Card, Field, IconButton, Txt } from '../../components/ui';
 import { countdown, dateKey, daysBetween } from '../../lib/date';
+import { currencyInfo, money, toEuro } from '../../lib/currency';
 import { euro, listInfo, PACKING_DEFAULTS } from '../../lib/ideas';
 import { uid } from '../../lib/storage';
 import { useStore } from '../../lib/store';
@@ -36,6 +39,8 @@ export default function IdeaDetail() {
   const [expAmount, setExpAmount] = useState('');
   const [budgetText, setBudgetText] = useState(idea?.trip?.budget != null ? String(idea.trip.budget) : '');
   const [expPaid, setExpPaid] = useState<Person | undefined>();
+  const [expForeign, setExpForeign] = useState(false);
+  const rates = useRates();
   const names: Record<Person, string> = { a: data.settings.person1?.trim() || 'Person 1', b: data.settings.person2?.trim() || 'Person 2' };
 
   useEffect(() => {
@@ -68,10 +73,13 @@ export default function IdeaDetail() {
     setTrip({ checklist: [...trip.checklist, { id: uid('k_'), text: text.trim(), done: false }] });
   };
 
+  const foreign = expForeign && trip.currency && rates?.rates[trip.currency] ? trip.currency : undefined;
   const addExpense = () => {
-    const amount = parseAmount(expAmount);
-    if (!expLabel.trim() || amount == null) return;
-    setTrip({ expenses: [...trip.expenses, { id: uid('e_'), label: expLabel.trim(), amount, paidBy: expPaid }] });
+    const typed = parseAmount(expAmount);
+    if (!expLabel.trim() || typed == null) return;
+    const amount = foreign ? toEuro(typed, foreign, rates!) : typed;
+    if (amount == null) return;
+    setTrip({ expenses: [...trip.expenses, { id: uid('e_'), label: expLabel.trim(), amount, paidBy: expPaid, original: foreign ? { amount: typed, currency: foreign } : undefined }] });
     setExpLabel('');
     setExpAmount('');
   };
@@ -87,9 +95,30 @@ export default function IdeaDetail() {
   const planAsDate = () =>
     router.push({ pathname: '/edit', params: { title: idea.text, kind: idea.kind ?? info.kind, date: trip.date ?? today, place: idea.list === 'dates' ? '' : idea.text, ...(idea.geo ? { lat: String(idea.geo.lat), lng: String(idea.geo.lng) } : {}) } });
 
+  /** a written summary of the trip for its memory: route, bookings, day plan, costs */
+  const tripStory = () => {
+    const lines: string[] = [];
+    if (trip.date) {
+      const n = trip.endDate && trip.endDate >= trip.date ? daysBetween(trip.date, trip.endDate) + 1 : 1;
+      lines.push(`${idea.text} · ${trip.date.split('-').reverse().join('.')}${trip.endDate && trip.endDate !== trip.date ? `–${trip.endDate.split('-').reverse().join('.')}` : ''}${n > 1 ? ` (${n} Tage)` : ''}`);
+    }
+    const bs = sortBookings(bookings);
+    if (bs.length) lines.push('', 'Unterwegs:', ...bs.map((b) => `• ${b.title || kindInfo(b.kind).label}${b.from || b.to ? ` (${[b.from, b.to].filter(Boolean).join(' → ')})` : ''}`));
+    const ds = (trip.days ?? []).filter((d) => d.stops.length);
+    if (ds.length && trip.date) lines.push('', 'Was wir gemacht haben:', ...ds.map((d) => `Tag ${daysBetween(trip.date!, d.date) + 1}: ${d.stops.map((x) => x.text).join(', ')}`));
+    if (spent) lines.push('', `Ausgaben: ${euro(spent)}${paidA || paidB ? ` (${names.a} ${euro(paidA)}, ${names.b} ${euro(paidB)})` : ''}`);
+    if (trip.notes) lines.push('', trip.notes);
+    return lines.join('\n').trim();
+  };
+  const saveAsMemory = () =>
+    router.push({ pathname: '/edit', params: { title: idea.text, kind: 'urlaub', date: trip.date ?? today, place: idea.text, note: tripStory(), ...(idea.geo ? { lat: String(idea.geo.lat), lng: String(idea.geo.lng) } : {}) } });
+
   const markDone = () => {
     setIdeaDone(idea.id, !idea.done);
-    if (!idea.done) confirm('Erledigt', 'Gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', planAsDate);
+    if (!idea.done) {
+      if (isTravel) confirm('Willkommen zurück! ✈️', 'Gleich ein Reise-Tagebuch anlegen? Ablauf, Tagesplan und Ausgaben stehen schon drin – ihr müsst nur noch Fotos hinzufügen.', 'Ja, anlegen', saveAsMemory);
+      else confirm('Erledigt', 'Gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', planAsDate);
+    }
   };
 
   return (
@@ -130,11 +159,22 @@ export default function IdeaDetail() {
         </Card>
       ) : null}
 
+      {isTravel ? (
+        <Card style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Txt variant="h2">Tagesplan</Txt>
+            <Txt variant="small">Was ihr an welchem Tag macht – mit Uhrzeit und Ort.</Txt>
+          </View>
+          <TripDays start={trip.date} end={trip.endDate} days={trip.days ?? []} bookings={bookings} onChange={(days) => setTrip({ days })} />
+        </Card>
+      ) : null}
+
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="h2" style={{ flex: 1 }}>Budget</Txt>
           {trip.budget ? <Text style={{ color: spent > trip.budget ? colors.danger : colors.muted, fontFamily: font.sansSemi }}>{euro(spent)} / {euro(trip.budget)}</Text> : spent ? <Text style={{ color: colors.muted, fontFamily: font.sansSemi }}>{euro(spent)}</Text> : null}
         </View>
+        {isTravel ? <TripCurrency currency={trip.currency} rates={rates} onChange={(currency) => { setTrip({ currency }); if (!currency) setExpForeign(false); }} /> : null}
         <Field label="Geplantes Budget (€)" value={budgetText} onChangeText={(t) => { setBudgetText(t); setTrip({ budget: parseAmount(t) }); }} keyboardType="decimal-pad" placeholder="z. B. 800" icon="wallet-outline" />
         {trip.budget ? (
           <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
@@ -143,7 +183,10 @@ export default function IdeaDetail() {
         ) : null}
         {trip.expenses.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>{e.label}</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontFamily: font.sans, color: colors.text, fontSize: 15 }}>{e.label}</Text>
+              {e.original ? <Text style={{ fontFamily: font.sans, color: colors.muted, fontSize: 12 }}>{money(e.original.amount, e.original.currency)}</Text> : null}
+            </View>
             <PersonChip who={e.paidBy} names={names} empty="geteilt" onPress={() => setTrip({ expenses: trip.expenses.map((x) => (x.id === e.id ? { ...x, paidBy: nextPerson(x.paidBy) } : x)) })} />
             <Text style={{ color: colors.text, fontFamily: font.sansSemi }}>{euro(e.amount)}</Text>
             <IconButton icon="close" size={16} color={colors.muted} onPress={() => setTrip({ expenses: trip.expenses.filter((x) => x.id !== e.id) })} style={{ width: 30, height: 30 }} label="Entfernen" />
@@ -151,7 +194,12 @@ export default function IdeaDetail() {
         ))}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput value={expLabel} onChangeText={setExpLabel} placeholder="z. B. Essen" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
-          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder="€" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, width: 70, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
+          {trip.currency ? (
+            <Pressable onPress={() => setExpForeign((v) => !v)} hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.cardAlt }}>
+              <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 13 }}>{foreign ? currencyInfo(foreign)?.symbol : '€'}</Text>
+            </Pressable>
+          ) : null}
+          <TextInput value={expAmount} onChangeText={setExpAmount} placeholder={foreign ? currencyInfo(foreign)?.symbol : '€'} keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, width: 70, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 10, fontSize: 15 }} />
           <PersonChip who={expPaid} names={names} empty="geteilt" onPress={() => setExpPaid(nextPerson(expPaid))} />
           <IconButton icon="add" size={24} color={colors.text} onPress={addExpense} label="Ausgabe hinzufügen" />
         </View>
@@ -164,7 +212,7 @@ export default function IdeaDetail() {
             </Text>
           </View>
         ) : null}
-        <Txt variant="small">Tippe auf „geteilt“, um festzulegen, wer bezahlt hat.</Txt>
+        <Txt variant="small">Tippe auf „geteilt“, um festzulegen, wer bezahlt hat.{trip.currency ? ` Mit „€“ gibst du Beträge in ${currencyInfo(trip.currency)?.label ?? trip.currency} ein – sie werden automatisch umgerechnet.` : ''}</Txt>
       </Card>
 
       <Card style={{ gap: 10 }}>
@@ -201,6 +249,7 @@ export default function IdeaDetail() {
 
       <Field label="Notizen" value={trip.notes ?? ''} onChangeText={(t) => setTrip({ notes: t || undefined })} multiline placeholder={isTravel ? 'Hotel, Sehenswürdigkeiten, Restaurants …' : 'Ideen, Links, Details …'} icon="document-text-outline" />
 
+      {isTravel && trip.date && trip.date <= today ? <Button title="Reise-Tagebuch anlegen" icon="book-outline" variant="secondary" onPress={saveAsMemory} /> : null}
       <Button title="Als Date/Termin planen" icon="calendar" variant="secondary" onPress={planAsDate} />
       <Button title={idea.done ? 'Wieder als offen markieren' : 'Erledigt!'} icon={idea.done ? 'arrow-undo' : 'checkmark-circle'} onPress={markDone} />
       <Button title="Löschen" icon="trash-outline" variant="danger" onPress={() => confirm('Eintrag löschen?', `„${idea.text}“`, 'Löschen', () => { deleteIdea(idea.id); router.back(); })} />

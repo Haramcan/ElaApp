@@ -96,6 +96,26 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
       for (const idea of data.ideas.filter((x) => !x.done && x.trip?.date === key)) {
         out.push({ date: at(key, cfg.hour, 20), title: `Heute geht’s los: ${idea.text}`, body: 'Packliste schon abgehakt?', url: `/idea/${idea.id}` });
       }
+      // the evening before a trip / a departure, and a few hours before it
+      const tomorrow = dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+      for (const idea of data.ideas.filter((x) => !x.done && x.trip)) {
+        const t = idea.trip!;
+        const open = t.checklist.filter((c) => !c.done).length;
+        const departures = (t.bookings ?? []).filter((b) => b.kind === 'flug' || b.kind === 'zug' || b.kind === 'auto');
+        for (const b of departures.filter((x) => x.date === tomorrow)) {
+          const what = `${b.kind === 'flug' ? 'Flug' : b.kind === 'zug' ? 'Zug' : 'Mietwagen'}${b.title ? ` ${b.title}` : ''}`;
+          out.push({ date: at(key, 19, 0), title: `Morgen${b.time ? ` ${b.time}` : ''}: ${what}`, body: `${b.from ? `Ab ${b.from}. ` : ''}${b.kind === 'flug' ? 'Reisepass & Bordkarte dabei?' : 'Tickets dabei?'}${open ? ` Noch ${open} Sachen auf der Packliste.` : ''}`, url: `/idea/${idea.id}` });
+        }
+        if (t.date === tomorrow && !departures.some((x) => x.date === tomorrow)) {
+          out.push({ date: at(key, 19, 0), title: `Morgen geht’s nach ${idea.text} ✈️`, body: open ? `Noch ${open} Sachen auf der Packliste.` : 'Alles gepackt – gute Reise!', url: `/idea/${idea.id}` });
+        }
+        for (const b of departures.filter((x) => x.date === key && x.time)) {
+          const [h, m] = b.time!.split(':').map(Number);
+          const when = at(key, h, m);
+          when.setHours(when.getHours() - 3);
+          out.push({ date: when, title: `In 3 Stunden: ${b.kind === 'flug' ? 'Flug' : b.kind === 'zug' ? 'Zug' : 'Mietwagen'}${b.title ? ` ${b.title}` : ''}`, body: [b.from ? `Ab ${b.from}` : '', b.code ? `Buchung ${b.code}` : ''].filter(Boolean).join(' · ') || 'Gute Reise!', url: `/idea/${idea.id}` });
+        }
+      }
     }
     if (cfg.capsules) {
       for (const c of data.capsules.filter((x) => x.openAt === key && !x.openedAt)) {

@@ -28,7 +28,7 @@ function notify(title: string, msg: string) {
 type Media = { folder: 'photos' | 'audio'; name: string };
 
 export default function EditMemory() {
-  const params = useLocalSearchParams<{ id?: string; title?: string; kind?: MemoryKind; place?: string; lat?: string; lng?: string; date?: string }>();
+  const params = useLocalSearchParams<{ id?: string; title?: string; kind?: MemoryKind; place?: string; lat?: string; lng?: string; date?: string; note?: string }>();
   const id = params.id;
   const { data, addMemory, updateMemory } = useStore();
   const people = usePeople();
@@ -44,7 +44,7 @@ export default function EditMemory() {
   const [kind, setKind] = useState<MemoryKind>(existing?.kind ?? (KINDS.some((k) => k.value === params.kind) ? params.kind! : 'date'));
   const [place, setPlace] = useState(existing?.place ?? params.place ?? '');
   const [geo, setGeo] = useState<GeoPoint | undefined>(existing?.geo ?? paramGeo);
-  const [note, setNote] = useState(existing?.note ?? '');
+  const [note, setNote] = useState(existing?.note ?? params.note ?? '');
   const [photos, setPhotos] = useState<string[]>(existing?.photos ?? []);
   const [cover, setCover] = useState(existing?.cover ?? 0);
   const [favorite, setFavorite] = useState(existing?.favorite ?? false);
