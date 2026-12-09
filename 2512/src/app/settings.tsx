@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../components/DatePicker';
 import { Button, Card, Field, Txt } from '../components/ui';
+import { checkNow, restartIntoUpdate, updateDate, updatesAvailable } from '../lib/appUpdate';
 import { requestNotificationPermission, sendTestNotification } from '../lib/notifications';
 import { pickPackage, sharePackage } from '../lib/partner';
 import { exportBackup, folderLabel, importBackup, pickBackupFolder, runAutoBackup } from '../lib/storage';
@@ -223,8 +224,39 @@ export default function Settings() {
         <Txt variant="small">Beim Wiederherstellen den Ordner „2512-Backup-…“ selbst auswählen. Vorhandene Erinnerungen bleiben erhalten.</Txt>
       </Card>
 
-      <Txt variant="small" style={{ textAlign: 'center' }}>2512 · Version {Constants.expoConfig?.version ?? '1.0.0'} · Karten © OpenStreetMap</Txt>
+      <AppVersion />
     </ScrollView>
+  );
+}
+
+/** version line + "Nach Update suchen" */
+function AppVersion() {
+  const { colors } = useTheme();
+  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle');
+  const d = updateDate();
+  const stamp = d ? ` · Update vom ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}` : '';
+  const check = async () => {
+    setState('busy');
+    const res = await checkNow();
+    if (res === 'ready') {
+      setState('idle');
+      Alert.alert('Neue Version', 'Ein Update wurde geladen. Jetzt neu starten?', [
+        { text: 'Später', style: 'cancel' },
+        { text: 'Neu starten', onPress: () => void restartIntoUpdate() },
+      ]);
+    } else setState(res);
+  };
+  return (
+    <View style={{ alignItems: 'center', gap: 8 }}>
+      <Txt variant="small" style={{ textAlign: 'center' }}>2512 · Version {Constants.expoConfig?.version ?? '1.0.0'}{stamp} · Karten © OpenStreetMap</Txt>
+      {updatesAvailable ? (
+        <Pressable onPress={() => void check()} disabled={state === 'busy'} hitSlop={8}>
+          <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 13.5 }}>
+            {state === 'busy' ? 'Suche …' : state === 'none' ? 'Du hast die neueste Version' : state === 'error' ? 'Keine Verbindung – nochmal versuchen' : 'Nach Update suchen'}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
