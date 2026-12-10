@@ -98,6 +98,21 @@ export default function Settings() {
             <Field label="Name 2" value={s.person2 ?? ''} onChangeText={(t) => updateSettings({ person2: t || undefined, names: undefined })} placeholder="z. B. Ela" />
           </View>
         </View>
+        <View style={{ gap: 8 }}>
+          <Txt variant="label">Dieses Handy gehört</Txt>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {(['a', 'b'] as const).map((p) => {
+              const active = s.me === p;
+              const name = (p === 'a' ? s.person1 : s.person2)?.trim() || (p === 'a' ? 'Name 1' : 'Name 2');
+              return (
+                <Pressable key={p} onPress={() => updateSettings({ me: p })} style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: active ? colors.text : colors.bg }}>
+                  <Text style={{ color: active ? colors.bg : colors.text, fontFamily: font.sansMedium, fontSize: 14 }}>{name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Txt variant="small">Für die Frage des Tages: Du antwortest nur für dich, die Antwort des anderen bleibt verdeckt, bis ihr beide geantwortet habt.</Txt>
+        </View>
         <DateField label="Zusammen seit" value={s.togetherSince} onChange={(v) => updateSettings({ togetherSince: v })} allowClear />
         <Txt variant="small">Mit Datum zeigt die Startseite (und das Widget) die Tage zusammen und den nächsten Jahrestag.</Txt>
       </Card>

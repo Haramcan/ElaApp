@@ -55,6 +55,9 @@ function ThemedApp() {
               headerTitleStyle: { color: colors.text, fontFamily: font.serifMedium, fontSize: 19 },
               headerTintColor: colors.text,
               headerShadowVisible: false,
+              // only the arrow – never the name of the previous screen like "(tabs)"
+              headerBackButtonDisplayMode: 'minimal',
+              headerBackTitle: 'Zurück',
               contentStyle: { backgroundColor: colors.bg },
             }}
           >

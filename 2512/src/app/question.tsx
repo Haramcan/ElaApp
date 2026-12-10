@@ -13,25 +13,19 @@ import { font, radius, useTheme } from '../lib/theme';
 import type { Person } from '../lib/types';
 
 export default function QuestionOfTheDay() {
-  const { data, setAnswer } = useStore();
+  const { data, setAnswer, updateSettings } = useStore();
   const people = usePeople();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const today = dateKey();
   const entry = data.answers.find((a) => a.date === today);
   const question = entry?.question ?? questionFor(today);
+  const me = data.settings.me;
+  const partner: Person | undefined = me ? (me === 'a' ? 'b' : 'a') : undefined;
   const [who, setWho] = useState<Person | null>(null);
   const [draft, setDraft] = useState('');
   const both = !!(entry?.a && entry?.b);
   const past = useMemo(() => data.answers.filter((a) => a.date !== today && (a.a || a.b)).sort((x, y) => (x.date < y.date ? 1 : -1)), [data.answers, today]);
-
-  const save = () => {
-    if (!who || !draft.trim()) return;
-    setAnswer(today, question, who, draft);
-    setWho(null);
-    setDraft('');
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-  };
 
   const shuffle = () => {
     setAnswer(today, randomQuestion(data.answers.map((a) => a.question)), 'a', '');
@@ -63,33 +57,51 @@ export default function QuestionOfTheDay() {
             </Card>
           ))}
         </View>
+      ) : !me || !partner ? (
+        <Card style={{ gap: 12 }}>
+          <Txt variant="h2">Wer bist du?</Txt>
+          <Txt variant="small">Jeder beantwortet die Frage auf seinem eigenen Handy. Die Antwort des anderen siehst du erst, wenn ihr beide geantwortet und abgeglichen habt.</Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {(['a', 'b'] as Person[]).map((p) => (
+              <Button key={p} title={`Ich bin ${people[p]}`} variant="secondary" onPress={() => updateSettings({ me: p })} style={{ flex: 1 }} />
+            ))}
+          </View>
+        </Card>
       ) : (
         <View style={{ gap: 10 }}>
-          <Txt variant="small">Jeder antwortet für sich – die Antworten werden erst aufgedeckt, wenn ihr beide geantwortet habt.</Txt>
-          {(['a', 'b'] as Person[]).map((p) => {
-            const done = !!entry?.[p];
-            const active = who === p;
-            return (
-              <Card key={p} style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Ionicons name={done ? 'checkmark-circle' : 'person-circle-outline'} size={26} color={done ? colors.primary : colors.muted} />
-                  <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sansSemi, fontSize: 16 }}>{people[p]}</Text>
-                  {!active ? (
-                    <Pressable onPress={() => { setWho(p); setDraft(''); }}>
-                      <Text style={{ color: colors.primary, fontFamily: font.sansSemi }}>{done ? 'Ändern' : 'Antworten'}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                {done && !active ? <Txt variant="small">Beantwortet – wird aufgedeckt, wenn beide fertig sind.</Txt> : null}
-                {active ? (
-                  <>
-                    <TextInput autoFocus value={draft} onChangeText={setDraft} multiline placeholder="Deine Antwort …" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, color: colors.text, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
-                    <Button title="Antwort speichern" icon="lock-closed" onPress={save} disabled={!draft.trim()} />
-                  </>
-                ) : null}
-              </Card>
-            );
-          })}
+          <Card style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name={entry?.[me] ? 'checkmark-circle' : 'create-outline'} size={24} color={entry?.[me] ? colors.primary : colors.muted} />
+              <Text style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sansSemi, fontSize: 16 }}>Deine Antwort</Text>
+              {who !== me && entry?.[me] ? (
+                <Pressable onPress={() => { setWho(me); setDraft(entry?.[me] ?? ''); }} hitSlop={8}>
+                  <Text style={{ color: colors.primary, fontFamily: font.sansSemi }}>Ändern</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {entry?.[me] && who !== me ? <Txt variant="quote">„{entry[me]}“</Txt> : (
+              <>
+                <TextInput value={draft} onChangeText={setDraft} onFocus={() => setWho(me)} multiline placeholder="Deine Antwort …" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, color: colors.text, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
+                <Button title="Antwort speichern" icon="lock-closed" onPress={() => { setWho(me); if (draft.trim()) { setAnswer(today, question, me, draft); setWho(null); setDraft(''); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } }} disabled={!draft.trim()} />
+              </>
+            )}
+          </Card>
+          <Card style={{ gap: 6, flexDirection: 'row', alignItems: 'center' }}>
+            <Ionicons name={entry?.[partner] ? 'lock-closed' : 'hourglass-outline'} size={22} color={entry?.[partner] ? colors.primary : colors.muted} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>{people[partner]}</Text>
+              <Txt variant="small">
+                {entry?.[partner]
+                  ? 'Hat schon geantwortet – antworte auch, dann wird die Antwort aufgedeckt.'
+                  : entry?.[me]
+                    ? `Wartet auf ${people[partner]}s Antwort. Sie erscheint nach dem nächsten Abgleich.`
+                    : `Hat noch nicht geantwortet (oder ihr habt noch nicht abgeglichen).`}
+              </Txt>
+            </View>
+          </Card>
+          <Pressable onPress={() => updateSettings({ me: partner })} hitSlop={6} style={{ alignSelf: 'center' }}>
+            <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Du bist nicht {people[me]}? Tippen zum Wechseln</Text>
+          </Pressable>
         </View>
       )}
 

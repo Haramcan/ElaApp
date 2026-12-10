@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageBackground } from '../components/Background';
-import { DateField } from '../components/DatePicker';
 import { Button, Chip, Field, IconButton, Txt } from '../components/ui';
 import { dayLabel } from '../lib/days';
 import { dateKey, monthName, nextYearly, parseKey } from '../lib/date';
@@ -18,7 +17,10 @@ const KINDS: { v: SpecialKind; label: string; icon: React.ComponentProps<typeof 
   { v: 'sonstiges', label: 'Anderer Tag', icon: 'star-outline' },
 ];
 
-type Draft = { id?: string; title: string; date: string; unknownYear: boolean; kind: SpecialKind; person?: Person };
+type Draft = { id?: string; title: string; day: number; month: number; year: string; kind: SpecialKind; person?: Person };
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const daysIn = (month: number) => [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 
 const short = (key: string) => {
   const d = parseKey(key.replace(/^0000/, '2000'));
@@ -39,8 +41,14 @@ export default function Days() {
     return all.map((d) => ({ d, n: nextYearly(d.date, today) })).sort((a, b) => a.n.inDays - b.n.inDays);
   }, [data.days, data.settings.togetherSince, today]);
 
-  const open = (d?: SpecialDay) =>
-    setDraft(d ? { id: d.id, title: d.title, date: d.date.startsWith('0000') ? `2000${d.date.slice(4)}` : d.date, unknownYear: d.date.startsWith('0000'), kind: d.kind, person: d.person } : { title: '', date: today, unknownYear: false, kind: 'geburtstag' });
+  const open = (d?: SpecialDay) => {
+    if (!d) {
+      setDraft({ title: '', day: Number(today.slice(8)), month: Number(today.slice(5, 7)), year: '', kind: 'geburtstag' });
+      return;
+    }
+    const [y, m, dd] = d.date.split('-');
+    setDraft({ id: d.id, title: d.title, day: Number(dd), month: Number(m), year: y === '0000' ? '' : y, kind: d.kind, person: d.person });
+  };
 
   const save = () => {
     if (!draft) return;
@@ -51,7 +59,9 @@ export default function Days() {
       else Alert.alert('Wichtige Tage', msg);
       return;
     }
-    saveDay({ id: draft.id, title, date: draft.unknownYear ? `0000${draft.date.slice(4)}` : draft.date, kind: draft.kind, person: draft.kind === 'geburtstag' ? draft.person : undefined });
+    const y = /^\d{4}$/.test(draft.year.trim()) && Number(draft.year) <= Number(today.slice(0, 4)) ? draft.year.trim() : '0000';
+    const day = Math.min(draft.day, daysIn(draft.month));
+    saveDay({ id: draft.id, title, date: `${y}-${String(draft.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, kind: draft.kind, person: draft.kind === 'geburtstag' ? draft.person : undefined });
     setDraft(null);
   };
 
@@ -91,7 +101,8 @@ export default function Days() {
 
       <Modal visible={!!draft} animationType="slide" transparent onRequestClose={() => setDraft(null)}>
         <Pressable onPress={() => setDraft(null)} style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%' }}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Txt variant="h2" style={{ flex: 1 }}>{draft?.id ? 'Tag bearbeiten' : 'Neuer Tag'}</Txt>
               <IconButton icon="close" onPress={() => setDraft(null)} label="Schließen" />
@@ -108,15 +119,31 @@ export default function Days() {
                   </View>
                 ) : null}
                 <Field label="Name" value={draft.title} onChangeText={(title) => setDraft({ ...draft, title })} placeholder={draft.kind === 'geburtstag' ? (draft.person ? `${people[draft.person]}s Geburtstag` : 'z. B. Mamas Geburtstag') : 'z. B. Erster Kuss'} />
-                <DateField label="Datum" value={draft.date} onChange={(v) => v && setDraft({ ...draft, date: v })} />
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ flex: 1, color: colors.text, fontFamily: font.sans, fontSize: 15 }}>Jahr unbekannt</Text>
-                  <Switch value={draft.unknownYear} onValueChange={(unknownYear) => setDraft({ ...draft, unknownYear })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
+                <View style={{ gap: 8 }}>
+                  <Txt variant="label">Monat</Txt>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {MONTHS_SHORT.map((m, i) => (
+                      <Pressable key={m} onPress={() => setDraft({ ...draft, month: i + 1, day: Math.min(draft.day, daysIn(i + 1)) })} style={{ width: '15%', flexGrow: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: draft.month === i + 1 ? colors.text : colors.card }}>
+                        <Text style={{ color: draft.month === i + 1 ? colors.bg : colors.text, fontFamily: font.sansMedium, fontSize: 13 }}>{m}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Txt variant="label">Tag</Txt>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                    {Array.from({ length: daysIn(draft.month) }, (_, i) => i + 1).map((d) => (
+                      <Pressable key={d} onPress={() => setDraft({ ...draft, day: d })} style={{ width: '12.4%', alignItems: 'center', paddingVertical: 7, borderRadius: 9, backgroundColor: draft.day === d ? colors.text : colors.card }}>
+                        <Text style={{ color: draft.day === d ? colors.bg : colors.text, fontFamily: font.sansMedium, fontSize: 13 }}>{d}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
+                <Field label={draft.kind === 'geburtstag' ? 'Geburtsjahr (optional – für das Alter)' : 'Seit welchem Jahr? (optional – zum Mitzählen)'} value={draft.year} onChangeText={(year) => setDraft({ ...draft, year: year.replace(/\D/g, '').slice(0, 4) })} keyboardType="number-pad" placeholder="z. B. 2001" />
+                <Txt variant="small">Wiederholt sich jedes Jahr automatisch – einmal eintragen reicht.</Txt>
                 <Button title="Speichern" icon="checkmark" onPress={save} />
                 {draft.id ? <Button title="Löschen" variant="danger" onPress={() => { deleteDay(draft.id!); setDraft(null); }} /> : null}
               </>
             ) : null}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>

@@ -263,6 +263,8 @@ export interface Settings {
   /** legacy combined names, e.g. "Can & Ela" */
   names?: string;
   person1?: string;
+  /** who uses this phone (a = person1, b = person2) – stays on the device */
+  me?: Person;
   person2?: string;
   accent?: string;
   mode?: ThemeMode;
