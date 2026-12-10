@@ -13,6 +13,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { photoUri } from '../lib/storage';
@@ -316,6 +317,7 @@ function FloatHeart({ t, x, y, at, size, color }: { t: SharedValue<number>; x: n
 /** opening animation: through the garden gate, the album lifts off its pedestal, flies to you, opens – into your polaroid */
 export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const photos = useBookPhotos();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -346,6 +348,30 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
     t.set(withSequence(withTiming(to, { duration: dur, easing: Easing.inOut(Easing.cubic) }), playRest(to)));
   };
 
+  // holding the finger down plays everything three times as fast
+  const fast = useRef(false);
+  const speedUp = () => {
+    fast.current = true;
+    const v = t.get();
+    t.set(withTiming(END, { duration: Math.max(0, ((END - v) * 1000) / 3), easing: Easing.linear }, (finished) => {
+      if (finished) scheduleOnRN(setDone, true);
+    }));
+  };
+  const release = () => {
+    if (!fast.current) return;
+    fast.current = false;
+    t.set(playRest(t.get()));
+  };
+  // "Überspringen": glides to the end in a moment instead of cutting off
+  const skipAll = () => {
+    fast.current = false;
+    t.set(withTiming(END, { duration: Math.min(1200, Math.max(500, (END - t.get()) * 120)), easing: Easing.inOut(Easing.cubic) }, (finished) => {
+      if (finished) scheduleOnRN(setDone, true);
+    }));
+  };
+  const hint = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0.6, 0.6) * (1 - seg(t.get(), 4.5, 0.8)) }));
+  const skipBtn = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0.4, 0.6) * (1 - seg(t.get(), T.fade - 0.6, 0.5)) }));
+
   const k = Math.max(width / SW, height / SH);
 
   const root = useAnimatedStyle(() => ({ opacity: 1 - seg(t.get(), T.fade, 0.7) }));
@@ -365,7 +391,6 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
     const p = seg(t.get(), 2, 1.6, ease.near);
     return { opacity: 1 - seg(p, 0.35, 0.4), transform: [{ scale: 1 + 5.5 * p }] };
   });
-  const sign = useAnimatedStyle(() => ({ transform: [{ translateY: -280 * seg(t.get(), 2, 1.6, ease.near) }] }));
   const leftWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${-112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
   const rightWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
   const dive = useAnimatedStyle(() => {
@@ -400,7 +425,7 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   if (done) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#F6F2EC', overflow: 'hidden' }, root]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityLabel="Weiter">
+      <Pressable style={StyleSheet.absoluteFill} onPress={skip} onLongPress={speedUp} delayLongPress={280} onPressOut={release} accessibilityLabel="Weiter">
         <View style={{ position: 'absolute', left: (width - SW) / 2, top: (height - SH) / 2, width: SW, height: SH, transform: [{ scale: k }] }}>
           <Animated.View style={[fill, bob]}>
             <Animated.View style={[fill, { transformOrigin: [195, 560, 0] }, far]}>
@@ -447,13 +472,6 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
               </Animated.View>
             </Animated.View>
 
-            <Animated.View style={[{ position: 'absolute', left: 145, top: 96, width: 100, alignItems: 'center' }, sign]}>
-              <View style={{ width: 1, height: 22, backgroundColor: '#2A2325' }} />
-              <View style={{ paddingHorizontal: 24, paddingTop: 7, paddingBottom: 8, borderRadius: 3, backgroundColor: '#F7F1E8', borderWidth: 1, borderColor: 'rgba(160,140,120,0.35)', shadowColor: '#281914', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
-                <Text style={{ fontFamily: font.serifItalic, fontSize: 25, color: '#2A2325', letterSpacing: 1.5 }}>2512</Text>
-              </View>
-            </Animated.View>
-
             <Butterfly t={t} flap={flap} start={3.7} dur={6.4} path={B1} stops={[0, 0.3, 0.55, 0.8, 1]} size={1} c1="#F2C2A8" c2="#D47F8F" id="bi-b1" />
             <Butterfly t={t} flap={flap} start={4.2} dur={6.8} path={B2} stops={[0, 0.35, 0.6, 0.85, 1]} size={0.8} c1="#F6D9C4" c2="#E8A9B5" id="bi-b2" />
             {HEARTS.map(([x, y, at, size, color]) => (
@@ -465,6 +483,15 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
           </Animated.View>
         </View>
       </Pressable>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 74, alignItems: 'center' }, hint]}>
+        <Text style={{ color: 'rgba(255,255,255,0.92)', fontFamily: font.sans, fontSize: 12.5, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6 }}>Tippen: weiter · Halten: schneller</Text>
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', right: 18, bottom: insets.bottom + 22 }, skipBtn]}>
+        <Pressable onPress={skipAll} hitSlop={10} accessibilityLabel="Animation überspringen" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 12, paddingVertical: 9, borderRadius: 999, backgroundColor: pressed ? 'rgba(30,22,24,0.7)' : 'rgba(30,22,24,0.45)' })}>
+          <Text style={{ color: '#fff', fontFamily: font.sansMedium, fontSize: 13.5 }}>Überspringen</Text>
+          <Text style={{ color: '#fff', fontFamily: font.sansMedium, fontSize: 15, marginTop: -1 }}>›</Text>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }
