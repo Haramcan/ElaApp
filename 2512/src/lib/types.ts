@@ -243,7 +243,33 @@ export interface IntroBook {
   updatedAt?: number;
 }
 
+export type BookCover = 'leinen' | 'foto' | 'polaroid' | 'minimal';
+export type BookFormat = 'square' | 'a4' | 'a5';
+
+/** the printable book of everything ("Fotobuch") – stays on the device */
+export interface BookConfig {
+  cover: BookCover;
+  format: BookFormat;
+  /** 3 mm bleed on every side, for print shops */
+  bleed?: boolean;
+  title?: string;
+  subtitle?: string;
+  /** short text on the first inner page */
+  dedication?: string;
+  /** photo file name for the cover */
+  coverPhoto?: string;
+  /** memories left out */
+  excluded?: string[];
+  /** chapter title per year, e.g. { "2026": "Unser erstes Jahr" } */
+  chapters?: Record<string, string>;
+  trips?: boolean;
+  questions?: boolean;
+  days?: boolean;
+  bucket?: boolean;
+}
+
 export interface Settings {
+  book?: BookConfig;
   /** opening animation (default: book) */
   intro?: IntroStyle;
   introBook?: IntroBook;
