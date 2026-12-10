@@ -123,7 +123,21 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
       }
     }
     if (cfg.question) {
-      out.push({ date: at(key, 20), title: 'Frage des Tages', body: questionFor(key), url: '/question' });
+      // only as long as you have not answered yet
+      const me = data.settings.me;
+      const entry = data.answers.find((a) => a.date === key);
+      const mine = me ? entry?.[me] : entry?.a && entry?.b;
+      if (!mine) {
+        const partner = me ? (me === 'a' ? 'b' : 'a') : undefined;
+        const name = partner ? ((partner === 'a' ? data.settings.person1 : data.settings.person2)?.trim() ?? '') : '';
+        const theyDid = partner && entry?.[partner];
+        out.push({
+          date: at(key, 19),
+          title: theyDid && name ? `${name} hat schon geantwortet 💬` : 'Die Frage des Tages wartet auf dich 💬',
+          body: entry?.question ?? questionFor(key),
+          url: '/question',
+        });
+      }
     }
   }
   return out.filter((p) => p.date.getTime() > now.getTime() + 30_000).slice(0, 60);
@@ -150,6 +164,33 @@ export async function syncNotifications(data: AppData): Promise<void> {
   } catch (e) {
     console.warn('Benachrichtigungen konnten nicht geplant werden', e);
   }
+}
+
+/** shows a notification right away (e.g. after a sync) – only if notifications are switched on */
+export async function notifyNow(data: AppData, title: string, body: string, url: string): Promise<void> {
+  if (!notificationsSupported || !{ ...DEFAULT_NOTIFY, ...data.settings.notify }.enabled) return;
+  try {
+    const perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted) return;
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({ content: { title, body, data: { url } }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: CHANNEL_ID } });
+  } catch {
+    // not important
+  }
+}
+
+/** after a sync: tell me when my partner answered today's question */
+export function questionNews(before: AppData, after: AppData): { title: string; body: string } | null {
+  const me = after.settings.me;
+  if (!me) return null;
+  const partner = me === 'a' ? 'b' : 'a';
+  const today = dateKey();
+  const was = before.answers.find((a) => a.date === today);
+  const now = after.answers.find((a) => a.date === today);
+  if (!now?.[partner] || was?.[partner]) return null;
+  const name = (partner === 'a' ? after.settings.person1 : after.settings.person2)?.trim() || 'Dein Schatz';
+  if (now[me]) return { title: 'Ihr habt beide geantwortet 💞', body: `Schau dir an, was ${name} geschrieben hat.` };
+  return { title: `${name} hat die Frage des Tages beantwortet 💬`, body: `Jetzt du – dann seht ihr beide Antworten: „${now.question}“` };
 }
 
 export async function sendTestNotification(): Promise<boolean> {

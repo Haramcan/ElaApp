@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { mergeAppData, mergeMemory } from './merge';
+import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
 import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay } from './types';
 
@@ -155,6 +156,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setData(merged);
     dataRef.current = merged;
+    const news = questionNews(before, merged);
+    if (news) void notifyNow(merged, news.title, news.body, '/question');
     return { memories: incoming.memories.length, ideas: incoming.ideas.length, capsules: incoming.capsules.length };
   }, []);
 

@@ -135,7 +135,7 @@ export default function Settings() {
             <Row label="Jahrestage, Geburtstage & Jubiläen" value={nfy.anniversary} onChange={(v) => void setNotify({ anniversary: v })} />
             <Row label="Geplante Dates & Reisen" sub="Am Tag selbst – bei Reisen auch am Abend vorher und 3 Std. vor Abflug" value={nfy.planned} onChange={(v) => void setNotify({ planned: v })} />
             <Row label="Zeitkapsel kann geöffnet werden" value={nfy.capsules} onChange={(v) => void setNotify({ capsules: v })} />
-            <Row label="Frage des Tages" sub="Abends um 20 Uhr" value={nfy.question} onChange={(v) => void setNotify({ question: v })} />
+            <Row label="Frage des Tages" sub="Um 19 Uhr, nur wenn du noch nicht geantwortet hast – und nach dem Abgleich, wenn dein Schatz geantwortet hat" value={nfy.question} onChange={(v) => void setNotify({ question: v })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ fontFamily: font.sans, flex: 1, minWidth: 0, color: colors.text, fontSize: 15 }}>Uhrzeit morgens</Text>
               {[7, 8, 9, 10, 12].map((h) => (
