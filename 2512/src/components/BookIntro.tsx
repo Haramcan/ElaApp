@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -89,6 +89,8 @@ function Glow({ id, color, opacity, cx = '50%', cy = '50%', r = '50%', inverse }
 // ---------------------------------------------------------------- the album
 // The album is laid out at Z× its size and scaled down, so it stays sharp when the camera flies close.
 const Z = 3;
+/** the polaroid page is laid out even bigger, because the camera ends inside it */
+const ZP = 7;
 
 const CORNER = '#3A2E2C';
 function Corners() {
@@ -105,9 +107,9 @@ function Corners() {
   );
 }
 
-/** a photo in the album – decoded at the album's enlarged layout size; the polaroid at full resolution because the camera flies into it */
-function Photo({ name, full }: { name: string; full?: boolean }) {
-  return <Image source={{ uri: photoUri(name) }} style={StyleSheet.absoluteFill} contentFit="cover" allowDownscaling={!full} />;
+/** a photo in the album – decoded at the album's enlarged layout size, so it stays sharp up close */
+function Photo({ name }: { name: string }) {
+  return <Image source={{ uri: photoUri(name) }} style={StyleSheet.absoluteFill} contentFit="cover" />;
 }
 
 /** one photo glued into the album with black photo corners (sizes in album units) */
@@ -182,21 +184,24 @@ function Album({ t, photos }: { t: SharedValue<number>; photos: BookPhotos }) {
 
         {/* last page: the polaroid the camera flies into */}
         <Paper>
-          <View style={{ position: 'absolute', left: 40 * Z, top: 34 * Z, width: 170 * Z, height: 204 * Z, backgroundColor: '#FFFDFA', transform: [{ rotate: '-3deg' }], shadowColor: '#3C281E', shadowOpacity: 0.22, shadowRadius: 7 * Z, shadowOffset: { width: 0, height: 6 * Z }, elevation: 5 * Z }}>
-            <View style={{ position: 'absolute', left: 10 * Z, top: 10 * Z, right: 10 * Z, height: 150 * Z, overflow: 'hidden' }}>
-              {photos.polaroid.photo ? <Photo name={photos.polaroid.photo} full /> : <LinearGradient colors={['#F3C9B5', '#E5A9A2', '#8C8DA6']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />}
+          {/* drawn even larger: the camera flies right into it */}
+          <View style={{ position: 'absolute', left: 0, top: 0, width: 250 * ZP, height: 330 * ZP, transformOrigin: [0, 0, 0], transform: [{ scale: Z / ZP }] }}>
+            <View style={{ position: 'absolute', left: 40 * ZP, top: 34 * ZP, width: 170 * ZP, height: 204 * ZP, backgroundColor: '#FFFDFA', transform: [{ rotate: '-3deg' }], shadowColor: '#3C281E', shadowOpacity: 0.22, shadowRadius: 7 * ZP, shadowOffset: { width: 0, height: 6 * ZP }, elevation: 8 }}>
+              <View style={{ position: 'absolute', left: 10 * ZP, top: 10 * ZP, right: 10 * ZP, height: 150 * ZP, overflow: 'hidden' }}>
+                {photos.polaroid.photo ? <Photo name={photos.polaroid.photo} /> : <LinearGradient colors={['#F3C9B5', '#E5A9A2', '#8C8DA6']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />}
+              </View>
+              <Text numberOfLines={1} style={{ position: 'absolute', left: 8 * ZP, right: 8 * ZP, bottom: 11 * ZP, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 16 * ZP, color: '#4A3F3C' }}>
+                {photos.polaroid.caption}
+              </Text>
+              <View style={{ position: 'absolute', left: 58 * ZP, top: -9 * ZP, width: 56 * ZP, height: 16 * ZP, backgroundColor: 'rgba(226,212,192,0.8)', transform: [{ rotate: '3deg' }] }} />
             </View>
-            <Text numberOfLines={1} style={{ position: 'absolute', left: 8 * Z, right: 8 * Z, bottom: 11 * Z, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 16 * Z, color: '#4A3F3C' }}>
-              {photos.polaroid.caption}
-            </Text>
-            <View style={{ position: 'absolute', left: 58 * Z, top: -9 * Z, width: 56 * Z, height: 16 * Z, backgroundColor: 'rgba(226,212,192,0.8)', transform: [{ rotate: '3deg' }] }} />
+            {photos.polaroid.date ? (
+              <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 30 * ZP, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 14 * ZP, color: '#8C7F78' }}>{photos.polaroid.date}</Text>
+            ) : null}
+            <Svg width={34 * ZP} height={30 * ZP} viewBox="0 0 34 30" style={{ position: 'absolute', right: 26 * ZP, bottom: 58 * ZP }}>
+              <Path d="M17 27 C8 20 3 15 3 9 A6.5 6.5 0 0 1 17 6 A6.5 6.5 0 0 1 31 9 C31 15 26 20 17 27Z" fill="none" stroke="#C8637A" strokeWidth={1.3} strokeDasharray="2 2" />
+            </Svg>
           </View>
-          {photos.polaroid.date ? (
-            <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 30 * Z, textAlign: 'center', fontFamily: font.serifItalic, fontSize: 14 * Z, color: '#8C7F78' }}>{photos.polaroid.date}</Text>
-          ) : null}
-          <Svg width={34 * Z} height={30 * Z} viewBox="0 0 34 30" style={{ position: 'absolute', right: 26 * Z, bottom: 58 * Z }}>
-            <Path d="M17 27 C8 20 3 15 3 9 A6.5 6.5 0 0 1 17 6 A6.5 6.5 0 0 1 31 9 C31 15 26 20 17 27Z" fill="none" stroke="#C8637A" strokeWidth={1.3} strokeDasharray="2 2" />
-          </Svg>
         </Paper>
 
         <Leaf t={t} start={T.page2} dur={0.75} fn={ease.page}>
@@ -355,7 +360,11 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   });
   const light = useAnimatedStyle(() => ({ opacity: 0.55 * seg(t.get(), 1.2, 2.2) }));
   const ped = useAnimatedStyle(() => ({ transform: [{ scale: 0.12 + 0.18 * seg(t.get(), 2, 1.6, ease.walk) }] }));
-  const near = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 5.5 * seg(t.get(), 2, 1.6, ease.near) }] }));
+  // you walk through the gate: it grows past you and dissolves before it would look blurry
+  const near = useAnimatedStyle(() => {
+    const p = seg(t.get(), 2, 1.6, ease.near);
+    return { opacity: 1 - seg(p, 0.35, 0.4), transform: [{ scale: 1 + 5.5 * p }] };
+  });
   const sign = useAnimatedStyle(() => ({ transform: [{ translateY: -280 * seg(t.get(), 2, 1.6, ease.near) }] }));
   const leftWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${-112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
   const rightWing = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${112 * seg(t.get(), 0.6, 1.8, ease.gate)}deg` }] }));
@@ -401,7 +410,7 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
                   <LinearGradient colors={['rgba(246,221,203,0.35)', 'rgba(246,221,203,0)', 'rgba(70,90,60,0)', 'rgba(70,90,60,0.55)']} locations={[0, 0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
                 </>
               ) : (
-                <Art xml={LANDSCAPE} w={SW} h={SH} res={1.3} />
+                <Art xml={LANDSCAPE} w={SW} h={SH} res={Platform.OS === 'ios' ? 1.8 : 1.5} />
               )}
               <Animated.View style={[StyleSheet.absoluteFill, light]}>
                 <Glow id="bi-light" color="#FFEFD6" opacity={0.9} cy="60%" r="62%" />
