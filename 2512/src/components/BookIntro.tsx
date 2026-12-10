@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
   useAnimatedStyle,
+  useFrameCallback,
   useSharedValue,
   withRepeat,
-  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -326,49 +326,51 @@ export function BookIntro({ onDone }: { onDone?: () => void } = {}) {
   const t = useSharedValue(0);
   const flap = useSharedValue(0);
 
-  /** plays from `from` to the end in real time */
-  const playRest = (from: number) =>
-    withTiming(END, { duration: Math.max(0, (END - from) * 1000), easing: Easing.linear }, (finished) => {
-      if (finished) scheduleOnRN(setDone, true);
-    });
+  // the clock: advances every frame at `rate` (1 = normal, 2 while the finger is held);
+  // a tap sets a goal that the clock glides to softly – nothing jumps or is cut off
+  const rate = useSharedValue(1);
+  const rateTarget = useSharedValue(1);
+  const goal = useSharedValue(-1);
+  const ended = useSharedValue(0);
+  useFrameCallback((frame) => {
+    'worklet';
+    const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
+    rate.set(rate.get() + (rateTarget.get() - rate.get()) * Math.min(1, dt * 4));
+    let v = t.get();
+    const g = goal.get();
+    if (g > v) {
+      v += Math.max((g - v) * Math.min(1, dt * 4.5), dt * rate.get());
+      if (g - v < 0.003) {
+        v = g;
+        goal.set(-1);
+      }
+    } else {
+      v += dt * rate.get();
+    }
+    if (v >= END) {
+      v = END;
+      if (!ended.get()) {
+        ended.set(1);
+        scheduleOnRN(setDone, true);
+      }
+    }
+    t.set(v);
+  });
 
   useEffect(() => {
-    t.set(playRest(0));
     flap.set(withRepeat(withTiming(1, { duration: 130, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [t, flap]);
+  }, [flap]);
 
-  // a tap glides quickly to the next part of the story, then it plays on normally – nothing is cut off
-  const goal = useRef({ to: 0, until: 0 });
+  // tap: glide to the next part of the story, then play on normally
   const skip = () => {
-    const now = Date.now();
-    const from = now < goal.current.until ? goal.current.to : t.get();
-    const to = STOPS.find((s) => s > from + 0.05) ?? END;
-    const dur = Math.min(900, Math.max(450, (to - t.get()) * 260));
-    goal.current = { to, until: now + dur };
-    t.set(withSequence(withTiming(to, { duration: dur, easing: Easing.inOut(Easing.cubic) }), playRest(to)));
+    const from = Math.max(t.get(), goal.get());
+    goal.set(STOPS.find((s) => s > from + 0.05) ?? END);
   };
-
-  // holding the finger down plays everything three times as fast
-  const fast = useRef(false);
-  const speedUp = () => {
-    fast.current = true;
-    const v = t.get();
-    t.set(withTiming(END, { duration: Math.max(0, ((END - v) * 1000) / 3), easing: Easing.linear }, (finished) => {
-      if (finished) scheduleOnRN(setDone, true);
-    }));
-  };
-  const release = () => {
-    if (!fast.current) return;
-    fast.current = false;
-    t.set(playRest(t.get()));
-  };
-  // "Überspringen": glides to the end in a moment instead of cutting off
-  const skipAll = () => {
-    fast.current = false;
-    t.set(withTiming(END, { duration: Math.min(1200, Math.max(500, (END - t.get()) * 120)), easing: Easing.inOut(Easing.cubic) }, (finished) => {
-      if (finished) scheduleOnRN(setDone, true);
-    }));
-  };
+  // hold: twice as fast, smoothly speeding up and slowing down again
+  const speedUp = () => rateTarget.set(2);
+  const release = () => rateTarget.set(1);
+  // "Überspringen": glides to the end in a moment
+  const skipAll = () => goal.set(END);
   const hint = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0.6, 0.6) * (1 - seg(t.get(), 4.5, 0.8)) }));
   const skipBtn = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0.4, 0.6) * (1 - seg(t.get(), T.fade - 0.6, 0.5)) }));
 
