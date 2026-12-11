@@ -7,8 +7,8 @@ import React, { useState } from 'react';
 import { Alert, FlatList, Linking, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, ListRow, Txt } from '../../components/ui';
-import { Pop, Rise } from '../../components/Motion';
+import { Button, Txt } from '../../components/ui';
+import { HeartBurst, Pop, Rise } from '../../components/Motion';
 import { VoicePlayer } from '../../components/Voice';
 import { countdown, dateKey, formatLong, relative } from '../../lib/date';
 import { kindInfo } from '../../lib/kinds';
@@ -233,24 +233,13 @@ export default function MemoryDetail() {
             </View>
           ) : null}
 
-          <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 16, marginTop: 6 }}>
-            <ListRow icon="create-outline" title="Bearbeiten" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} />
-            {memory.photos.filter((p) => !isVideo(p)).length > 1 ? (
-              <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
-                <ListRow icon="play-circle-outline" title="Als Diashow ansehen" onPress={() => router.push({ pathname: '/slideshow', params: { id: memory.id } })} />
-              </View>
-            ) : null}
-            {hasPhotos ? (
-              <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
-                <ListRow icon="image-outline" title="Als Bild teilen" onPress={() => router.push({ pathname: '/share-card', params: { id: memory.id } })} />
-              </View>
-            ) : null}
-            {Platform.OS !== 'web' ? (
-              <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
-                <ListRow icon="paper-plane-outline" title={sending ? 'Wird vorbereitet …' : 'An Partner senden'} onPress={sending ? undefined : () => void sendToPartner()} />
-              </View>
-            ) : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.card, borderRadius: radius.lg, paddingVertical: 14, marginTop: 6 }}>
+            <Action icon="create-outline" label="Bearbeiten" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} />
+            {memory.photos.filter((p) => !isVideo(p)).length > 1 ? <Action icon="play-outline" label="Diashow" onPress={() => router.push({ pathname: '/slideshow', params: { id: memory.id } })} /> : null}
+            {hasPhotos ? <Action icon="image-outline" label="Als Bild" onPress={() => router.push({ pathname: '/share-card', params: { id: memory.id } })} /> : null}
+            {Platform.OS !== 'web' ? <Action icon="paper-plane-outline" label={sending ? '…' : 'Senden'} onPress={sending ? undefined : () => void sendToPartner()} /> : null}
           </View>
+
           <Button title="Erinnerung löschen" variant="danger" onPress={remove} />
         </Rise>
       </ScrollView>
@@ -259,6 +248,7 @@ export default function MemoryDetail() {
         <RoundButton icon="chevron-back" onPress={() => router.back()} onPhoto={hasPhotos} label="Zurück" />
         <Pop trigger={memory.favorite}>
           <RoundButton icon={memory.favorite ? 'heart' : 'heart-outline'} onPress={fav} onPhoto={hasPhotos} tint={memory.favorite ? colors.primary : undefined} label="Favorit" />
+          <HeartBurst fire={memory.favorite} color={colors.primary} />
         </Pop>
       </View>
     </View>
@@ -270,6 +260,19 @@ function RoundButton({ icon, onPress, onPhoto, tint, label }: { icon: React.Comp
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={8} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: onPhoto ? 'rgba(255,253,250,0.85)' : colors.card, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={20} color={tint ?? (onPhoto ? '#1F1B1C' : colors.text)} />
+    </Pressable>
+  );
+}
+
+/** round action button with a small label under it */
+function Action({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress?: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ alignItems: 'center', gap: 6, minWidth: 64, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={colors.text} />
+      </View>
+      <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 }

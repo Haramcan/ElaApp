@@ -85,4 +85,7 @@ export const font = {
   sans: 'Inter_400Regular',
   sansMedium: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
+  /** handwriting – for small personal touches only */
+  hand: 'Caveat_500Medium',
+  handBold: 'Caveat_600SemiBold',
 };

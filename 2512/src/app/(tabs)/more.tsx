@@ -1,10 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { Group, Page } from '../../components/Page';
 import { ListRow } from '../../components/ui';
 import { dateKey } from '../../lib/date';
+import { previewUri } from '../../lib/storage';
 import { useStore } from '../../lib/store';
+import { font, radius, useTheme } from '../../lib/theme';
+import { isVideo, type Memory } from '../../lib/types';
 
 export default function More() {
   const { data } = useStore();
@@ -15,13 +22,23 @@ export default function More() {
     const m = past[Math.floor(Math.random() * past.length)];
     if (m) router.push({ pathname: '/memory/[id]', params: { id: m.id } });
   };
+  // a few photos for the tiles: this year's favourites first
+  const pics = useMemo(() => {
+    const cover = (m: Memory) => m.photos.find((p) => !isVideo(p)) ?? (m.photos[0] && isVideo(m.photos[0]) ? m.photos[0] : undefined);
+    const thisYear = past.filter((m) => m.date.startsWith(String(year)));
+    return [...thisYear.filter((m) => m.favorite), ...thisYear, ...past.filter((m) => m.favorite), ...past].map(cover).filter((p, i, a): p is string => !!p && a.indexOf(p) === i).slice(0, 4);
+  }, [past, year]);
+  const has = past.length > 0;
+
   return (
-    <Page title="Mehr" bg="more">
-      <Group title="Erleben">
-        <ListRow icon="sparkles-outline" title={`Jahresrückblick ${year}`} sub="Euer Jahr als Story zum Durchtippen" onPress={past.length ? () => router.push({ pathname: '/year', params: { y: String(year) } }) : undefined} />
-        <ListRow icon="play-circle-outline" title="Diashow" sub={favCount ? 'Eure Favoriten – oder alles' : 'Alle Fotos als ruhige Diashow'} onPress={past.length ? () => router.push({ pathname: '/slideshow', params: favCount ? { fav: '1' } : {} }) : undefined} />
-        <ListRow icon="book-outline" title="Fotobuch (PDF)" sub="Zum Drucken oder Verschenken" onPress={past.length ? () => router.push('/photobook') : undefined} />
-      </Group>
+    <Page title="Mehr" kicker="Erleben & Zurückblicken" bg="more">
+      <View style={{ gap: 12 }}>
+        <Tile big title={`Euer ${year}`} hand="als Story zum Durchtippen" icon="sparkles" photos={pics.slice(0, 3)} onPress={has ? () => router.push({ pathname: '/year', params: { y: String(year) } }) : undefined} />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Tile title="Diashow" hand={favCount ? 'eure Favoriten' : 'alle Fotos'} icon="play" photos={pics.slice(1, 2)} onPress={has ? () => router.push({ pathname: '/slideshow', params: favCount ? { fav: '1' } : {} }) : undefined} />
+          <Tile title="Fotobuch" hand="zum Drucken" icon="book" book photos={pics.slice(0, 1)} onPress={has ? () => router.push('/photobook') : undefined} />
+        </View>
+      </View>
       <Group title="Zurückblicken">
         <ListRow icon="stats-chart-outline" title="Rückblick" sub="Eure Statistik und Lieblingsorte" onPress={() => router.push('/review')} />
         <ListRow icon="grid-outline" title="Monatsrückblick" sub="Collage eines Monats zum Teilen" onPress={() => router.push('/month')} />
@@ -35,5 +52,34 @@ export default function More() {
         <ListRow icon="save-outline" title="Backup" sub="Alles sichern und wiederherstellen" onPress={() => router.push('/settings')} />
       </Group>
     </Page>
+  );
+}
+
+/** a picture tile: photo(s) behind a soft gradient, serif title, handwritten line */
+function Tile({ title, hand, icon, photos, onPress, big, book }: { title: string; hand: string; icon: React.ComponentProps<typeof Ionicons>['name']; photos: string[]; onPress?: () => void; big?: boolean; book?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ flex: big ? undefined : 1, height: big ? 190 : 150, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.cardAlt, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: onPress ? 1 : 0.6 })}>
+      {book ? (
+        // a tiny book with the cover photo
+        <View style={{ position: 'absolute', right: 16, top: 16, width: 62, height: 80, borderRadius: 3, backgroundColor: colors.primary, padding: 6, transform: [{ rotate: '6deg' }], shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, elevation: 4 }}>
+          {photos[0] ? <Image source={{ uri: previewUri(photos[0]) }} style={{ flex: 1, borderRadius: 1 }} contentFit="cover" /> : null}
+        </View>
+      ) : photos.length > 1 ? (
+        <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
+          {photos.map((p) => <Image key={p} source={{ uri: previewUri(p) }} style={{ flex: 1 }} contentFit="cover" transition={300} />)}
+        </View>
+      ) : photos[0] ? (
+        <Image source={{ uri: previewUri(photos[0]) }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="cover" transition={300} />
+      ) : null}
+      {!book ? <LinearGradient colors={['rgba(20,12,14,0.05)', 'rgba(20,12,14,0.62)']} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} /> : null}
+      <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name={icon} size={15} color={book ? colors.primary : '#fff'} />
+          <Text style={{ color: book ? colors.text : '#fff', fontFamily: font.serif, fontSize: big ? 26 : 20 }}>{title}</Text>
+        </View>
+        <Text style={{ color: book ? colors.muted : 'rgba(255,255,255,0.9)', fontFamily: font.hand, fontSize: big ? 21 : 18, marginTop: -2 }}>{hand}</Text>
+      </View>
+    </Pressable>
   );
 }

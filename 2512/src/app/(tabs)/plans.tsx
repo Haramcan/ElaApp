@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -33,14 +34,15 @@ export default function Plans() {
       </Pressable>
 
       {planned.length || trips.length ? (
-        <Group title="Demnächst">
-          {planned.slice(0, 4).map((m) => (
-            <ListRow key={m.id} icon="calendar-outline" title={m.title} sub={`${formatShort(m.date)}${m.time ? ` · ${m.time}` : ''}${m.place ? ` · ${m.place}` : ''}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} right={<Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 13 }}>{countdown(m.date)}</Text>} />
-          ))}
-          {trips.slice(0, 3).map((i) => (
-            <ListRow key={i.id} icon="airplane-outline" title={i.text} sub={formatShort(i.trip!.date!)} onPress={() => router.push({ pathname: '/idea/[id]', params: { id: i.id } })} right={<Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 13 }}>{countdown(i.trip!.date!)}</Text>} />
-          ))}
-        </Group>
+        <View style={{ gap: 10 }}>
+          <Txt variant="label">Demnächst</Txt>
+          {[
+            ...planned.slice(0, 4).map((m) => ({ key: m.id, date: m.date, title: m.title, sub: [m.time, m.place].filter(Boolean).join(' · '), icon: 'calendar-outline' as const, go: () => router.push({ pathname: '/memory/[id]', params: { id: m.id } }) })),
+            ...trips.slice(0, 3).map((i) => ({ key: i.id, date: i.trip!.date!, title: i.text, sub: i.trip!.endDate ? `bis ${formatShort(i.trip!.endDate)}` : 'Reise', icon: 'airplane-outline' as const, go: () => router.push({ pathname: '/idea/[id]', params: { id: i.id } }) })),
+          ]
+            .sort((a, b) => (a.date < b.date ? -1 : 1))
+            .map((t) => <Ticket key={t.key} date={t.date} title={t.title} sub={t.sub} icon={t.icon} onPress={t.go} />)}
+        </View>
       ) : null}
 
       <Group title="Wichtige Tage">
@@ -69,5 +71,35 @@ export default function Plans() {
 
       <View style={{ height: 10 }} />
     </Page>
+  );
+}
+
+const MON = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+/** an upcoming date as a little admission ticket: date stub, perforation, handwritten countdown */
+function Ticket({ date, title, sub, icon, onPress }: { date: string; title: string; sub: string; icon: 'calendar-outline' | 'airplane-outline'; onPress: () => void }) {
+  const { colors } = useTheme();
+  const d = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+  const notch = { position: 'absolute' as const, left: 74 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg };
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <View style={{ width: 74, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, backgroundColor: colors.cardAlt }}>
+        <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 10.5, letterSpacing: 1.4 }}>{MON[d.getMonth()]}</Text>
+        <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 30, lineHeight: 34 }}>{d.getDate()}</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 11 }}>{WD[d.getDay()]}</Text>
+      </View>
+      <View style={{ width: 0, borderLeftWidth: 1.5, borderColor: colors.border, borderStyle: 'dashed', marginVertical: 12 }} />
+      <View style={{ flex: 1, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'center', gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name={icon} size={14} color={colors.muted} />
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }}>{title}</Text>
+        </View>
+        {sub ? <Text numberOfLines={1} style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>{sub}</Text> : null}
+        <Text style={{ color: colors.primary, fontFamily: font.hand, fontSize: 20, marginTop: 1 }}>{countdown(date)}</Text>
+      </View>
+      <View style={[notch, { top: -9 }]} />
+      <View style={[notch, { bottom: -9 }]} />
+    </Pressable>
   );
 }

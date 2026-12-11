@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image as RNImage, StyleSheet, View } from 'react-native';
 
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
@@ -28,4 +28,10 @@ export function PageBackground({ page }: { page: BgPage }) {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: VEIL[bg.strength] }]} />
     </View>
   );
+}
+
+/** a fine paper grain under everything – makes the flat background feel like a real album page */
+export function PaperTexture() {
+  const { isDark } = useTheme();
+  return <RNImage pointerEvents="none" source={isDark ? require('../../assets/paper-dark.png') : require('../../assets/paper-light.png')} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: 1 }]} />;
 }

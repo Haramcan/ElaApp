@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PageBackground } from '../../components/Background';
+import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { nextTrip, TripCountdown } from '../../components/TripCountdown';
@@ -211,6 +211,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PaperTexture />
       <PageBackground page="home" />
       {view === 'timeline' || !all.length ? (
         <SectionList
