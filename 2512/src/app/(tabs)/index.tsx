@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
 import { nextTrip, TripCountdown } from '../../components/TripCountdown';
 import { CountUp, DriftImage, Rise } from '../../components/Motion';
 import { Chip, IconButton, Txt } from '../../components/ui';
@@ -115,6 +116,7 @@ export default function Home() {
   const usedKinds = useMemo(() => new Set(all.map((m) => m.kind)), [all]);
   const hero = useMemo(() => photoOfTheDay(all, today), [all, today]);
   const trip = nextTrip(data.ideas, today);
+  const homeStyle = data.settings.homeStyle ?? 'klassisch';
   const readyCapsules = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
   const drafts = all.filter((m) => m.draft);
   const soonDays = upcomingDays(data.days, data.settings.togetherSince, 7, today);
@@ -225,8 +227,14 @@ export default function Home() {
             <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 17, marginTop: 30, marginBottom: 16 }}>{section.title}</Text>
           )}
           renderItem={({ item }) => (
-            <Rise index={Math.min(4 + filtered.indexOf(item), 9)} style={{ marginBottom: 30 }}>
-              <MemoryCard memory={item} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+            <Rise index={Math.min(4 + filtered.indexOf(item), 9)} style={{ marginBottom: homeStyle === 'faden' ? 0 : homeStyle === 'album' ? 40 : 30 }}>
+              {homeStyle === 'album' ? (
+                <AlbumCard memory={item} index={filtered.indexOf(item)} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+              ) : homeStyle === 'faden' ? (
+                <ThreadCard memory={item} index={filtered.indexOf(item)} first={filtered.indexOf(item) === 0} last={filtered.indexOf(item) === filtered.length - 1} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+              ) : (
+                <MemoryCard memory={item} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+              )}
             </Rise>
           )}
         />
@@ -238,12 +246,12 @@ export default function Home() {
           onPress={() => void snapshot()}
           disabled={snapping}
           accessibilityLabel="Schnell festhalten"
-          style={({ pressed }) => ({ position: 'absolute', right: 26, bottom: 88, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed || snapping ? 0.6 : 1 })}
+          style={({ pressed }) => ({ position: 'absolute', right: 26, bottom: (data.settings.nav ?? 'leiste') === 'leiste' ? 88 : (data.settings.nav === 'reiter' ? 26 : 24), width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed || snapping ? 0.6 : 1 })}
         >
           <Ionicons name="camera-outline" size={21} color={colors.text} />
         </Pressable>
       ) : null}
-      {everything.length ? (
+      {everything.length && (data.settings.nav ?? 'leiste') === 'leiste' ? (
         <Pressable
           onPress={() => router.push('/edit')}
           accessibilityLabel="Neue Erinnerung"

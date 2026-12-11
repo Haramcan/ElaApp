@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IntroBookSettings } from '../components/IntroBookSettings';
+import { StylePicker } from '../components/StylePicker';
 import { Txt } from '../components/ui';
 import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
 import { addPhotos, deletePhoto, introBookPhotos, photoUri } from '../lib/storage';
@@ -97,6 +98,10 @@ export default function Appearance() {
           })}
         </View>
         <Segment<ThemeMode> value={s.mode ?? 'system'} onChange={(mode) => updateSettings({ mode })} options={[['system', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} />
+      </Section>
+
+      <Section title="Stil" hint="Wie die App aussieht und sich bedienen lässt – alles frei kombinierbar.">
+        <StylePicker />
       </Section>
 
       <Section title="Start-Animation" hint="Was beim Öffnen der App passiert. Antippen überspringt sie.">

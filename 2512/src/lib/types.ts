@@ -268,8 +268,20 @@ export interface BookConfig {
   bucket?: boolean;
 }
 
+/** how the main menu looks */
+export type NavStyle = 'leiste' | 'mulde' | 'dock' | 'rad' | 'reiter';
+/** how the memories on the home screen are shown */
+export type HomeStyle = 'klassisch' | 'album' | 'faden';
+/** background family: warm paper or deep night (dark mode only) */
+export type Palette = 'papier' | 'nacht';
+
 export interface Settings {
   book?: BookConfig;
+  nav?: NavStyle;
+  /** labels under the menu icons (default on) */
+  navLabels?: boolean;
+  homeStyle?: HomeStyle;
+  palette?: Palette;
   /** opening animation (default: book) */
   intro?: IntroStyle;
   introBook?: IntroBook;

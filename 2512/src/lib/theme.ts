@@ -45,6 +45,21 @@ const darkBase: typeof lightBase = {
   overlay: 'rgba(0,0,0,0.6)',
 };
 
+/** "Nacht & Gold": deep aubergine instead of neutral dark */
+const nightBase: typeof lightBase = {
+  bg: '#150E13',
+  card: '#21161D',
+  cardAlt: '#2D1F28',
+  text: '#F3E3C4',
+  muted: '#A8958A',
+  faint: '#6E5D58',
+  border: '#3A2A33',
+  hairline: 'rgba(243,227,196,0.10)',
+  onPrimary: '#150E13',
+  danger: '#E08A82',
+  overlay: 'rgba(0,0,0,0.6)',
+};
+
 export type Colors = typeof lightBase & { primary: string; primarySoft: string };
 
 function hex(c: string): [number, number, number] {
@@ -59,9 +74,9 @@ export function mix(a: string, b: string, t: number): string {
   return `#${x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function buildColors(isDark: boolean, accentKey?: string): Colors {
+export function buildColors(isDark: boolean, accentKey?: string, palette?: string): Colors {
   const accent = ACCENTS.find((a) => a.key === accentKey) ?? ACCENTS[0];
-  const base = isDark ? darkBase : lightBase;
+  const base = isDark ? (palette === 'nacht' ? nightBase : darkBase) : lightBase;
   const primary = isDark ? accent.dark : accent.light;
   return { ...base, primary, primarySoft: mix(primary, base.bg, isDark ? 0.16 : 0.1) };
 }
@@ -71,7 +86,7 @@ export function useTheme() {
   const { data } = useStore();
   const mode = data.settings.mode ?? 'system';
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
-  return { colors: buildColors(isDark, data.settings.accent), isDark };
+  return { colors: buildColors(isDark, data.settings.accent, data.settings.palette), isDark };
 }
 
 export const radius = { sm: 10, md: 14, lg: 18, xl: 24 };
