@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StartAnimation } from '../components/Intro';
+import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
@@ -86,6 +87,7 @@ function ThemedApp() {
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
           </Stack>
           <UpdateBanner />
+          <MusicHost />
           <StartAnimation />
         </TouchEffects>
       </LockGate>

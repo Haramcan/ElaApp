@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -25,6 +25,8 @@ interface Store {
   setAnswer: (date: string, question: string, person: Person, text: string) => void;
   saveDay: (d: Omit<SpecialDay, 'id' | 'createdAt'> & { id?: string }) => void;
   deleteDay: (id: string) => void;
+  addSong: (t: Track) => void;
+  removeSong: (id: string) => void;
   saveGift: (g: Omit<GiftIdea, 'id' | 'createdAt'> & { id?: string }) => void;
   deleteGift: (id: string) => void;
   /** merges a restored backup / shared package: newer versions win, nothing is deleted */
@@ -135,6 +137,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ...x, days: [...x.days, { ...d, id: uid('d_'), createdAt: Date.now() }] };
     });
   }, []);
+  const addSong = useCallback((t: Track) => setData((x) => ({ ...x, songs: [...(x.songs ?? []), t] })), []);
+  const removeSong = useCallback((id: string) => {
+    const t = dataRef.current.songs?.find((x) => x.id === id);
+    if (t) deleteMedia(t.file, 'audio');
+    setData((x) => ({ ...x, songs: (x.songs ?? []).filter((y) => y.id !== id), deleted: { ...x.deleted, [id]: Date.now() } }));
+  }, []);
+
   const deleteDay = useCallback((id: string) => setData((x) => ({ ...x, days: x.days.filter((y) => y.id !== id), deleted: { ...x.deleted, [id]: Date.now() } })), []);
   const saveGift = useCallback((g: Omit<GiftIdea, 'id' | 'createdAt'> & { id?: string }) => {
     setData((x) => {
@@ -173,8 +182,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, saveGift, deleteGift, mergeData, combineMemories }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, saveGift, deleteGift, mergeData, combineMemories],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

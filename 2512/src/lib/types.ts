@@ -282,6 +282,7 @@ export interface Settings {
   navLabels?: boolean;
   homeStyle?: HomeStyle;
   palette?: Palette;
+  music?: MusicSettings;
   /** soft UI sounds (default on) */
   sounds?: boolean;
   /** 0–1 */
@@ -317,6 +318,25 @@ export interface Settings {
   notify?: NotifySettings;
 }
 
+/** a song for the background music (file in the audio folder) */
+export interface Track {
+  id: string;
+  name: string;
+  file: string;
+  addedAt: number;
+}
+
+export interface MusicSettings {
+  enabled?: boolean;
+  /** 0–1 */
+  volume?: number;
+  shuffle?: boolean;
+  /** songs only on this phone */
+  own?: Track[];
+  /** "Unsere Lieder" switched off on this phone */
+  skipShared?: boolean;
+}
+
 export interface AppData {
   version: 1;
   memories: Memory[];
@@ -325,6 +345,8 @@ export interface AppData {
   answers: QuestionAnswer[];
   days: SpecialDay[];
   gifts: GiftIdea[];
+  /** "Unsere Lieder": up to three songs both of you have */
+  songs?: Track[];
   /** ids of deleted entries (memories, ideas, capsules, days) → deletion time, so a sync doesn't bring them back */
   deleted?: Record<string, number>;
   settings: Settings;

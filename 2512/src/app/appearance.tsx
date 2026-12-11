@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IntroBookSettings } from '../components/IntroBookSettings';
+import { MusicSettings } from '../components/MusicSettings';
 import { StylePicker } from '../components/StylePicker';
 import { cue, sound } from '../lib/feedback';
 import { Txt } from '../components/ui';
@@ -103,6 +104,10 @@ export default function Appearance() {
 
       <Section title="Stil" hint="Wie die App aussieht und sich bedienen lässt – alles frei kombinierbar.">
         <StylePicker />
+      </Section>
+
+      <Section title="Musik" hint="Eure Lieder leise im Hintergrund – mit eigenem Regler.">
+        <MusicSettings />
       </Section>
 
       <Section title="Klänge & Vibration" hint="Kleine, leise Klänge und ein sanftes Tippen beim Bedienen. Die Klänge spielen auch die Taskleisten – jede auf ihre Art.">

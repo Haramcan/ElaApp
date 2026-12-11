@@ -165,6 +165,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     ideas: byId(mine.ideas, theirs.ideas, mergeIdea, deleted),
     capsules: byId(mine.capsules, theirs.capsules, mergeCapsule, deleted),
     days: byId(mine.days, theirs.days ?? [], mergeDay, deleted),
+    songs: byId(mine.songs ?? [], theirs.songs ?? [], (a) => a, deleted),
     answers: mergeAnswers(mine.answers, theirs.answers),
     deleted,
     settings: { ...theirs.settings, ...mine.settings, introBook: newerBook(mine.settings.introBook, theirs.settings?.introBook) },

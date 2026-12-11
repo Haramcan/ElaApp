@@ -42,6 +42,7 @@ export function normalize(raw: unknown): AppData {
     answers: Array.isArray(d.answers) ? d.answers.filter((a) => a && typeof a.date === 'string') : [],
     days: ok(d.days),
     gifts: ok(d.gifts),
+    songs: ok(d.songs),
     deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
@@ -90,7 +91,7 @@ export const audioUri = (name: string) => mediaUri(name, 'audio');
 export async function storeMedia(uri: string, folder: MediaFolder = 'photos'): Promise<string> {
   if (WEB) return folder === 'photos' ? shrinkForWeb(uri) : uri;
   const fallback = folder === 'audio' ? 'm4a' : 'jpg';
-  const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg'] : ['jpg', 'jpeg', 'png', 'webp', 'heic', 'mp4', 'mov', 'm4v', 'webm', '3gp'];
+  const allowed = folder === 'audio' ? ['m4a', 'mp4', 'aac', '3gp', 'webm', 'ogg', 'mp3', 'wav', 'flac', 'opus'] : ['jpg', 'jpeg', 'png', 'webp', 'heic', 'mp4', 'mov', 'm4v', 'webm', '3gp'];
   const ext = (uri.split('?')[0].split('.').pop() ?? fallback).toLowerCase();
   const name = `${uid(folder === 'audio' ? 'a_' : 'p_')}.${allowed.includes(ext) ? ext : fallback}`;
   await new File(uri).copy(new File(mediaDir(folder), name));
@@ -228,11 +229,13 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; settings?: Settings }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   if (data.settings?.introPhoto) out.push({ folder: 'photos', name: data.settings.introPhoto });
   for (const name of introBookPhotos(data.settings?.introBook)) out.push({ folder: 'photos', name });
+  for (const t of data.songs ?? []) out.push({ folder: 'audio', name: t.file });
+  for (const t of data.settings?.music?.own ?? []) out.push({ folder: 'audio', name: t.file });
   for (const m of data.memories) {
     m.photos.forEach((name) => {
       out.push({ folder: 'photos', name });
