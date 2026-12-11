@@ -156,7 +156,7 @@ export default function Settings() {
 
       <Card style={{ gap: 12 }}>
         <Txt variant="h2">Mit deinem Partner teilen</Txt>
-        <Button title="Per WLAN / Hotspot abgleichen" icon="wifi-outline" onPress={() => router.push('/sync')} />
+        <Button title="Abgleichen (WhatsApp, WLAN, Hotspot)" icon="sync-outline" onPress={() => router.push('/sync')} />
         <Txt variant="small">Oder per Datei, wenn ihr nicht zusammen seid:</Txt>
         <Txt variant="small">Schick alle Erinnerungen (mit Fotos, Sprachnachrichten, Bucketlist, Zeitkapseln) als Datei, z. B. per WhatsApp. Auf dem anderen Handy: Datei speichern → „Von Partner übernehmen“. Doppelte werden zusammengeführt, nichts wird gelöscht.</Txt>
         <Button title={progress || 'Alles an Partner senden'} icon="paper-plane-outline" loading={busy === 'send'} disabled={!!busy || !data.memories.length} onPress={() => void run('send', () => sharePackage(data, { onProgress: (d, t) => setProgress(`Bereite vor … ${d}/${t}`) }))} />

@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LocalSync } from '../../modules/local-sync';
 import { QrCode } from '../components/QrCode';
 import { Button, Txt } from '../components/ui';
+import { markAllKnown, newMediaCount, pickPackage, sharePackage } from '../lib/partner';
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { canHost, canScan, decodeTarget, encodeTarget, readReceived, startHost, stopHost, syncWithHost, updateHostData, type SyncTarget } from '../lib/wifiSync';
@@ -44,6 +45,7 @@ export default function SyncScreen() {
       if (!incoming) return;
       const n = mergeData(incoming);
       updateHostData(dataRef.current);
+      markAllKnown(dataRef.current);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSummary(`${n.memories} Erinnerungen vom anderen Handy abgeglichen.`);
       setMode('done');
@@ -87,6 +89,7 @@ export default function SyncScreen() {
     try {
       const res = await syncWithHost(t, dataRef.current, setStatus);
       const n = mergeData(res.incoming);
+      markAllKnown(dataRef.current);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSummary(`${n.memories} Erinnerungen abgeglichen · ${res.received} Dateien empfangen · ${res.sent} gesendet.`);
       setMode('done');
@@ -123,6 +126,8 @@ export default function SyncScreen() {
     <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
       {mode === 'choose' ? (
         <>
+          <FileSync />
+          <Txt variant="label">Zusammen am selben Ort</Txt>
           <Txt variant="small">Gleicht eure Erinnerungen direkt zwischen zwei Handys ab – ohne Internet, ohne Cloud. Dafür im selben WLAN sein, oder ein Handy macht einen Hotspot und das andere verbindet sich damit.</Txt>
           {canHost ? <Choice icon="qr-code-outline" title="Code zeigen" sub="Dieses Handy wartet, das andere scannt" onPress={host} /> : null}
           <Choice icon="scan-outline" title="Code scannen" sub={canHost ? 'Auf dem anderen Handy zuerst „Code zeigen“ tippen' : 'Auf dem Android-Handy „Code zeigen“ tippen, dann hier scannen'} onPress={() => void scan()} />
@@ -178,5 +183,62 @@ function Choice({ icon, title, sub, onPress }: { icon: React.ComponentProps<type
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.faint} />
     </Pressable>
+  );
+}
+
+/** sync via a file (WhatsApp, AirDrop, Mail …): only what is new since the last exchange */
+function FileSync() {
+  const { data, mergeData } = useStore();
+  const { colors } = useTheme();
+  const [busy, setBusy] = useState('');
+  // recounted after every send/receive (tick) and whenever the data changes
+  const [tick, setTick] = useState(0);
+  const fresh = useMemo(() => newMediaCount(data) + tick * 0, [data, tick]);
+
+  const send = async (onlyNew: boolean) => {
+    try {
+      setBusy('Bereite vor …');
+      await sharePackage(data, { onlyNew, onProgress: (d, t) => setBusy(t ? `Fotos ${d}/${t} …` : 'Bereite vor …') });
+      setTick((x) => x + 1);
+    } catch (e) {
+      Alert.alert('Senden', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy('');
+    }
+  };
+  const receive = async () => {
+    try {
+      setBusy('Datei wird gelesen …');
+      const incoming = await pickPackage();
+      if (!incoming) return;
+      const n = mergeData(incoming);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      Alert.alert('Abgeglichen 💞', `${n.memories} Erinnerungen, ${n.ideas} Bucketlist-Einträge und ${n.capsules} Zeitkapseln wurden zusammengeführt – nichts wurde überschrieben.`);
+      setTick((x) => x + 1);
+    } catch (e) {
+      Alert.alert('Empfangen', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="chatbubbles-outline" size={19} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 20 }}>Per WhatsApp abgleichen</Text>
+          <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Auch wenn ihr nicht zusammen seid</Text>
+        </View>
+      </View>
+      <Txt variant="small">Du schickst eine Datei mit allem, was neu ist. Dein Schatz öffnet sie hier mit „Datei öffnen“ – alles wird ergänzt. Dann schickt sie dir ihre zurück.</Txt>
+      <Button title={busy && !busy.startsWith('Datei') ? busy : fresh ? `Neues senden · ${fresh} ${fresh === 1 ? 'Foto' : 'Fotos'}` : 'Neues senden'} icon="paper-plane-outline" loading={!!busy && !busy.startsWith('Datei')} disabled={!!busy} onPress={() => void send(true)} />
+      <Button title={busy.startsWith('Datei') ? busy : 'Datei öffnen'} icon="download-outline" variant="secondary" loading={busy.startsWith('Datei')} disabled={!!busy} onPress={() => void receive()} />
+      <Pressable onPress={() => void send(false)} disabled={!!busy} hitSlop={6} style={{ alignSelf: 'center' }}>
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Alles nochmal komplett senden</Text>
+      </Pressable>
+    </View>
   );
 }

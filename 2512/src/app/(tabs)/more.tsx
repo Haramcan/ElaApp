@@ -47,8 +47,7 @@ export default function More() {
       <Group title="App">
         <ListRow icon="color-palette-outline" title="Aussehen" sub="Farbe, Hintergründe, Herzchen-Effekt" onPress={() => router.push('/appearance')} />
         <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />
-        <ListRow icon="wifi-outline" title="Mit Partner abgleichen" sub="Direkt per WLAN oder Hotspot – ohne Internet" onPress={() => router.push('/sync')} />
-        <ListRow icon="paper-plane-outline" title="Per Datei teilen" sub="Erinnerungen z. B. per WhatsApp senden" onPress={() => router.push('/settings')} />
+        <ListRow icon="sync-outline" title="Mit Partner abgleichen" sub="Per WhatsApp, WLAN oder Hotspot" onPress={() => router.push('/sync')} />
         <ListRow icon="save-outline" title="Backup" sub="Alles sichern und wiederherstellen" onPress={() => router.push('/settings')} />
       </Group>
     </Page>
