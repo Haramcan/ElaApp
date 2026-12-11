@@ -65,7 +65,7 @@ export default function Appearance() {
 
   const chooseIcon = async (id: string) => {
     if (await applyAppIcon(id)) updateSettings({ appIcon: id });
-    else Alert.alert('App-Icon', 'Das Icon konnte auf diesem Gerät nicht gewechselt werden.');
+    else Alert.alert('App-Icon', 'Das Icon konnte nicht gewechselt werden. Die neuen Symbole brauchen die App-Version 1.9 – einmal neu installieren.');
   };
 
   const pick = async (page: BgPage) => {
@@ -129,11 +129,11 @@ export default function Appearance() {
       </Section>
 
       <Section title="App-Icon" hint={appIconsSupported() ? 'Das Symbol auf deinem Startbildschirm. Android startet die App dabei kurz neu.' : 'Das Icon kann nur in der App auf dem Handy gewechselt werden.'}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 4 }}>
           {APP_ICONS.map((ic) => {
             const active = (s.appIcon ?? 'default') === ic.id;
             return (
-              <Pressable key={ic.id} disabled={!appIconsSupported()} onPress={() => void chooseIcon(ic.id)} style={{ alignItems: 'center', gap: 6 }}>
+              <Pressable key={ic.id} disabled={!appIconsSupported()} onPress={() => void chooseIcon(ic.id)} style={{ alignItems: 'center', gap: 6, width: '24%' }}>
                 <View style={{ padding: 3, borderRadius: 20, borderWidth: 1.5, borderColor: active ? colors.text : 'transparent' }}>
                   <Image source={ic.preview} style={{ width: 58, height: 58, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline }} />
                 </View>

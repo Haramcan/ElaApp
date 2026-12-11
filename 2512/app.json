@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.8.1",
+    "version": "1.9.0",
     "owner": "cansakalli",
     "runtimeVersion": "native-1",
     "scheme": "app2512",
@@ -25,7 +25,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.ACCESS_MEDIA_LOCATION"
       ],
-      "versionCode": 10
+      "versionCode": 11
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",
@@ -146,6 +146,62 @@
             "android": {
               "foregroundImage": "./assets/app-icons/polaroid-foreground.png",
               "backgroundColor": "#F6F2EC"
+            }
+          },
+          {
+            "name": "Herz",
+            "ios": "./assets/app-icons/herz.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/herz-foreground.png",
+              "backgroundColor": "#F8E5DE"
+            }
+          },
+          {
+            "name": "Sofortbild",
+            "ios": "./assets/app-icons/sofortbild.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/sofortbild-foreground.png",
+              "backgroundColor": "#F3E8DB"
+            }
+          },
+          {
+            "name": "Neon",
+            "ios": "./assets/app-icons/neon.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/neon-foreground.png",
+              "backgroundColor": "#1E0F33"
+            }
+          },
+          {
+            "name": "Feuerwerk",
+            "ios": "./assets/app-icons/feuerwerk.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/feuerwerk-foreground.png",
+              "backgroundColor": "#565458"
+            }
+          },
+          {
+            "name": "Monogramm",
+            "ios": "./assets/app-icons/monogramm.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/monogramm-foreground.png",
+              "backgroundColor": "#7C3749"
+            }
+          },
+          {
+            "name": "Zweisam",
+            "ios": "./assets/app-icons/zweisam.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/zweisam-foreground.png",
+              "backgroundColor": "#F8E6DF"
+            }
+          },
+          {
+            "name": "Stempel",
+            "ios": "./assets/app-icons/stempel.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/stempel-foreground.png",
+              "backgroundColor": "#352938"
             }
           }
         ]
