@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
+import { cue } from '../lib/feedback';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -58,13 +58,13 @@ export default function Ideas() {
     if (!open.length) return;
     const others = open.length > 1 ? open.filter((i) => i.id !== pick?.id) : open;
     setPick(others[Math.floor(Math.random() * others.length)]);
-    void Haptics.selectionAsync().catch(() => {});
+    cue('tick', 'select');
   };
 
   const complete = (idea: Idea) => {
     setIdeaDone(idea.id, true);
     if (pick?.id === idea.id) setPick(null);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    cue('pop', 'success');
     const l = listInfo(idea.list);
     ask('Erledigt', 'Wollt ihr gleich eine Erinnerung mit Fotos dazu anlegen?', 'Ja, anlegen', () =>
       router.push({ pathname: '/edit', params: { title: idea.text, kind: idea.kind ?? l.kind, place: idea.list === 'dates' ? '' : idea.text } }),

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { cue } from '../lib/feedback';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +46,7 @@ export default function SyncScreen() {
       const n = mergeData(incoming);
       updateHostData(dataRef.current);
       markAllKnown(dataRef.current);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      cue('chime', 'success');
       setSummary(`${n.memories} Erinnerungen vom anderen Handy abgeglichen.`);
       setMode('done');
     });
@@ -90,7 +90,7 @@ export default function SyncScreen() {
       const res = await syncWithHost(t, dataRef.current, setStatus);
       const n = mergeData(res.incoming);
       markAllKnown(dataRef.current);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      cue('chime', 'success');
       setSummary(`${n.memories} Erinnerungen abgeglichen · ${res.received} Dateien empfangen · ${res.sent} gesendet.`);
       setMode('done');
     } catch (e) {
@@ -212,7 +212,7 @@ function FileSync() {
       const incoming = await pickPackage();
       if (!incoming) return;
       const n = mergeData(incoming);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      cue('chime', 'success');
       Alert.alert('Abgeglichen 💞', `${n.memories} Erinnerungen, ${n.ideas} Bucketlist-Einträge und ${n.capsules} Zeitkapseln wurden zusammengeführt – nichts wurde überschrieben.`);
       setTick((x) => x + 1);
     } catch (e) {

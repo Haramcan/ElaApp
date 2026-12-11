@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
+import { cue } from '../../lib/feedback';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
@@ -23,7 +23,7 @@ export default function CapsuleView() {
   const { width } = useWindowDimensions();
   const c = data.capsules.find((x) => x.id === id);
   const openNow = (capsuleId: string) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    cue('chime', 'success');
     updateCapsule(capsuleId, { openedAt: timestamp() });
   };
   if (!c) return null;

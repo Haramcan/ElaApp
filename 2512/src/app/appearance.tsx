@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IntroBookSettings } from '../components/IntroBookSettings';
 import { StylePicker } from '../components/StylePicker';
+import { cue, sound } from '../lib/feedback';
 import { Txt } from '../components/ui';
 import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
 import { addPhotos, deletePhoto, introBookPhotos, photoUri } from '../lib/storage';
@@ -102,6 +103,27 @@ export default function Appearance() {
 
       <Section title="Stil" hint="Wie die App aussieht und sich bedienen lässt – alles frei kombinierbar.">
         <StylePicker />
+      </Section>
+
+      <Section title="Klänge & Vibration" hint="Kleine, leise Klänge und ein sanftes Tippen beim Bedienen. Die Klänge spielen auch die Taskleisten – jede auf ihre Art.">
+        <Row label="Klänge" sub="Tick, Pop, Glöckchen …">
+          <Switch value={s.sounds !== false} onValueChange={(v) => updateSettings({ sounds: v })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
+        </Row>
+        {s.sounds !== false ? (
+          <Segment<string> value={String(s.soundVolume ?? 0.5)} onChange={(v) => { updateSettings({ soundVolume: Number(v) }); setTimeout(() => sound('pop'), 50); }} options={[['0.25', 'Leise'], ['0.5', 'Mittel'], ['0.9', 'Laut']]} />
+        ) : null}
+        <Row label="Vibration" sub="Sanftes Feedback beim Tippen">
+          <Switch value={s.haptics !== false} onValueChange={(v) => updateSettings({ haptics: v })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
+        </Row>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {([['tick', 'Tick'], ['pop', 'Pop'], ['page', 'Blättern'], ['chime', 'Glöckchen'], ['heart', 'Herz'], ['plus', 'Neu'], ['close', 'Zu']] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => cue(k, 'light')} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: pressed ? colors.cardAlt : colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 })}>
+              <Ionicons name="musical-note-outline" size={13} color={colors.primary} />
+              <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 13 }}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Txt variant="small">Antippen zum Probehören. Die Klänge folgen der Medien-Lautstärke deines Handys.</Txt>
       </Section>
 
       <Section title="Start-Animation" hint="Was beim Öffnen der App passiert. Antippen überspringt sie.">

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
+import { cue } from '../../lib/feedback';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -45,7 +45,7 @@ export default function MemoryDetail() {
   const combine = (other: Memory) => {
     const doIt = () => {
       combineMemories(memory.id, other.id);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      cue('chime', 'success');
     };
     const msg = `„${other.title}“ wird in diese Erinnerung übernommen: ${other.photos.length} Fotos, Notizen und Sichtweisen kommen dazu.`;
     if (Platform.OS === 'web') {
@@ -88,7 +88,7 @@ export default function MemoryDetail() {
   };
 
   const fav = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    cue(memory.favorite ? 'tick' : 'heart', 'light');
     toggleFavorite(memory.id);
   };
 

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
+import { cue } from '../lib/feedback';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -161,7 +161,7 @@ export default function EditMemory() {
     const newId = existing ? existing.id : addMemory(input);
     saved.current = true;
     added.current.forEach((m) => { if (!(m.folder === 'photos' ? photos.includes(m.name) : keepVoices.has(m.name))) deleteMedia(m.name, m.folder); });
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    cue('heart', 'success');
     if (existing) router.back();
     else router.replace({ pathname: '/memory/[id]', params: { id: newId } });
   };

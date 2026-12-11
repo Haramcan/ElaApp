@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
+import { cue } from '../lib/feedback';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,7 +82,7 @@ export default function QuestionOfTheDay() {
             {entry?.[me] && who !== me ? <Txt variant="quote">„{entry[me]}“</Txt> : (
               <>
                 <TextInput value={draft} onChangeText={setDraft} onFocus={() => setWho(me)} multiline placeholder="Deine Antwort …" placeholderTextColor={colors.muted} style={{ fontFamily: font.sans, color: colors.text, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }} />
-                <Button title="Antwort speichern" icon="lock-closed" onPress={() => { setWho(me); if (draft.trim()) { setAnswer(today, question, me, draft); setWho(null); setDraft(''); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } }} disabled={!draft.trim()} />
+                <Button title="Antwort speichern" icon="lock-closed" onPress={() => { setWho(me); if (draft.trim()) { setAnswer(today, question, me, draft); setWho(null); setDraft(''); cue('chime', 'success'); } }} disabled={!draft.trim()} />
               </>
             )}
           </Card>

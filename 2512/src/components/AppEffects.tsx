@@ -1,3 +1,4 @@
+import { setFeedbackPrefs } from '../lib/feedback';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
@@ -20,6 +21,7 @@ export function AppEffects() {
   const { data, updateSettings } = useStore();
   const { colors } = useTheme();
   const [today, setToday] = useState(dateKey());
+  useEffect(() => setFeedbackPrefs(data.settings), [data.settings]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {

@@ -282,6 +282,12 @@ export interface Settings {
   navLabels?: boolean;
   homeStyle?: HomeStyle;
   palette?: Palette;
+  /** soft UI sounds (default on) */
+  sounds?: boolean;
+  /** 0–1 */
+  soundVolume?: number;
+  /** vibration feedback (default on) */
+  haptics?: boolean;
   /** opening animation (default: book) */
   intro?: IntroStyle;
   introBook?: IntroBook;
