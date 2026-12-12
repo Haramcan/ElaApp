@@ -3,8 +3,12 @@ import { File } from 'expo-file-system';
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
 
-import { cue } from '../lib/feedback';
-import { next, playTrack, previous, subscribeMusic, type MusicState } from '../lib/music';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { cue, feel } from '../lib/feedback';
+import { next, playTrack, previewVolume, previous, subscribeMusic, type MusicState } from '../lib/music';
 import { deleteMedia, storeMedia, uid } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
@@ -22,21 +26,65 @@ async function pickSong(): Promise<Track | null> {
   return { id: uid('t_'), name: raw.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Lied', file, addedAt: Date.now() };
 }
 
-/** volume as a row of bars that grow to the right – tap a bar to set it */
-function VolumeBars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+/** a real slider: drag or tap anywhere on the track; the music follows live while dragging */
+function VolumeSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const { colors } = useTheme();
-  const steps = 12;
+  const [w, setW] = useState(0);
+  const pos = useSharedValue(value);
+  const width = useSharedValue(0);
+  const dragging = useSharedValue(0);
+  useEffect(() => {
+    if (!dragging.get()) pos.set(value);
+  }, [value, pos, dragging]);
+  const live = (v: number) => previewVolume(v);
+  const commit = (v: number) => {
+    onChange(Math.round(v * 1000) / 1000);
+    feel('select');
+  };
+  const at = (x: number) => {
+    'worklet';
+    return Math.min(1, Math.max(0, x / Math.max(1, width.get())));
+  };
+  const pan = Gesture.Pan()
+    .activeOffsetX([-4, 4])
+    .failOffsetY([-14, 14])
+    .onBegin((e) => {
+      dragging.set(1);
+      pos.set(at(e.x));
+      scheduleOnRN(live, pos.get());
+    })
+    .onUpdate((e) => {
+      pos.set(at(e.x));
+      scheduleOnRN(live, pos.get());
+    })
+    .onFinalize(() => {
+      dragging.set(0);
+      scheduleOnRN(commit, pos.get());
+    });
+  const fill = useAnimatedStyle(() => ({ width: pos.get() * width.get() }));
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: pos.get() * width.get() - 13 }, { scale: dragging.get() ? withSpring(1.25) : withSpring(1) }] }));
+  const pct = Math.round(value * 100);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 34 }}>
-      <Ionicons name="volume-low-outline" size={18} color={colors.muted} style={{ marginRight: 4, marginBottom: 2 }} />
-      {Array.from({ length: steps }, (_, i) => {
-        const v = (i + 1) / steps;
-        const on = v <= value + 0.001;
-        return (
-          <Pressable key={i} onPress={() => onChange(Math.round(v * 100) / 100)} hitSlop={{ top: 10, bottom: 10 }} style={{ flex: 1, height: 8 + i * 2.2, borderRadius: 3, backgroundColor: on ? colors.primary : colors.cardAlt }} />
-        );
-      })}
-      <Ionicons name="volume-high-outline" size={18} color={colors.muted} style={{ marginLeft: 4, marginBottom: 2 }} />
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="volume-mute-outline" size={18} color={colors.muted} />
+        <GestureDetector gesture={pan}>
+          <View
+            onLayout={(e) => {
+              setW(e.nativeEvent.layout.width);
+              width.set(e.nativeEvent.layout.width);
+            }}
+            style={{ flex: 1, height: 36, justifyContent: 'center' }}
+          >
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
+              <Animated.View style={[{ height: 6, backgroundColor: colors.primary }, fill]} />
+            </View>
+            {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.primary, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, knob]} /> : null}
+          </View>
+        </GestureDetector>
+        <Ionicons name="volume-high-outline" size={18} color={colors.muted} />
+      </View>
+      <Text style={{ alignSelf: 'center', color: colors.muted, fontFamily: font.sans, fontSize: 12 }}>{pct === 0 ? 'Aus' : pct < 25 ? 'Ganz leise' : pct < 50 ? 'Leise' : pct < 75 ? 'Mittel' : pct < 95 ? 'Laut' : 'Voll'}</Text>
     </View>
   );
 }
@@ -102,7 +150,7 @@ export function MusicSettings() {
 
       {m.enabled ? (
         <>
-          <VolumeBars value={m.volume ?? 0.35} onChange={(volume) => set({ volume })} />
+          <VolumeSlider value={m.volume ?? 0.55} onChange={(volume) => set({ volume })} />
           {now.track ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.cardAlt }}>
               <Ionicons name="musical-notes" size={18} color={colors.primary} />

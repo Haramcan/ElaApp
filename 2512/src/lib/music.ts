@@ -35,6 +35,12 @@ export function subscribeMusic(l: Listener) {
   };
 }
 
+/**
+ * The slider position (0–1) is not the loudness we hear: ears work logarithmically.
+ * A cubic curve makes the left end really whisper-quiet and the right end full volume.
+ */
+export const loudness = (slider: number) => (slider <= 0.005 ? 0 : Math.min(1, Math.pow(slider, 3)));
+
 const wanted = () => (enabled && !away && list.length ? (duck ? target * 0.25 : target) : 0);
 
 /** smoothly moves the volume to where it should be; pauses at 0 */
@@ -42,7 +48,7 @@ function fade() {
   if (fadeTimer) clearInterval(fadeTimer);
   fadeTimer = setInterval(() => {
     const goal = wanted();
-    level += Math.sign(goal - level) * Math.min(Math.abs(goal - level), 0.03);
+    level += (goal - level) * 0.25 + Math.sign(goal - level) * Math.min(Math.abs(goal - level), 0.002);
     if (player) {
       try {
         player.volume = level;
@@ -52,7 +58,8 @@ function fade() {
       }
     }
     emit();
-    if (Math.abs(goal - level) < 0.001) {
+    if (Math.abs(goal - level) < 0.0005) {
+      level = goal;
       if (fadeTimer) clearInterval(fadeTimer);
       fadeTimer = null;
     }
@@ -121,7 +128,13 @@ export function configureMusic(o: { enabled: boolean; volume: number; tracks: Tr
     if (current && !list.some((t) => t.id === current!.id)) current = undefined;
   }
   enabled = o.enabled;
-  target = o.volume;
+  target = loudness(o.volume);
+  ensurePlaying();
+}
+
+/** live preview while the slider is dragged */
+export function previewVolume(slider: number) {
+  target = loudness(slider);
   ensurePlaying();
 }
 

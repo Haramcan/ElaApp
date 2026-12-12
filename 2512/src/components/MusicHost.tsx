@@ -10,7 +10,7 @@ export function MusicHost() {
   const m = data.settings.music;
   const tracks = useMemo(() => [...(m?.skipShared ? [] : (data.songs ?? [])), ...(m?.own ?? [])], [data.songs, m?.own, m?.skipShared]);
   useEffect(() => {
-    configureMusic({ enabled: !!m?.enabled, volume: m?.volume ?? 0.35, tracks, shuffle: !!m?.shuffle });
+    configureMusic({ enabled: !!m?.enabled, volume: m?.volume ?? 0.55, tracks, shuffle: !!m?.shuffle });
   }, [m?.enabled, m?.volume, m?.shuffle, tracks]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setAppAway(s !== 'active'));
