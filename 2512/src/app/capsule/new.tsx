@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { cue } from '../../lib/feedback';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -38,7 +39,8 @@ export default function NewCapsule() {
   const [message, setMessage] = useState('');
   const [openAt, setOpenAt] = useState(addDays(365));
   const [openTime, setOpenTime] = useState<string | undefined>();
-  const [from, setFrom] = useState<Person | undefined>();
+  const [from, setFrom] = useState<Person | undefined>(data.settings.me);
+  const [to, setTo] = useState<Person | undefined>();
   const [photos, setPhotos] = useState<string[]>([]);
   const saved = useRef(false);
   const photosRef = useRef<string[]>([]);
@@ -82,7 +84,8 @@ export default function NewCapsule() {
       else Alert.alert('Zeitkapsel', msg);
       return;
     }
-    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from });
+    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from, to });
+    cue('page', 'success');
     saved.current = true;
     router.back();
   };
@@ -162,6 +165,16 @@ export default function NewCapsule() {
           ))}
           <Chip label="Von uns beiden" active={!from} onPress={() => setFrom(undefined)} />
         </View>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Txt variant="label">Für</Txt>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {(['a', 'b'] as Person[]).map((p) => (
+            <Chip key={p} label={people[p]} active={to === p} onPress={() => setTo(to === p ? undefined : p)} />
+          ))}
+          <Chip label="Für uns beide" active={!to} onPress={() => setTo(undefined)} />
+        </View>
+        <Txt variant="small">{to ? `Nur ${people[to]} kann sie öffnen – auf dem eigenen Handy. Eine kleine Überraschung 💌` : 'Ihr könnt sie beide öffnen.'}</Txt>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="lock-closed" size={16} color={colors.muted} />

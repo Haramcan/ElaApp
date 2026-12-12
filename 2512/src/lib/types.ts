@@ -155,6 +155,8 @@ export interface Capsule {
   /** HH:MM – optional time on that day (else from midnight) */
   openTime?: string;
   from?: Person;
+  /** only this person may open it (on their own phone); missing = both */
+  to?: Person;
   createdAt: number;
   openedAt?: number;
 }

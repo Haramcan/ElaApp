@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { capsuleCountdown, capsuleOpensAt, capsuleWhenShort, isCapsuleLocked } from '../lib/capsule';
+import { canOpenCapsule, capsuleCountdown, capsuleOpensAt, capsuleWhenShort, isCapsuleLocked } from '../lib/capsule';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -56,8 +56,10 @@ function Section({ title, items }: { title: string; items: Capsule[] }) {
 function CapsuleRow({ capsule }: { capsule: Capsule }) {
   const { colors } = useTheme();
   const people = usePeople();
+  const { data } = useStore();
   const isLocked = isCapsuleLocked(capsule);
   const isReady = !isLocked && !capsule.openedAt;
+  const mine = canOpenCapsule(capsule, data.settings.me);
   return (
     <Pressable onPress={() => router.push({ pathname: '/capsule/[id]', params: { id: capsule.id } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -66,8 +68,8 @@ function CapsuleRow({ capsule }: { capsule: Capsule }) {
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }} numberOfLines={1}>{capsule.title}</Text>
         <Text style={{ fontFamily: font.sans, color: isReady ? colors.primary : colors.muted, fontSize: 13 }}>
-          {isLocked ? `Öffnet ${capsuleCountdown(capsule)} · ${capsuleWhenShort(capsule)}` : isReady ? 'Jetzt öffnen!' : `Geöffnet · ${formatShort(capsule.openAt)}`}
-          {capsule.from ? ` · von ${people[capsule.from]}` : ''}
+          {isLocked ? `Öffnet ${capsuleCountdown(capsule)} · ${capsuleWhenShort(capsule)}` : isReady ? (mine ? 'Jetzt öffnen!' : `Bereit – nur für ${people[capsule.to!]} 💌`) : `Geöffnet · ${formatShort(capsule.openAt)}`}
+          {capsule.from ? ` · von ${people[capsule.from]}` : ''}{capsule.to && !isReady ? ` · für ${people[capsule.to]}` : ''}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={16} color={colors.faint} />

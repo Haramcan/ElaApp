@@ -11,6 +11,7 @@ import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
+import { CapsuleCard } from '../../components/CapsuleCard';
 import { nextTrip, TripCountdown } from '../../components/TripCountdown';
 import { CountUp, DriftImage, Rise } from '../../components/Motion';
 import { Chip, IconButton, Txt } from '../../components/ui';
@@ -125,7 +126,7 @@ export default function Home() {
 
   // calm: never more than three hints, the most important first
   const notices: React.ReactElement[] = [
-    ...(readyCapsules ? [<Notice key="caps" icon="gift-outline" text={readyCapsules === 1 ? 'Eine Zeitkapsel kann geöffnet werden' : `${readyCapsules} Zeitkapseln können geöffnet werden`} onPress={() => router.push('/capsules')} accent />] : []),
+    ...(readyCapsules > 1 ? [<Notice key="caps" icon="gift-outline" text={`${readyCapsules} Zeitkapseln können geöffnet werden`} onPress={() => router.push('/capsules')} accent />] : []),
     ...soonDays.slice(0, 2).map((d) => <Notice key={d.id} icon={d.kind === 'geburtstag' ? 'gift-outline' : 'heart-outline'} text={`${d.title} – ${d.when}`} sub={[d.label, d.dateText].filter(Boolean).join(' · ')} onPress={() => router.push('/days')} accent={d.inDays === 0} />),
     ...onThisDay.slice(0, 1).map((m) => <Notice key={m.id} icon="time-outline" text={`Heute ${relative(m.date)}: ${m.title}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />),
     ...planned.slice(0, 1).map((m) => <Notice key={m.id} icon="calendar-outline" text={`${m.title} – ${countdown(m.date).replace('!', '')}`} sub={`${formatShort(m.date)}${m.time ? ` · ${m.time}` : ''}`} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: m.id } })} />),
@@ -171,6 +172,12 @@ export default function Home() {
           {trip ? (
             <Rise index={1}>
               <TripCountdown trip={trip} today={today} />
+            </Rise>
+          ) : null}
+
+          {data.capsules.length ? (
+            <Rise index={1}>
+              <CapsuleCard />
             </Rise>
           ) : null}
 
