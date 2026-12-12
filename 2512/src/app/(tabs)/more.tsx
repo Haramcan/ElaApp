@@ -42,6 +42,7 @@ export default function More() {
       <Group title="Zurückblicken">
         <ListRow icon="stats-chart-outline" title="Rückblick" sub="Eure Statistik und Lieblingsorte" onPress={() => router.push('/review')} />
         <ListRow icon="grid-outline" title="Monatsrückblick" sub="Collage eines Monats zum Teilen" onPress={() => router.push('/month')} />
+        <ListRow icon="archive-outline" title="Kapsel-Archiv" sub={data.capsules.some((c) => c.openedAt) ? `${data.capsules.filter((c) => c.openedAt).length} geöffnete Zeitkapseln zum Wiederlesen` : 'Geöffnete Zeitkapseln landen hier'} onPress={() => router.push({ pathname: '/capsules', params: { archiv: '1' } })} />
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="App">

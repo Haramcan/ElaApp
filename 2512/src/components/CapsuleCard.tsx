@@ -7,7 +7,8 @@ import { capsuleCountdown, capsuleWhenShort, featuredCapsule } from '../lib/caps
 import { cue } from '../lib/feedback';
 import { usePeople, useStore } from '../lib/store';
 import { font, mix, radius, useTheme } from '../lib/theme';
-import { GiftBox, Sparkles } from './GiftBox';
+import { CapsuleArt, lookOf } from './CapsuleArt';
+import { Sparkles } from './GiftBox';
 
 /** the next time capsule on the home screen – a wrapped present that wiggles once it may be opened */
 export function CapsuleCard() {
@@ -38,11 +39,11 @@ export function CapsuleCard() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 14, paddingLeft: 6, paddingRight: 18, borderWidth: ready ? 1.5 : 1, borderColor: ready ? mix(colors.primary, colors.card, 0.6) : colors.hairline, borderRadius: radius.xl, shadowColor: colors.primary, shadowOpacity: ready && !isDark ? 0.18 : 0, shadowRadius: 14 }}
       >
         <View>
-          <GiftBox size={74} mode={ready ? 'ready' : 'idle'} />
+          <CapsuleArt look={lookOf(c)} size={72} mode={ready ? 'ready' : 'idle'} />
           {ready ? <Sparkles size={96} /> : null}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: ready ? colors.primary : colors.muted, fontFamily: font.sansSemi, fontSize: 10.5, letterSpacing: 1.6 }}>{ready ? 'BEREIT ZUM AUSPACKEN' : 'ZEITKAPSEL'}</Text>
+          <Text style={{ color: ready ? colors.primary : colors.muted, fontFamily: font.sansSemi, fontSize: 10.5, letterSpacing: 1.6 }}>{ready ? 'BEREIT ZUM ÖFFNEN' : 'ZEITKAPSEL'}</Text>
           <Text numberOfLines={2} style={{ color: colors.text, fontFamily: font.serif, fontSize: 20, lineHeight: 25 }}>{c.title}</Text>
           <Text style={{ color: colors.primary, fontFamily: font.hand, fontSize: 20 }}>
             {ready ? `${forLine} – jetzt öffnen ✨` : `${forLine} · ${capsuleCountdown(c, now)}`}

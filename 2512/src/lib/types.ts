@@ -144,6 +144,8 @@ export interface Idea {
   doneAt?: number;
 }
 
+export type CapsuleLook = 'kapsel' | 'flasche' | 'brief' | 'glas';
+
 /** message (+ photos) that can only be opened from `openAt` on */
 export interface Capsule {
   id: string;
@@ -157,6 +159,8 @@ export interface Capsule {
   from?: Person;
   /** only this person may open it (on their own phone); missing = both */
   to?: Person;
+  /** how it looks: metal capsule, message in a bottle, sealed letter, jar */
+  look?: CapsuleLook;
   createdAt: number;
   openedAt?: number;
 }

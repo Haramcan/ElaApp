@@ -7,7 +7,8 @@ import { Alert, Platform, Pressable, ScrollView, Text, useWindowDimensions, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Txt } from '../../components/ui';
-import { GiftBox, Sparkles } from '../../components/GiftBox';
+import { CapsuleArt, lookOf } from '../../components/CapsuleArt';
+import { Sparkles } from '../../components/GiftBox';
 import { Rise } from '../../components/Motion';
 import { canOpenCapsule, canReadCapsule, capsuleCountdown, capsuleWhenLong, isCapsuleLocked } from '../../lib/capsule';
 import { dateKey, daysBetween, formatShort } from '../../lib/date';
@@ -39,7 +40,7 @@ export default function CapsuleView() {
     if (opening) return;
     setOpening(true);
     cue('page', 'medium');
-    setTimeout(() => cue('heart', 'success'), 480);
+    setTimeout(() => cue('heart', 'success'), 750);
   };
   const finishOpening = (capsuleId: string) => {
     cue('chime', 'success');
@@ -61,7 +62,7 @@ export default function CapsuleView() {
     const left = daysBetween(today, c.openAt);
     return (
       <ScrollView contentContainerStyle={{ padding: 24, gap: 18, alignItems: 'center', paddingTop: 50, paddingBottom: insets.bottom + 30 }}>
-        <GiftBox size={120} mode="idle" />
+        <CapsuleArt look={lookOf(c)} size={120} mode="idle" />
         {c.to ? <Text style={{ fontFamily: font.hand, fontSize: 24, color: colors.primary, marginTop: -8 }}>für {people[c.to]} 💌</Text> : null}
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
         <Text style={{ color: colors.text, fontSize: 30, fontFamily: font.serifItalic }}>{capsuleCountdown(c, now)}</Text>
@@ -78,7 +79,7 @@ export default function CapsuleView() {
   if (!c.openedAt && !canOpenCapsule(c, me)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 14 }}>
-        <GiftBox size={130} mode="idle" />
+        <CapsuleArt look={lookOf(c)} size={130} mode="idle" />
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
         <Text style={{ fontFamily: font.hand, fontSize: 26, color: colors.primary }}>für {people[c.to!]} 💌</Text>
         <Txt variant="small" style={{ textAlign: 'center' }}>Die Zeitkapsel ist bereit – aber nur {people[c.to!]} kann sie öffnen. Psst, nichts verraten!</Txt>
@@ -90,13 +91,13 @@ export default function CapsuleView() {
     return (
       <Pressable onPress={startOpening} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 16 }}>
         <View>
-          <GiftBox size={150} mode={opening ? 'opening' : 'ready'} onOpened={() => finishOpening(c.id)} />
+          <CapsuleArt look={lookOf(c)} size={150} mode={opening ? 'opening' : 'ready'} onOpened={() => finishOpening(c.id)} />
           {!opening ? <Sparkles size={190} /> : null}
         </View>
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
         {c.to ? <Text style={{ fontFamily: font.hand, fontSize: 24, color: colors.primary, marginTop: -6 }}>für dich, {people[c.to]} 💌</Text> : null}
         <Txt variant="small" style={{ textAlign: 'center' }}>Verschlossen am {formatShort(dateKey(new Date(c.createdAt)))}{c.from ? ` von ${people[c.from]}` : ''}.</Txt>
-        <Text style={{ fontFamily: font.hand, fontSize: 22, color: colors.muted, opacity: opening ? 0 : 1 }}>Antippen zum Auspacken</Text>
+        <Text style={{ fontFamily: font.hand, fontSize: 22, color: colors.muted, opacity: opening ? 0 : 1 }}>Antippen zum Öffnen</Text>
       </Pressable>
     );
   }

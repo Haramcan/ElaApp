@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CapsuleArt, LOOKS, randomLook } from '../../components/CapsuleArt';
 import { cue } from '../../lib/feedback';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -12,7 +13,7 @@ import { dateKey, nextAnniversary } from '../../lib/date';
 import { addPhotos, deletePhoto, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { Person } from '../../lib/types';
+import type { CapsuleLook, Person } from '../../lib/types';
 
 function addDays(n: number) {
   const d = new Date();
@@ -41,6 +42,7 @@ export default function NewCapsule() {
   const [openTime, setOpenTime] = useState<string | undefined>();
   const [from, setFrom] = useState<Person | undefined>(data.settings.me);
   const [to, setTo] = useState<Person | undefined>();
+  const [look, setLook] = useState<CapsuleLook | 'zufall'>('zufall');
   const [photos, setPhotos] = useState<string[]>([]);
   const saved = useRef(false);
   const photosRef = useRef<string[]>([]);
@@ -84,7 +86,7 @@ export default function NewCapsule() {
       else Alert.alert('Zeitkapsel', msg);
       return;
     }
-    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from, to });
+    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from, to, look: look === 'zufall' ? randomLook() : look });
     cue('page', 'success');
     saved.current = true;
     router.back();
@@ -175,6 +177,22 @@ export default function NewCapsule() {
           <Chip label="Für uns beide" active={!to} onPress={() => setTo(undefined)} />
         </View>
         <Txt variant="small">{to ? `Nur ${people[to]} kann sie öffnen – auf dem eigenen Handy. Eine kleine Überraschung 💌` : 'Ihr könnt sie beide öffnen.'}</Txt>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Txt variant="label">Hülle</Txt>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {[{ v: 'zufall' as const, label: 'Überrasch mich' }, ...LOOKS].map((l) => {
+            const on = look === l.v;
+            return (
+              <Pressable key={l.v} onPress={() => setLook(l.v)} style={{ width: 96, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: on ? colors.text : 'transparent' }}>
+                <View style={{ height: 76, alignItems: 'center', justifyContent: 'center' }}>
+                  {l.v === 'zufall' ? <Ionicons name="dice-outline" size={34} color={colors.primary} /> : <CapsuleArt look={l.v} size={54} />}
+                </View>
+                <Text numberOfLines={1} style={{ color: on ? colors.text : colors.muted, fontFamily: on ? font.sansSemi : font.sansMedium, fontSize: 12 }}>{l.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="lock-closed" size={16} color={colors.muted} />
