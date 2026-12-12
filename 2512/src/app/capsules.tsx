@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { capsuleCountdown, capsuleOpensAt, capsuleWhenShort, isCapsuleLocked } from '../lib/capsule';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '../components/ui';
-import { countdown, dateKey, formatShort } from '../lib/date';
+import { formatShort } from '../lib/date';
 import { PageBackground } from '../components/Background';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
@@ -15,10 +16,9 @@ export default function Capsules() {
   const { data } = useStore();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const today = dateKey();
-  const list = useMemo(() => [...data.capsules].sort((a, b) => (a.openAt < b.openAt ? -1 : 1)), [data.capsules]);
-  const ready = list.filter((c) => !c.openedAt && c.openAt <= today);
-  const locked = list.filter((c) => c.openAt > today);
+  const list = useMemo(() => [...data.capsules].sort((a, b) => (capsuleOpensAt(a) < capsuleOpensAt(b) ? -1 : 1)), [data.capsules]);
+  const ready = list.filter((c) => !c.openedAt && !isCapsuleLocked(c));
+  const locked = list.filter((c) => isCapsuleLocked(c));
   const opened = list.filter((c) => c.openedAt).reverse();
 
   return (
@@ -56,8 +56,7 @@ function Section({ title, items }: { title: string; items: Capsule[] }) {
 function CapsuleRow({ capsule }: { capsule: Capsule }) {
   const { colors } = useTheme();
   const people = usePeople();
-  const today = dateKey();
-  const isLocked = capsule.openAt > today;
+  const isLocked = isCapsuleLocked(capsule);
   const isReady = !isLocked && !capsule.openedAt;
   return (
     <Pressable onPress={() => router.push({ pathname: '/capsule/[id]', params: { id: capsule.id } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, opacity: pressed ? 0.8 : 1 })}>
@@ -67,7 +66,7 @@ function CapsuleRow({ capsule }: { capsule: Capsule }) {
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15.5 }} numberOfLines={1}>{capsule.title}</Text>
         <Text style={{ fontFamily: font.sans, color: isReady ? colors.primary : colors.muted, fontSize: 13 }}>
-          {isLocked ? `Öffnet ${countdown(capsule.openAt)} · ${formatShort(capsule.openAt)}` : isReady ? 'Jetzt öffnen!' : `Geöffnet · ${formatShort(capsule.openAt)}`}
+          {isLocked ? `Öffnet ${capsuleCountdown(capsule)} · ${capsuleWhenShort(capsule)}` : isReady ? 'Jetzt öffnen!' : `Geöffnet · ${formatShort(capsule.openAt)}`}
           {capsule.from ? ` · von ${people[capsule.from]}` : ''}
         </Text>
       </View>

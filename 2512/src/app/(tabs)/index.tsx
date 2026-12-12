@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isCapsuleLocked } from '../../lib/capsule';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -117,7 +118,7 @@ export default function Home() {
   const hero = useMemo(() => photoOfTheDay(all, today), [all, today]);
   const trip = nextTrip(data.ideas, today);
   const homeStyle = data.settings.homeStyle ?? 'klassisch';
-  const readyCapsules = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
+  const readyCapsules = data.capsules.filter((c) => !c.openedAt && !isCapsuleLocked(c)).length;
   const drafts = all.filter((m) => m.draft);
   const soonDays = upcomingDays(data.days, data.settings.togetherSince, 7, today);
   const backupDue = Platform.OS !== 'web' && all.length >= 3 && !data.settings.autoBackup?.enabled && (!data.settings.lastBackupAt || daysBetween(dateKey(new Date(data.settings.lastBackupAt)), today) > 21);

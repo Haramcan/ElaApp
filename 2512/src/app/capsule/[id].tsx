@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { cue } from '../../lib/feedback';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Txt } from '../../components/ui';
-import { countdown, dateKey, daysBetween, formatLong, formatShort } from '../../lib/date';
+import { capsuleCountdown, capsuleWhenLong, isCapsuleLocked } from '../../lib/capsule';
+import { dateKey, daysBetween, formatShort } from '../../lib/date';
 import { photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
@@ -22,13 +23,19 @@ export default function CapsuleView() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const c = data.capsules.find((x) => x.id === id);
+  // re-check every 20 s, so the capsule opens right on time while you watch
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 20000);
+    return () => clearInterval(t);
+  }, []);
   const openNow = (capsuleId: string) => {
     cue('chime', 'success');
     updateCapsule(capsuleId, { openedAt: timestamp() });
   };
   if (!c) return null;
-  const today = dateKey();
-  const locked = c.openAt > today;
+  const today = dateKey(now);
+  const locked = isCapsuleLocked(c, now);
 
   const remove = () => {
     const fn = () => { deleteCapsule(c.id); router.back(); };
@@ -45,8 +52,8 @@ export default function CapsuleView() {
           <Ionicons name="lock-closed-outline" size={46} color={colors.muted} />
         </View>
         <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
-        <Text style={{ color: colors.text, fontSize: 30, fontFamily: font.serifItalic }}>{countdown(c.openAt)}</Text>
-        <Txt variant="small">Öffnet sich am {formatLong(c.openAt)}</Txt>
+        <Text style={{ color: colors.text, fontSize: 30, fontFamily: font.serifItalic }}>{capsuleCountdown(c, now)}</Text>
+        <Txt variant="small">Öffnet sich am {capsuleWhenLong(c)}</Txt>
         <View style={{ width: '100%', height: 4, borderRadius: 2, backgroundColor: colors.cardAlt, overflow: 'hidden' }}>
           <View style={{ width: `${Math.min(100, Math.max(3, ((total - left) / total) * 100))}%`, height: '100%', backgroundColor: colors.primary }} />
         </View>

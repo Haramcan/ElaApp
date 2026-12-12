@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { choosePhotoSource } from '../lib/photoSource';
 import { Image } from 'expo-image';
 import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, Switch, Text, View, type DimensionValue } from 'react-native';
@@ -53,7 +54,9 @@ export function IntroBookSettings() {
   const pick = async (slot: Slot) => {
     try {
       setBusy(slot);
-      const [name] = await addPhotos('library', false);
+      const source = await choosePhotoSource();
+      if (!source) return;
+      const [name] = await addPhotos(source, false);
       if (name) put(slot, name);
     } catch (e) {
       Alert.alert('Foto', e instanceof Error ? e.message : String(e));

@@ -152,6 +152,8 @@ export interface Capsule {
   photos: string[];
   /** YYYY-MM-DD */
   openAt: string;
+  /** HH:MM – optional time on that day (else from midnight) */
+  openTime?: string;
   from?: Person;
   createdAt: number;
   openedAt?: number;

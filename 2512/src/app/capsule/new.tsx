@@ -18,6 +18,16 @@ function addDays(n: number) {
   d.setDate(d.getDate() + n);
   return dateKey(d);
 }
+const two = (n: number) => String(n).padStart(2, '0');
+/** now + h hours, minutes rounded up to the next quarter */
+function inHours(h: number): { date: string; time: string } {
+  const d = new Date(Date.now() + h * 3600000);
+  const q = Math.ceil(d.getMinutes() / 15) * 15;
+  d.setMinutes(q, 0, 0);
+  return { date: dateKey(d), time: `${two(d.getHours())}:${two(d.getMinutes())}` };
+}
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = [0, 15, 30, 45];
 
 export default function NewCapsule() {
   const { data, addCapsule } = useStore();
@@ -27,6 +37,7 @@ export default function NewCapsule() {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [openAt, setOpenAt] = useState(addDays(365));
+  const [openTime, setOpenTime] = useState<string | undefined>();
   const [from, setFrom] = useState<Person | undefined>();
   const [photos, setPhotos] = useState<string[]>([]);
   const saved = useRef(false);
@@ -37,16 +48,19 @@ export default function NewCapsule() {
   }, [photos]);
   useEffect(() => () => { if (!saved.current) photosRef.current.forEach(deletePhoto); }, []);
 
-  const presets: { label: string; date: string }[] = [
+  const presets: { label: string; date: string; time?: string }[] = [
+    { label: 'In 1 Stunde', ...inHours(1) },
+    { label: 'Heute Abend', date: dateKey(), time: '20:00' },
+    { label: 'In 1 Woche', date: addDays(7) },
     { label: 'In 1 Monat', date: addDays(30) },
     { label: 'In 6 Monaten', date: addDays(182) },
     { label: 'In 1 Jahr', date: addDays(365) },
     ...(data.settings.togetherSince ? [{ label: 'Nächster Jahrestag', date: nextAnniversary(data.settings.togetherSince).date }] : []),
   ];
 
-  const pick = async () => {
+  const pick = async (source: 'camera' | 'library') => {
     try {
-      const names = await addPhotos('library');
+      const names = await addPhotos(source);
       setPhotos((p) => [...p, ...names]);
     } catch (e) {
       Alert.alert('Fotos', e instanceof Error ? e.message : String(e));
@@ -60,7 +74,15 @@ export default function NewCapsule() {
       else Alert.alert('Zeitkapsel', msg);
       return;
     }
-    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, from });
+    const [h, m] = (openTime ?? '00:00').split(':').map(Number);
+    const opens = new Date(Number(openAt.slice(0, 4)), Number(openAt.slice(5, 7)) - 1, Number(openAt.slice(8, 10)), openTime ? h : 0, openTime ? m : 0);
+    if (opens.getTime() <= Date.now() + 60000) {
+      const msg = 'Der Zeitpunkt muss in der Zukunft liegen.';
+      if (Platform.OS === 'web') (globalThis as any).alert?.(msg);
+      else Alert.alert('Zeitkapsel', msg);
+      return;
+    }
+    addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from });
     saved.current = true;
     router.back();
   };
@@ -80,8 +102,15 @@ export default function NewCapsule() {
               </View>
             </Pressable>
           ))}
-          <Pressable onPress={() => void pick()} style={{ width: 80, height: 100, borderRadius: radius.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
+          {Platform.OS !== 'web' ? (
+            <Pressable onPress={() => void pick('camera')} style={{ width: 80, height: 100, borderRadius: radius.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.primarySoft }}>
+              <Ionicons name="camera" size={24} color={colors.primary} />
+              <Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 11 }}>Kamera</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => void pick('library')} style={{ width: 80, height: 100, borderRadius: radius.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.primarySoft }}>
             <Ionicons name="images" size={24} color={colors.primary} />
+            <Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 11 }}>Galerie</Text>
           </Pressable>
         </ScrollView>
       </View>
@@ -89,10 +118,41 @@ export default function NewCapsule() {
         <Txt variant="label">Öffnet sich am</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {presets.map((p) => (
-            <Chip key={p.label} label={p.label} active={openAt === p.date} onPress={() => setOpenAt(p.date)} />
+            <Chip key={p.label} label={p.label} active={openAt === p.date && openTime === p.time} onPress={() => { setOpenAt(p.date); setOpenTime(p.time); }} />
           ))}
         </View>
-        <DateField label="" value={openAt} onChange={(v) => v && setOpenAt(v > dateKey() ? v : addDays(1))} />
+        <DateField label="" value={openAt} onChange={(v) => v && setOpenAt(v >= dateKey() ? v : addDays(1))} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Ionicons name="time-outline" size={18} color={colors.muted} />
+          <Text style={{ flex: 1, color: colors.text, fontFamily: font.sansMedium, fontSize: 15 }}>{openTime ? `Um ${openTime} Uhr` : 'Ab Mitternacht'}</Text>
+          <Pressable onPress={() => setOpenTime(openTime ? undefined : '20:00')} hitSlop={8}>
+            <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 14 }}>{openTime ? 'Ohne Uhrzeit' : 'Uhrzeit wählen'}</Text>
+          </Pressable>
+        </View>
+        {openTime ? (
+          <View style={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {HOURS.map((h) => {
+                const on = Number(openTime.slice(0, 2)) === h;
+                return (
+                  <Pressable key={h} onPress={() => setOpenTime(`${two(h)}:${openTime.slice(3)}`)} style={{ minWidth: 44, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm, backgroundColor: on ? colors.text : colors.card }}>
+                    <Text style={{ color: on ? colors.bg : colors.text, fontFamily: font.sansSemi, fontSize: 14 }}>{two(h)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {MINUTES.map((m) => {
+                const on = Number(openTime.slice(3)) === m;
+                return (
+                  <Pressable key={m} onPress={() => setOpenTime(`${openTime.slice(0, 2)}:${two(m)}`)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm, backgroundColor: on ? colors.text : colors.card }}>
+                    <Text style={{ color: on ? colors.bg : colors.text, fontFamily: font.sansSemi, fontSize: 14 }}>:{two(m)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: 8 }}>
         <Txt variant="label">Von</Txt>
@@ -105,7 +165,7 @@ export default function NewCapsule() {
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="lock-closed" size={16} color={colors.muted} />
-        <Text style={{ fontFamily: font.sans, flex: 1, color: colors.muted, fontSize: 13 }}>Nach dem Verschließen ist der Inhalt bis zum Datum nicht mehr sichtbar.</Text>
+        <Text style={{ fontFamily: font.sans, flex: 1, color: colors.muted, fontSize: 13 }}>Nach dem Verschließen ist der Inhalt bis zu diesem Zeitpunkt nicht mehr sichtbar.</Text>
       </View>
       <Button title="Zeitkapsel verschließen" icon="lock-closed" onPress={save} />
     </ScrollView>

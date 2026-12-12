@@ -119,7 +119,8 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
     }
     if (cfg.capsules) {
       for (const c of data.capsules.filter((x) => x.openAt === key && !x.openedAt)) {
-        out.push({ date: at(key, cfg.hour, 25), title: 'Eine Zeitkapsel ist bereit 🎁', body: `„${c.title}“ kann jetzt geöffnet werden.`, url: `/capsule/${c.id}` });
+        const [ch, cm] = (c.openTime ?? '').split(':').map(Number);
+        out.push({ date: c.openTime ? at(key, ch || 0, cm || 0) : at(key, cfg.hour, 25), title: 'Eine Zeitkapsel ist bereit 🎁', body: `„${c.title}“ kann jetzt geöffnet werden.`, url: `/capsule/${c.id}` });
       }
     }
     if (cfg.question) {

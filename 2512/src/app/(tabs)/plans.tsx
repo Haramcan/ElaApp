@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isCapsuleLocked } from '../../lib/capsule';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -22,8 +23,8 @@ export default function Plans() {
   const question = entry?.question ?? questionFor(today);
   const answered = !!(entry?.a && entry?.b);
   const nextDays = upcomingDays(data.days, data.settings.togetherSince, 366, today);
-  const readyCaps = data.capsules.filter((c) => !c.openedAt && c.openAt <= today).length;
-  const lockedCaps = data.capsules.filter((c) => c.openAt > today).length;
+  const readyCaps = data.capsules.filter((c) => !c.openedAt && !isCapsuleLocked(c)).length;
+  const lockedCaps = data.capsules.filter((c) => isCapsuleLocked(c)).length;
 
   return (
     <Page title="Pläne" kicker="Was noch kommt" bg="plans">

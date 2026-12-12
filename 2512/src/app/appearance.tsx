@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { choosePhotoSource } from '../lib/photoSource';
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -59,7 +60,9 @@ export default function Appearance() {
   };
   const pickIntro = async () => {
     try {
-      const [name] = await addPhotos('library', false);
+      const source = await choosePhotoSource();
+      if (!source) return;
+      const [name] = await addPhotos(source, false);
       if (name) setIntroPhoto(name);
     } catch (e) {
       Alert.alert('Foto', e instanceof Error ? e.message : String(e));
@@ -74,7 +77,9 @@ export default function Appearance() {
   const pick = async (page: BgPage) => {
     try {
       setBusy(page);
-      const [name] = await addPhotos('library', false);
+      const source = await choosePhotoSource();
+      if (!source) return;
+      const [name] = await addPhotos(source, false);
       if (name) setBg(page, { photo: name, strength: bgs[page]?.strength ?? 1 });
     } catch (e) {
       Alert.alert('Foto', e instanceof Error ? e.message : String(e));
