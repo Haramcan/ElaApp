@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StartAnimation } from '../components/Intro';
+import { CloudHost } from '../components/CloudHost';
 import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { TouchEffects } from '../components/TouchEffects';
@@ -88,6 +89,7 @@ function ThemedApp() {
           </Stack>
           <UpdateBanner />
           <MusicHost />
+          <CloudHost />
           <StartAnimation />
         </TouchEffects>
       </LockGate>

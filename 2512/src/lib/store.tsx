@@ -30,7 +30,7 @@ interface Store {
   saveGift: (g: Omit<GiftIdea, 'id' | 'createdAt'> & { id?: string }) => void;
   deleteGift: (id: string) => void;
   /** merges a restored backup / shared package: newer versions win, nothing is deleted */
-  mergeData: (incoming: AppData) => { memories: number; ideas: number; capsules: number };
+  mergeData: (incoming: AppData) => { memories: number; ideas: number; capsules: number; data: AppData };
   combineMemories: (keepId: string, otherId: string) => void;
 }
 
@@ -167,7 +167,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     dataRef.current = merged;
     const news = questionNews(before, merged);
     if (news) void notifyNow(merged, news.title, news.body, '/question');
-    return { memories: incoming.memories.length, ideas: incoming.ideas.length, capsules: incoming.capsules.length };
+    return { memories: incoming.memories.length, ideas: incoming.ideas.length, capsules: incoming.capsules.length, data: merged };
   }, []);
 
   /** two entries of the same day become one: photos, notes and perspectives are combined */

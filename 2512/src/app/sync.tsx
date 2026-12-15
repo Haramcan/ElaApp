@@ -6,7 +6,10 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LocalSync } from '../../modules/local-sync';
+import { CloudCard } from '../components/CloudCard';
 import { QrCode } from '../components/QrCode';
+import { isPairCode, joinCloud } from '../lib/cloud';
+import { runCloudSync } from '../lib/cloudSync';
 import { Button, Txt } from '../components/ui';
 import { markAllKnown, newMediaCount, pickPackage, sharePackage } from '../lib/partner';
 import { useStore } from '../lib/store';
@@ -82,6 +85,20 @@ export default function SyncScreen() {
 
   const onCode = async (text: string) => {
     if (scanned.current) return;
+    if (isPairCode(text)) {
+      scanned.current = true;
+      try {
+        joinCloud(text);
+        cue('chime', 'success');
+        void runCloudSync({ getData: () => dataRef.current, mergeData }, { quiet: true });
+        setSummary('Online verbunden 💞 Ab jetzt gleicht ihr euch automatisch ab – auch wenn ihr nicht zusammen seid. Die Fotos kommen nach und nach.');
+        setMode('done');
+      } catch (e) {
+        setSummary(e instanceof Error ? e.message : String(e));
+        setMode('error');
+      }
+      return;
+    }
     const t = decodeTarget(text);
     if (!t) return;
     scanned.current = true;
@@ -101,11 +118,14 @@ export default function SyncScreen() {
 
   if (!canScan) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 10 }}>
-        <Ionicons name="wifi-outline" size={36} color={colors.faint} />
-        <Txt variant="h2">Nur in der App auf dem Handy</Txt>
-        <Txt variant="small" style={{ textAlign: 'center' }}>Der WLAN-Abgleich verbindet zwei Handys direkt miteinander.</Txt>
-      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
+        <CloudCard />
+        <View style={{ alignItems: 'center', padding: 20, gap: 10 }}>
+          <Ionicons name="wifi-outline" size={36} color={colors.faint} />
+          <Txt variant="h2">WLAN nur in der App</Txt>
+          <Txt variant="small" style={{ textAlign: 'center' }}>Der WLAN-Abgleich verbindet zwei Handys direkt miteinander.</Txt>
+        </View>
+      </ScrollView>
     );
   }
 
@@ -126,12 +146,14 @@ export default function SyncScreen() {
     <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
       {mode === 'choose' ? (
         <>
-          <FileSync />
+          <CloudCard onScan={() => void scan()} />
           <Txt variant="label">Zusammen am selben Ort</Txt>
           <Txt variant="small">Gleicht eure Erinnerungen direkt zwischen zwei Handys ab – ohne Internet, ohne Cloud. Dafür im selben WLAN sein, oder ein Handy macht einen Hotspot und das andere verbindet sich damit.</Txt>
           {canHost ? <Choice icon="qr-code-outline" title="Code zeigen" sub="Dieses Handy wartet, das andere scannt" onPress={host} /> : null}
           <Choice icon="scan-outline" title="Code scannen" sub={canHost ? 'Auf dem anderen Handy zuerst „Code zeigen“ tippen' : 'Auf dem Android-Handy „Code zeigen“ tippen, dann hier scannen'} onPress={() => void scan()} />
           {!canHost ? <Txt variant="small">Auf dem iPhone kann nur gescannt werden – den Code zeigt immer das Android-Handy. Der Abgleich geht trotzdem in beide Richtungen.</Txt> : null}
+          <Txt variant="label">Ohne Internet-Abgleich</Txt>
+          <FileSync />
           <View style={{ gap: 6 }}>
             <Txt variant="label">Gut zu wissen</Txt>
             <Txt variant="small">Neues kommt dazu, geänderte Erinnerungen werden auf den neuesten Stand gebracht. Gelöscht wird beim Abgleich nichts. Die Wunschliste bleibt geheim und wird nie übertragen.</Txt>
@@ -233,7 +255,7 @@ function FileSync() {
           <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Auch wenn ihr nicht zusammen seid</Text>
         </View>
       </View>
-      <Txt variant="small">Du schickst eine Datei mit allem, was neu ist. Dein Schatz öffnet sie hier mit „Datei öffnen“ – alles wird ergänzt. Dann schickt sie dir ihre zurück.</Txt>
+      <Txt variant="small">Du schickst eine Datei mit allem, was neu ist. Auf dem anderen Handy wird sie hier mit „Datei öffnen“ geöffnet – alles wird ergänzt. Dann kommt eine Datei zurück.</Txt>
       <Button title={busy && !busy.startsWith('Datei') ? busy : fresh ? `Neues senden · ${fresh} ${fresh === 1 ? 'Foto' : 'Fotos'}` : 'Neues senden'} icon="paper-plane-outline" loading={!!busy && !busy.startsWith('Datei')} disabled={!!busy} onPress={() => void send(true)} />
       <Button title={busy.startsWith('Datei') ? busy : 'Datei öffnen'} icon="download-outline" variant="secondary" loading={busy.startsWith('Datei')} disabled={!!busy} onPress={() => void receive()} />
       <Pressable onPress={() => void send(false)} disabled={!!busy} hitSlop={6} style={{ alignSelf: 'center' }}>
