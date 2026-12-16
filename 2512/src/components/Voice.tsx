@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { duckMusic } from '../lib/music';
+import { duckMusic, muteForRecording } from '../lib/music';
 import { RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
@@ -27,6 +27,7 @@ export function VoiceRecorder({ onDone }: { onDone: (name: string, sec: number) 
       if (!(await ensurePermission('mikrofon'))) return;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      muteForRecording(true);
       recorder.record();
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Aufnahme nicht möglich.');
@@ -44,9 +45,12 @@ export function VoiceRecorder({ onDone }: { onDone: (name: string, sec: number) 
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Aufnahme konnte nicht gespeichert werden.');
     } finally {
+      muteForRecording(false);
       setBusy(false);
     }
   };
+  // Bildschirm verlassen während der Aufnahme: Musik wieder an
+  useEffect(() => () => muteForRecording(false), []);
 
   const rec = state.isRecording;
   return (

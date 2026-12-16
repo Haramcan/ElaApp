@@ -20,6 +20,8 @@ let enabled = false;
 let target = 0.35;
 let duck = false;
 let away = false;
+/** während einer Sprachaufnahme ganz still */
+let recording = false;
 let level = 0;
 let fadeTimer: ReturnType<typeof setInterval> | null = null;
 let current: Track | undefined;
@@ -41,7 +43,7 @@ export function subscribeMusic(l: Listener) {
  */
 export const loudness = (slider: number) => (slider <= 0.005 ? 0 : Math.min(1, Math.pow(slider, 3)));
 
-const wanted = () => (enabled && !away && list.length ? (duck ? target * 0.25 : target) : 0);
+const wanted = () => (enabled && !away && !recording && list.length ? (duck ? target * 0.25 : target) : 0);
 
 /** smoothly moves the volume to where it should be; pauses at 0 */
 function fade() {
@@ -139,6 +141,12 @@ export function previewVolume(slider: number) {
 }
 
 /** quieter while something else speaks (voice notes, videos) */
+/** Musik während einer Aufnahme stumm schalten (sonst landet sie mit auf der Sprachnachricht) */
+export function muteForRecording(on: boolean) {
+  recording = on;
+  fade();
+}
+
 export function duckMusic(on: boolean) {
   duck = on;
   fade();
