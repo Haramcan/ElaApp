@@ -11,7 +11,7 @@ import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { HuntCard } from '../../components/HuntHost';
-import { showEgg } from '../../components/EggOverlay';
+import { revealEgg, showEgg } from '../../components/EggOverlay';
 import { MailButton } from '../../components/MailButton';
 import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
@@ -26,7 +26,7 @@ import { KINDS } from '../../lib/kinds';
 import { currentPlace, reverseGeocode } from '../../lib/geo';
 import { normalize, pickMedia, previewUri } from '../../lib/storage';
 import { thumbUri, useThumbs } from '../../lib/thumbs';
-import { matchSecret } from '../../lib/eggs';
+import { matchExtra, matchSecret, tapKey } from '../../lib/eggs';
 import { cue } from '../../lib/feedback';
 import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
@@ -69,15 +69,31 @@ export default function Home() {
     if (findEgg(eggMe, 'seconds')) showEgg({ small: true, title: '⏱️ Geheimnis entdeckt', message: 'jede Sekunde zählt' });
     setTimeout(() => setSeconds(false), 15000);
   };
+  // Easter Egg: Klopfzeichen auf den Zähler (Gruppen von Taps, getrennt durch kurze Pausen)
+  const knock = useRef<{ groups: number[]; last: number; timer?: ReturnType<typeof setTimeout> }>({ groups: [], last: 0 });
+  const onCounterTap = () => {
+    const k = knock.current;
+    const t = Date.now();
+    if (!k.groups.length || t - k.last > 700) k.groups.push(1);
+    else k.groups[k.groups.length - 1]++;
+    k.last = t;
+    if (k.timer) clearTimeout(k.timer);
+    k.timer = setTimeout(() => {
+      const groups = k.groups;
+      k.groups = [];
+      if (groups.length < 2) return;
+      const hit = matchExtra(data, data.settings.me, 'klopfen', [tapKey(groups)]);
+      if (hit) revealEgg(findEgg, eggMe, `x:${hit.id}`, hit.payload, 'Klopf, klopf … 🥁');
+    }, 1600);
+  };
   // Easter Egg: Geheimwort in der Suche
   const onSearch = (t: string) => {
     setQuery(t);
     const hit = matchSecret(data, data.settings.me, t);
     if (!hit) return;
-    findEgg(eggMe, `w:${hit.id}`);
     setQuery('');
     setTools(false);
-    showEgg({ title: 'Psst … 🤫', message: hit.payload.message, photo: hit.payload.photo, voice: hit.payload.voice, voiceSec: hit.payload.voiceSec, effect: hit.payload.effect });
+    revealEgg(findEgg, eggMe, hit.id === 'master' ? 'master' : `w:${hit.id}`, hit.payload, hit.id === 'master' ? 'Das Meisterwort! 👑' : 'Psst … 🤫');
   };
   const { colors } = useTheme();
   const people = usePeople();
@@ -213,7 +229,7 @@ export default function Home() {
               </Text>
             ) : null}
             {data.settings.togetherSince || all.length ? (
-              <Pressable onLongPress={onCounterHold} delayLongPress={700}>
+              <Pressable onPress={onCounterTap} onLongPress={onCounterHold} delayLongPress={700}>
                 {seconds && data.settings.togetherSince ? <Seconds since={data.settings.togetherSince} /> : <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} />}
               </Pressable>
             ) : null}

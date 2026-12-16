@@ -44,7 +44,7 @@ interface Store {
   publishHunt: (h: Hunt) => void;
   publishEggs: (e: EggSet) => void;
   /** marks an easter egg as discovered – returns true the first time */
-  findEgg: (person: Person, egg: string) => boolean;
+  findEgg: (person: Person, egg: string, letters?: { pos: number; ch: string }[]) => boolean;
   setHuntProgress: (id: string, p: HuntProgress) => void;
   deleteHunt: (id: string) => void;
   /** null removes it (also on the other phone) */
@@ -260,10 +260,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const publishEggs = useCallback((e: EggSet) => {
     setData((d) => ({ ...d, eggs: [e, ...(d.eggs ?? []).filter((x) => x.id !== e.id)] }));
   }, []);
-  const findEgg = useCallback((person: Person, egg: string) => {
+  const findEgg = useCallback((person: Person, egg: string, letters?: { pos: number; ch: string }[]) => {
     const key = `${person}:${egg}`;
     if (dataRef.current.eggsFound?.[key]) return false;
-    setData((d) => ({ ...d, eggsFound: { ...d.eggsFound, [key]: Date.now() } }));
+    setData((d) => ({ ...d, eggsFound: { ...d.eggsFound, [key]: Date.now() }, eggLetters: letters?.length ? { ...d.eggLetters, [key]: letters } : d.eggLetters }));
     return true;
   }, []);
   const publishHunt = useCallback((h: Hunt) => {

@@ -225,6 +225,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     hunts: byId(mine.hunts ?? [], theirs.hunts ?? [], mergeHunt, deleted),
     eggs: byId(mine.eggs ?? [], theirs.eggs ?? [], (a, b) => ((b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a), deleted),
     eggsFound: mergeFound(mine.eggsFound, theirs.eggsFound),
+    eggLetters: { ...(theirs.eggLetters ?? {}), ...(mine.eggLetters ?? {}) },
     reunion: newerReunion(mine.reunion, theirs.reunion),
     thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
     deleted,

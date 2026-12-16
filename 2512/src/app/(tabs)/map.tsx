@@ -13,10 +13,17 @@ import { buildMapHtml, type MapPin } from '../../lib/mapHtml';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { BucketList, GeoPoint } from '../../lib/types';
+import { revealEgg } from '../../components/EggOverlay';
+import { matchExtra, placeKeys } from '../../lib/eggs';
 
 export default function MapScreen() {
   const params = useLocalSearchParams<{ focus?: string }>();
-  const { data, addIdeas } = useStore();
+  const { data, addIdeas, findEgg } = useStore();
+  // für das Easter Egg "geheimer Ort" – aktuelle Daten im Callback
+  const eggRef = useRef({ data, findEgg });
+  useEffect(() => {
+    eggRef.current = { data, findEgg };
+  }, [data, findEgg]);
   const web = useRef<HtmlViewHandle>(null);
   const naming = useRef<Promise<string | undefined> | null>(null);
   const [added, setAdded] = useState<string | undefined>();
@@ -91,6 +98,12 @@ export default function MapScreen() {
       }
       if (m.type === 'pick' && typeof m.lat === 'number' && typeof m.lng === 'number') {
         const geo = { lat: m.lat, lng: m.lng };
+        const { data: d, findEgg: find } = eggRef.current;
+        const egg = matchExtra(d, d.settings.me, 'ort', placeKeys(m.lat, m.lng));
+        if (egg) {
+          revealEgg(find, d.settings.me ?? 'a', `x:${egg.id}`, egg.payload, 'Genau hier … 📍');
+          return;
+        }
         setPicked({ geo, name: '', loading: true });
         naming.current = reverseGeocode(geo);
         void naming.current.then((name) => setPicked((p) => (p && p.geo === geo ? { ...p, name: p.name || name || '', loading: false } : p)));

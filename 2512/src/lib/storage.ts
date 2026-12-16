@@ -112,6 +112,7 @@ export function normalize(raw: unknown): AppData {
     mails: ok<Mail>(d.mails).map(fixMail),
     hunts: ok<Hunt>(d.hunts).map(fixHunt).filter((h): h is Hunt => !!h),
     eggs: ok<EggSet>(d.eggs).filter((e) => Array.isArray(e.secrets) && Array.isArray(e.loves) && Array.isArray(e.milestones)).map((e) => ({ ...e, media: Array.isArray(e.media) ? e.media : [] })),
+    eggLetters: isObj(d.eggLetters) ? (d.eggLetters as AppData['eggLetters']) : {},
     eggsFound: isObj(d.eggsFound) ? Object.fromEntries(Object.entries(d.eggsFound).filter(([, v]) => typeof v === 'number')) : {},
     reunion: fixReunion(d.reunion),
     thoughts: fixThoughts(d.thoughts),

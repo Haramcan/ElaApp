@@ -471,6 +471,15 @@ export interface EggSecret {
   id: string;
   hash: string;
   box: string;
+  /** riddle shown in the album instead of the generic tip */
+  clue?: string;
+  /** letter slots of the master word this egg reveals */
+  positions?: number[];
+}
+
+/** harder eggs: a tap rhythm on the counter, a secret spot on the map, a secret moment */
+export interface EggExtra extends EggSecret {
+  kind: 'klopfen' | 'ort' | 'moment';
 }
 
 export interface EggMilestone {
@@ -488,6 +497,9 @@ export interface EggSet {
   /** "Was ich an dir liebe" – behind 7 taps on the logo */
   loves: string[];
   milestones: EggMilestone[];
+  extras?: EggExtra[];
+  /** the master word – made of the letters of all found eggs */
+  master?: { hash: string; box: string; length: number; clue?: string };
   media: { folder: 'photos' | 'audio'; name: string }[];
   updatedAt: number;
 }
@@ -540,6 +552,8 @@ export interface AppData {
   eggs?: EggSet[];
   /** discovered easter eggs: `${person}:${egg}` → time */
   eggsFound?: Record<string, number>;
+  /** letters of the master word found so far: `${person}:${egg}` → letters */
+  eggLetters?: Record<string, { pos: number; ch: string }[]>;
   reunion?: Reunion;
   thoughts?: Thought[];
   settings: Settings;

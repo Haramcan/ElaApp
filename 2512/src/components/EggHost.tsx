@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { daysBetween, dateKey } from '../lib/date';
-import { dueMilestone } from '../lib/eggs';
+import { dueMilestone, matchExtra, momentKeys } from '../lib/eggs';
 import { usePeople, useStore } from '../lib/store';
-import { showEgg } from './EggOverlay';
+import { revealEgg, showEgg } from './EggOverlay';
 
 /** schaut beim Öffnen und alle 20 s nach zeitabhängigen Geheimnissen */
 export function EggHost() {
@@ -45,6 +45,12 @@ export function EggHost() {
           showEgg({ small: true, title: `🎉 ${days} Tage zusammen!`, message: 'Auf die nächsten hundert 💞' });
           return;
         }
+      }
+      // geheimer Moment – vom anderen festgelegt (Tag oder Stunde)
+      const moment = matchExtra(d, d.settings.me, 'moment', momentKeys(now));
+      if (moment && !d.eggsFound?.[`${me}:x:${moment.id}`] && once(`x:${moment.id}`)) {
+        revealEgg(find, me, `x:${moment.id}`, moment.payload, 'Genau jetzt … ⏳');
+        return;
       }
       // 12:25 – unsere Uhrzeit
       if (now.getHours() === 12 && now.getMinutes() === 25 && once(`t:${day}`)) {

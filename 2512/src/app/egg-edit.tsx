@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EggExtrasEditor } from '../components/EggExtras';
 import { showEgg } from '../components/EggOverlay';
 import { Button, Txt } from '../components/ui';
 import { VoicePlayer, VoiceRecorder } from '../components/Voice';
@@ -74,6 +75,7 @@ export default function EggEdit() {
             </View>
             {s.word && normWord(s.word).length < 3 ? <Txt variant="small" color={colors.danger}>Mindestens 3 Buchstaben.</Txt> : null}
             {dup(s.word) ? <Txt variant="small" color={colors.danger}>Dieses Wort gibt es schon.</Txt> : null}
+            <TextInput value={s.clue ?? ''} onChangeText={(clue) => setSecret(i, { clue })} placeholder="Rätsel-Tipp fürs Album (optional), z. B. „Der Kellner, rückwärts“" placeholderTextColor={colors.faint} style={{ backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontFamily: font.sans, fontSize: 14 }} />
             <TextInput value={s.message} onChangeText={(message) => setSecret(i, { message })} placeholder="Was dann erscheint …" placeholderTextColor="#b9aaa2" multiline style={{ minHeight: 80, backgroundColor: '#fbf6ee', borderRadius: radius.md, padding: 12, color: '#3b2a26', fontFamily: font.hand, fontSize: 21, textAlignVertical: 'top' }} />
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {EFFECTS.map((e) => (
@@ -100,6 +102,8 @@ export default function EggEdit() {
         ))}
         <Button title="Geheimwort hinzufügen" icon="add" variant="secondary" onPress={() => set({ secrets: [...d.secrets, { id: uid('w_'), word: '', message: '', effect: 'herzen' }] })} />
       </View>
+
+      <EggExtrasEditor d={d} set={set} to={to} />
 
       {/* Was ich an dir liebe */}
       <View style={{ gap: 10 }}>

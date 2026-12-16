@@ -22,6 +22,13 @@ export interface EggShow {
   small?: boolean;
 }
 
+/** ein eigenes Ei gefunden: merken (mit Buchstaben) und zeigen */
+export function revealEgg(find: (person: 'a' | 'b', egg: string, letters?: { pos: number; ch: string }[]) => boolean, me: 'a' | 'b', key: string, p: { message: string; photo?: string; voice?: string; voiceSec?: number; effect: EggEffect; letters?: { pos: number; ch: string }[] }, title = 'Psst … 🤫') {
+  find(me, key, p.letters);
+  const letters = p.letters?.length ? `\n\n🔤 Buchstabe${p.letters.length > 1 ? 'n' : ''} fürs Meisterwort: ${p.letters.map((l) => l.ch).join(' ')}` : '';
+  showEgg({ title, message: `${p.message}${letters}`.trim(), photo: p.photo, voice: p.voice, voiceSec: p.voiceSec, effect: p.effect });
+}
+
 type L = (e: EggShow) => void;
 let listener: L | null = null;
 /** zeigt ein entdecktes Geheimnis – von überall aufrufbar */

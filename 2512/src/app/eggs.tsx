@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '../components/ui';
-import { eggAlbum } from '../lib/eggs';
+import { eggAlbum, masterSlots } from '../lib/eggs';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 
@@ -20,6 +20,7 @@ export default function Eggs() {
   const { items, found } = eggAlbum(data, me);
   const partner = me ? people[me === 'a' ? 'b' : 'a'] : 'deinen Schatz';
   const pct = items.length ? found / items.length : 0;
+  const slots = masterSlots(data, me);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40 }}>
@@ -33,6 +34,22 @@ export default function Eggs() {
         </View>
         <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 20, textAlign: 'center' }}>In der App sind Geheimnisse versteckt. Findest du alle?</Text>
       </View>
+
+      {slots ? (
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, alignItems: 'center' }}>
+          <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 2.4 }}>👑 DAS MEISTERWORT</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+            {slots.map((ch, i) => (
+              <View key={i} style={{ width: 32, height: 40, borderRadius: 8, borderWidth: 1.5, borderColor: ch ? colors.primary : colors.border, backgroundColor: ch ? colors.cardAlt : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.text, fontFamily: font.serifMedium, fontSize: 20 }}>{ch ?? ''}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 18, textAlign: 'center' }}>
+            {slots.every(Boolean) ? 'Alle Buchstaben da – jetzt das Wort in die Suche eingeben!' : `${slots.filter(Boolean).length} von ${slots.length} Buchstaben – jedes eigene Geheimnis verrät welche`}
+          </Text>
+        </View>
+      ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {items.map((it, i) => (
