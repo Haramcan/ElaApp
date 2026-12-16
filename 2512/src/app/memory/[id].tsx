@@ -236,6 +236,7 @@ export default function MemoryDetail() {
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.card, borderRadius: radius.lg, paddingVertical: 14, marginTop: 6 }}>
             <Action icon="create-outline" label="Bearbeiten" onPress={() => router.push({ pathname: '/edit', params: { id: memory.id } })} />
+            {hasPhotos ? <Action icon="albums-outline" label="Story" onPress={() => router.push({ pathname: '/story', params: { s: `id:${memory.id}` } })} /> : null}
             {memory.photos.filter((p) => !isVideo(p)).length > 1 ? <Action icon="play-outline" label="Diashow" onPress={() => router.push({ pathname: '/slideshow', params: { id: memory.id } })} /> : null}
             {hasPhotos ? <Action icon="image-outline" label="Als Bild" onPress={() => router.push({ pathname: '/share-card', params: { id: memory.id } })} /> : null}
             {Platform.OS !== 'web' ? <Action icon="paper-plane-outline" label={sending ? '…' : 'Senden'} onPress={sending ? undefined : () => void sendToPartner()} /> : null}

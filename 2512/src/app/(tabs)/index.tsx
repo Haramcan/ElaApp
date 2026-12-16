@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
 import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
 import { CapsuleCard } from '../../components/CapsuleCard';
@@ -171,6 +172,10 @@ export default function Home() {
             ) : null}
             {data.settings.togetherSince || all.length ? <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} /> : null}
           </View>
+          </Rise>
+
+          <Rise index={1}>
+            <StoryRow />
           </Rise>
 
           <Rise index={1}>

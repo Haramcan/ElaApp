@@ -72,12 +72,13 @@ function ThemedApp() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="memory/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="memory/[id]" options={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 320 }} />
             <Stack.Screen name="edit" options={{ title: 'Erinnerung', presentation: 'modal' }} />
             <Stack.Screen name="viewer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
             <Stack.Screen name="appearance" options={{ title: 'Aussehen' }} />
             <Stack.Screen name="slideshow" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+            <Stack.Screen name="story" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="year" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#100D0E' } }} />
             <Stack.Screen name="photobook" options={{ title: 'Fotobuch' }} />
             <Stack.Screen name="sync" options={{ title: 'Abgleichen' }} />

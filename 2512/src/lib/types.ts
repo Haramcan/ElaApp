@@ -320,6 +320,10 @@ export interface Settings {
   me?: Person;
   /** newest partner thought already shown on this phone */
   thoughtSeen?: number;
+  /** story bubbles already watched on this phone (key → signature) */
+  storiesSeen?: Record<string, string>;
+  /** show the story bubbles on the home screen (default on) */
+  stories?: boolean;
   person2?: string;
   accent?: string;
   mode?: ThemeMode;

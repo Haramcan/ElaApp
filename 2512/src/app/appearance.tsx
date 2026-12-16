@@ -192,6 +192,9 @@ export default function Appearance() {
         <Row label="Begrüßung anzeigen" sub="„Guten Morgen, …“ über dem Zähler">
           <Switch value={s.greeting !== false} onValueChange={(v) => updateSettings({ greeting: v })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
         </Row>
+        <Row label="Story-Kreise" sub="Monate & Favoriten zum Durchtippen">
+          <Switch value={s.stories !== false} onValueChange={(v) => updateSettings({ stories: v })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
+        </Row>
         <Txt variant="label">Zähler</Txt>
         <Segment<CounterStyle> value={s.counterStyle ?? 'days'} onChange={(counterStyle) => updateSettings({ counterStyle })} options={[['days', 'Tage'], ['full', 'Ausführlich'], ['weeks', 'Wochen']]} />
         {!s.togetherSince ? <Txt variant="small">Der Zähler erscheint, sobald in den Einstellungen „Zusammen seit“ eingetragen ist.</Txt> : null}
