@@ -15,6 +15,7 @@ import { markAllKnown, newMediaCount, pickPackage, sharePackage } from '../lib/p
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { canHost, canScan, decodeTarget, encodeTarget, readReceived, startHost, stopHost, syncWithHost, updateHostData, type SyncTarget } from '../lib/wifiSync';
+import { ensurePermission } from '../lib/permissions';
 
 type Mode = 'choose' | 'host' | 'scan' | 'working' | 'done' | 'error';
 
@@ -72,12 +73,8 @@ export default function SyncScreen() {
 
   const scan = async () => {
     if (!perm?.granted) {
-      const p = await requestPerm();
-      if (!p.granted) {
-        setSummary('Ohne Kamera kann der Code nicht gescannt werden.');
-        setMode('error');
-        return;
-      }
+      if (!(await ensurePermission('kamera'))) return;
+      await requestPerm();
     }
     scanned.current = false;
     setMode('scan');

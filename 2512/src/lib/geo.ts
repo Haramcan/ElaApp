@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { useStore } from './store';
 
 import type { GeoPoint } from './types';
+import { ensurePermission } from './permissions';
 
 export interface Place {
   label: string;
@@ -117,8 +118,7 @@ export async function reverseGeocode(geo: GeoPoint): Promise<string | undefined>
 
 /** current position + a readable name */
 export async function currentPlace(): Promise<Place> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (!perm.granted) throw new Error('Kein Zugriff auf den Standort. Bitte in den Handy-Einstellungen erlauben.');
+  if (!(await ensurePermission('standort'))) throw new Error('Ohne Standort geht das leider nicht.');
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
   const geo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
   return { label: (await reverseGeocode(geo)) ?? 'Aktueller Standort', geo };

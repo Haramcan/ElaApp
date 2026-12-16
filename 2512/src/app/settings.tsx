@@ -7,6 +7,7 @@ import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../components/DatePicker';
+import { PermissionsCard } from '../components/PermissionsCard';
 import { Button, Card, Field, Txt } from '../components/ui';
 import { checkNow, restartIntoUpdate, updateDate, updatesAvailable } from '../lib/appUpdate';
 import { requestNotificationPermission, sendTestNotification } from '../lib/notifications';
@@ -148,6 +149,8 @@ export default function Settings() {
           </>
         ) : null}
       </Card>
+
+      <PermissionsCard />
 
       <Card style={{ gap: 12 }}>
         <Txt variant="h2">Privatsphäre</Txt>

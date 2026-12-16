@@ -7,6 +7,7 @@ import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRep
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { readFinal, readStation, tryAnswer } from '../lib/hunt';
+import { ensurePermission } from '../lib/permissions';
 import { cue } from '../lib/feedback';
 import { photoUri } from '../lib/storage';
 import { usePeople } from '../lib/store';
@@ -240,7 +241,7 @@ function AnswerBox({ station, onAnswer, arrived }: { station: HuntStation; onAns
     <Animated.View style={[{ gap: 10 }, style]}>
       {station.answer === 'qr' ? (
         <>
-          <Button title="QR-Code scannen" icon="scan-outline" onPress={() => setScan(true)} />
+          <Button title="QR-Code scannen" icon="scan-outline" onPress={() => void ensurePermission('kamera').then((ok) => ok && setScan(true))} />
           <Txt variant="small" style={{ textAlign: 'center' }}>…oder den Code darunter abtippen:</Txt>
         </>
       ) : null}

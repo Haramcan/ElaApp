@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Mail, type Reunion, type Thought, type Hunt, type EggSet } from './types';
+import { ensurePermission } from './permissions';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -323,8 +324,7 @@ export async function pickMedia(source: PhotoSource, opts: { multiple?: boolean;
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: videos ? ['images', 'videos'] : ['images'], quality: 0.85, exif: true, videoMaxDuration: 60 };
   let res: ImagePicker.ImagePickerResult;
   if (source === 'camera') {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) throw new Error('Kein Zugriff auf die Kamera. Bitte in den Handy-Einstellungen erlauben.');
+    if (!(await ensurePermission('kamera'))) return [];
     res = await ImagePicker.launchCameraAsync(options);
   } else {
     res = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: multiple, selectionLimit: multiple ? 0 : 1, orderedSelection: multiple });

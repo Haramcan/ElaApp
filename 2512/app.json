@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "owner": "cansakalli",
     "runtimeVersion": "native-1",
     "scheme": "app2512",
@@ -25,7 +25,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.ACCESS_MEDIA_LOCATION"
       ],
-      "versionCode": 11
+      "versionCode": 12
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",
@@ -60,7 +60,7 @@
         {
           "photosPermission": "2512 speichert eure Fotos zu den Erinnerungen.",
           "cameraPermission": "2512 nimmt Fotos für eure Erinnerungen auf.",
-          "microphonePermission": false
+          "microphonePermission": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf."
         }
       ],
       [

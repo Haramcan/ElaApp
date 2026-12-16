@@ -23,6 +23,7 @@ import { addPhotos, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { HuntAnswer, HuntFinal, HuntNav, HuntStation } from '../../lib/types';
+import { ensurePermission } from '../../lib/permissions';
 
 const nowMs = () => Date.now();
 
@@ -228,8 +229,7 @@ function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: Hunt
   const here = async () => {
     setBusy(true);
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) throw new Error('Kein Zugriff auf den Standort.');
+      if (!(await ensurePermission('standort'))) return;
       const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
       onChange({ lat: l.coords.latitude, lng: l.coords.longitude, radius: nav?.radius ?? 20, label: nav?.label });
       cue('pop', 'success');

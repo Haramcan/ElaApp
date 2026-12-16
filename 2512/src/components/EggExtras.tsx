@@ -15,6 +15,7 @@ import { DateField } from './DatePicker';
 import { showEgg } from './EggOverlay';
 import { Button, Txt } from './ui';
 import { VoicePlayer, VoiceRecorder } from './Voice';
+import { ensurePermission } from '../lib/permissions';
 
 const EFFECTS: { v: EggEffect; label: string }[] = [
   { v: 'herzen', label: '💖 Herzen' },
@@ -89,8 +90,7 @@ function ExtraCard({ x, onChange, onRemove }: { x: ExtraDraft; onChange: (p: Par
   const ready = !!extraKey(x);
   const here = async () => {
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) throw new Error('Kein Zugriff auf den Standort.');
+      if (!(await ensurePermission('standort'))) return;
       const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       onChange({ lat: l.coords.latitude, lng: l.coords.longitude });
     } catch (e) {

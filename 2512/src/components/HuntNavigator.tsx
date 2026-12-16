@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withRepeat, wit
 import { bearing, distanceM, formatDistance, warmth } from '../lib/hunt';
 import { font, radius, useTheme } from '../lib/theme';
 import type { HuntNav } from '../lib/types';
+import { ensurePermission, openAppSettings } from '../lib/permissions';
 
 /** öffnet die Koordinaten in Apple/Google Maps */
 export function openInMaps(nav: HuntNav) {
@@ -31,8 +32,8 @@ export function HuntNavigator({ nav, onArrive }: { nav: HuntNav; onArrive?: () =
     let alive = true;
     (async () => {
       try {
-        const perm = await Location.requestForegroundPermissionsAsync();
-        if (!perm.granted) {
+        const ok = await ensurePermission('standort');
+        if (!ok) {
           if (alive) setError('Ohne Standort geht der Kompass nicht. Bitte in den Einstellungen erlauben.');
           return;
         }
@@ -92,7 +93,12 @@ export function HuntNavigator({ nav, onArrive }: { nav: HuntNav; onArrive?: () =
         )}
       </Animated.View>
       {error ? (
-        <Text style={{ color: colors.danger, fontFamily: font.sans, fontSize: 13, textAlign: 'center' }}>{error}</Text>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Text style={{ color: colors.danger, fontFamily: font.sans, fontSize: 13, textAlign: 'center' }}>{error}</Text>
+          <Pressable onPress={openAppSettings} hitSlop={6}>
+            <Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 13.5 }}>Standort in den Einstellungen erlauben</Text>
+          </Pressable>
+        </View>
       ) : dist == null ? (
         <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 14 }}>Suche deinen Standort …</Text>
       ) : (

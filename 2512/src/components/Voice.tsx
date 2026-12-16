@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { duckMusic } from '../lib/music';
-import { requestRecordingPermissionsAsync, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { audioUri, storeMedia } from '../lib/storage';
 import { font, radius, useTheme } from '../lib/theme';
+import { ensurePermission } from '../lib/permissions';
 
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -23,11 +24,7 @@ export function VoiceRecorder({ onDone }: { onDone: (name: string, sec: number) 
 
   const start = async () => {
     try {
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) {
-        notify('Kein Zugriff aufs Mikrofon. Bitte in den Handy-Einstellungen erlauben.');
-        return;
-      }
+      if (!(await ensurePermission('mikrofon'))) return;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
