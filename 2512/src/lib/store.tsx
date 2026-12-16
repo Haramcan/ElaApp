@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Reunion } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -38,6 +38,9 @@ interface Store {
   saveLetter: (l: Omit<Letter, 'id' | 'createdAt' | 'updatedAt' | 'openedAt'> & { id?: string }) => string;
   deleteLetter: (id: string) => void;
   openLetter: (id: string) => void;
+  sendMail: (m: Omit<Mail, 'id' | 'createdAt' | 'updatedAt' | 'readAt'> & { id?: string }) => string;
+  deleteMail: (id: string) => void;
+  readMail: (id: string) => void;
   /** null removes it (also on the other phone) */
   setReunion: (r: Omit<Reunion, 'updatedAt'> | null) => void;
   /** "Ich denk an dich" */
@@ -225,6 +228,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const openLetter = useCallback((id: string) => {
     setData((d) => ({ ...d, letters: (d.letters ?? []).map((x) => (x.id === id && !x.openedAt ? { ...x, openedAt: Date.now() } : x)) }));
   }, []);
+  const sendMail = useCallback((m: Omit<Mail, 'id' | 'createdAt' | 'updatedAt' | 'readAt'> & { id?: string }) => {
+    const id = m.id ?? uid('post_');
+    const now = Date.now();
+    const old = dataRef.current.mails?.find((x) => x.id === id);
+    old?.photos.filter((p) => !m.photos.includes(p)).forEach((p) => deleteMedia(p, 'photos'));
+    if (old?.voice && old.voice !== m.voice) deleteMedia(old.voice, 'audio');
+    setData((d) => {
+      const list = d.mails ?? [];
+      const prev = list.find((x) => x.id === id);
+      const next: Mail = { ...(prev ?? { createdAt: now }), ...m, id, updatedAt: now } as Mail;
+      return { ...d, mails: prev ? list.map((x) => (x.id === id ? next : x)) : [next, ...list] };
+    });
+    return id;
+  }, []);
+  const deleteMail = useCallback((id: string) => {
+    const m = dataRef.current.mails?.find((x) => x.id === id);
+    m?.photos.forEach((p) => deleteMedia(p, 'photos'));
+    deleteMedia(m?.voice, 'audio');
+    setData((d) => ({ ...d, mails: (d.mails ?? []).filter((x) => x.id !== id), deleted: { ...d.deleted, [id]: Date.now() } }));
+  }, []);
+  const readMail = useCallback((id: string) => {
+    setData((d) => ({ ...d, mails: (d.mails ?? []).map((x) => (x.id === id && !x.readAt ? { ...x, readAt: Date.now() } : x)) }));
+  }, []);
   const setReunion = useCallback((r: Omit<Reunion, 'updatedAt'> | null) => {
     setData((d) => ({ ...d, reunion: r ? { ...r, updatedAt: Date.now() } : d.reunion ? { date: '', updatedAt: Date.now() } : undefined }));
   }, []);
@@ -233,8 +259,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, setReunion, addThought }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, setReunion, addThought],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, setReunion, addThought }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, setReunion, addThought],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

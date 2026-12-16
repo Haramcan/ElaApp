@@ -13,6 +13,12 @@ import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
 
+function mailSub(data: ReturnType<typeof useStore>['data']): string {
+  const me = data.settings.me;
+  const n = (data.mails ?? []).filter((m) => !m.readAt && (!me || m.to === me)).length;
+  return n ? (n === 1 ? '1 neuer Brief 📬' : `${n} neue Briefe 📬`) : 'Briefe mit Fotos – jederzeit schicken & nachlesen';
+}
+
 function lettersSub(data: ReturnType<typeof useStore>['data']): string {
   const me = data.settings.me;
   const waiting = (data.letters ?? []).filter((l) => l.text && !l.openedAt && (!me || l.to === me)).length;
@@ -53,6 +59,7 @@ export default function More() {
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="Füreinander">
+        <ListRow icon="mail-outline" title="Briefkasten" sub={mailSub(data)} onPress={() => router.push('/mailbox')} />
         <ListRow icon="mail-unread-outline" title="Öffne mich, wenn …" sub={lettersSub(data)} onPress={() => router.push('/letters')} />
         <ListRow icon="mail-open-outline" title="Willkommensbrief" sub={data.welcome?.text ? (data.welcome.seenAt ? 'Wurde geöffnet 💞 – ändern oder neu schreiben' : 'Verschlossen – öffnet sich beim anderen Handy') : 'Ein Brief, der sich als kleine Zeremonie öffnet'} onPress={() => router.push('/welcome-edit')} />
       </Group>

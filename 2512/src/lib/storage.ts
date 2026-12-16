@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Reunion, type Thought } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Mail, type Reunion, type Thought } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -79,6 +79,9 @@ const MOODS = ['traurig', 'vermisst', 'schlafen', 'streit', 'schlecht', 'glueckl
 function fixLetter(l: Letter): Letter {
   return { ...l, from: l.from === 'b' ? 'b' : 'a', to: l.to === 'a' ? 'a' : 'b', mood: (MOODS.includes(l.mood) ? l.mood : 'eigen') as Letter['mood'], when: optStr(l.when), text: str(l.text), photo: optStr(l.photo), voice: optStr(l.voice), voiceSec: optNum(l.voiceSec), createdAt: num(l.createdAt), updatedAt: num(l.updatedAt), openedAt: optNum(l.openedAt) };
 }
+function fixMail(m: Mail): Mail {
+  return { ...m, from: m.from === 'b' ? 'b' : 'a', to: m.to === 'a' ? 'a' : 'b', text: str(m.text), photos: strList(m.photos), voice: optStr(m.voice), voiceSec: optNum(m.voiceSec), stamp: optStr(m.stamp), createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)), readAt: optNum(m.readAt) };
+}
 function fixReunion(v: unknown): Reunion | undefined {
   if (!isObj(v) || typeof v.date !== 'string') return undefined;
   return { date: DATE.test(v.date) ? v.date : '', time: optStr(v.time), place: optStr(v.place), updatedAt: num(v.updatedAt) };
@@ -102,6 +105,7 @@ export function normalize(raw: unknown): AppData {
     deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
     welcome: fixWelcome(d.welcome),
     letters: ok<Letter>(d.letters).map(fixLetter),
+    mails: ok<Mail>(d.mails).map(fixMail),
     reunion: fixReunion(d.reunion),
     thoughts: fixThoughts(d.thoughts),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
@@ -349,8 +353,12 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome; letters?: Letter[] }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome; letters?: Letter[]; mails?: Mail[] }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
+  for (const m of data.mails ?? []) {
+    m.photos.forEach((name) => out.push({ folder: 'photos', name }));
+    if (m.voice) out.push({ folder: 'audio', name: m.voice });
+  }
   for (const l of data.letters ?? []) {
     if (l.photo) out.push({ folder: 'photos', name: l.photo });
     if (l.voice) out.push({ folder: 'audio', name: l.voice });

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { MailButton } from '../../components/MailButton';
 import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
 import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
@@ -143,6 +144,7 @@ export default function Home() {
     <View style={{ paddingTop: insets.top + 14, gap: 30, paddingBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={{ flex: 1, color: colors.text, fontFamily: font.serifItalic, fontSize: 22, letterSpacing: 0.5 }}>2512</Text>
+        {!tools ? <MailButton /> : null}
         <IconButton icon={tools ? 'close' : 'search-outline'} onPress={() => { setTools(!tools); setQuery(''); setFilter('all'); }} label="Suchen & Filtern" />
       </View>
 

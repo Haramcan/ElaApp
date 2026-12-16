@@ -9,7 +9,7 @@
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Reunion, Thought } from './types';
+import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -161,6 +161,12 @@ function mergeLetter(a: Letter, b: Letter): Letter {
   return { ...newer, openedAt: opened.length ? Math.min(...opened) : undefined };
 }
 
+function mergeMail(a: Mail, b: Mail): Mail {
+  const newer = (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+  const read = [a.readAt, b.readAt].filter((x): x is number => !!x);
+  return { ...newer, readAt: read.length ? Math.min(...read) : undefined };
+}
+
 function newerReunion(a: Reunion | undefined, b: Reunion | undefined): Reunion | undefined {
   if (!b) return a;
   if (!a) return b;
@@ -199,6 +205,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     answers: mergeAnswers(mine.answers, theirs.answers),
     welcome: mergeWelcome(mine.welcome, theirs.welcome),
     letters: byId(mine.letters ?? [], theirs.letters ?? [], mergeLetter, deleted),
+    mails: byId(mine.mails ?? [], theirs.mails ?? [], mergeMail, deleted),
     reunion: newerReunion(mine.reunion, theirs.reunion),
     thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
     deleted,

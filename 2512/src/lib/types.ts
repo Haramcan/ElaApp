@@ -372,6 +372,23 @@ export interface Letter {
   openedAt?: number;
 }
 
+/** a letter for the mailbox ("Briefkasten") – sent any time, with photos */
+export interface Mail {
+  id: string;
+  from: Person;
+  to: Person;
+  text: string;
+  photos: string[];
+  voice?: string;
+  voiceSec?: number;
+  /** emoji on the stamp */
+  stamp?: string;
+  createdAt: number;
+  updatedAt: number;
+  /** when the recipient opened it */
+  readAt?: number;
+}
+
 /** when you see each other next */
 export interface Reunion {
   /** YYYY-MM-DD; empty = removed */
@@ -415,6 +432,7 @@ export interface AppData {
   deleted?: Record<string, number>;
   welcome?: Welcome;
   letters?: Letter[];
+  mails?: Mail[];
   reunion?: Reunion;
   thoughts?: Thought[];
   settings: Settings;

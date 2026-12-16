@@ -62,6 +62,9 @@ function describeNews(before: AppData, after: AppData): { title?: string; body: 
 
   // das Persönlichste zuerst als Überschrift
   if (hearts) return { title: `${partner} denkt an dich 💭`, body: hearts > 1 ? `${hearts}× an dich gedacht` : 'Tipp, um zurückzudenken 💞' };
+  const oldMails = had(before.mails);
+  const mails = (after.mails ?? []).filter((x) => !oldMails.has(x.id) && (!me || x.to === me)).length;
+  if (mails) return { title: `Post von ${partner} 📬`, body: mails > 1 ? `${mails} neue Briefe im Briefkasten` : 'Ein neuer Brief liegt im Briefkasten' };
   if (letters) return { title: `Ein Brief von ${partner} 💌`, body: letters > 1 ? `${letters} neue „Öffne mich, wenn …“-Briefe` : 'Ein neuer „Öffne mich, wenn …“-Brief wartet' };
   if (openedMine.length) return { title: `${partner} hat deinen Brief geöffnet 💌`, body: 'Ob er gerade gebraucht wurde?' };
   const parts: string[] = [];
@@ -95,7 +98,7 @@ export function runCloudSync(deps: SyncDeps, opts: { media?: boolean; quiet?: bo
           const news = describeNews(before, current);
           if (news) {
             set({ news: `${partnerName(current)}: ${news.title ?? news.body}` });
-            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.includes('Brief') ? '/letters' : '/');
+            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.startsWith('Post') ? '/mailbox' : news.title?.includes('Brief') ? '/letters' : '/');
           }
         }
         set({ phase: 'Senden …' });
