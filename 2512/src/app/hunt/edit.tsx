@@ -113,7 +113,7 @@ export default function HuntEdit() {
         <View style={{ backgroundColor: colors.cardAlt, borderRadius: radius.lg, padding: 16, gap: 4 }}>
           <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 2 }}>LIVE BEI {people[d.to].toUpperCase()}</Text>
           <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 19 }}>
-            {p?.finishedAt ? 'Geschafft! 🎉' : live.startsAt > nowMs() ? `Startet ${new Date(live.startsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${timeOf(live.startsAt)} Uhr` : p && p.step > 0 ? `Bei Station ${p.step + 1} von ${live.count}` : 'Noch nicht angefangen'}
+            {p?.finishedAt ? 'Geschafft! 🎉' : live.startsAt > nowMs() ? `Startet ${new Date(live.startsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${timeOf(live.startsAt)} Uhr` : !p?.startedAt ? 'Noch nicht gestartet' : p.pausedAt ? `Pausiert bei Station ${p.step + 1} von ${live.count}` : `Bei Station ${p.step + 1} von ${live.count}`}
           </Text>
           {p && (p.step > 0 || p.hints) ? <Txt variant="small">{p.solvedAt.length} gelöst · {p.hints} Hinweise genommen{p.solvedAt.length ? ` · zuletzt ${timeOf(p.solvedAt[p.solvedAt.length - 1])} Uhr` : ''}</Txt> : null}
           {d.published !== live.version || d.updatedAt > live.version + 2000 ? <Txt variant="small" color={colors.danger}>Es gibt Änderungen, die noch nicht veröffentlicht sind.</Txt> : null}
@@ -132,9 +132,9 @@ export default function HuntEdit() {
           ))}
         </View>
       </View>
-      <DateField label="Startet am" value={dateKey(new Date(d.startsAt))} onChange={(v) => v && set({ startsAt: withDay(d.startsAt, v) })} />
+      <DateField label="Sichtbar ab" value={dateKey(new Date(d.startsAt))} onChange={(v) => v && set({ startsAt: withDay(d.startsAt, v) })} />
       <TimeField value={timeOf(d.startsAt)} onChange={(v) => set({ startsAt: withTime(d.startsAt, v ?? '00:00') })} />
-      <Txt variant="small">Vorher sieht {people[d.to]} nichts davon – danach kommt eine Überraschungs-Nachricht.</Txt>
+      <Txt variant="small">Vorher sieht {people[d.to]} nichts davon. Ab dann erscheint sie in der App – gestartet wird sie erst per Knopf „Schatzsuche beginnen“, und pausieren geht jederzeit.</Txt>
 
       <Txt variant="label">Stationen</Txt>
       {d.stations.map((s, i) => (

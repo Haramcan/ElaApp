@@ -318,6 +318,8 @@ export interface Settings {
   person1?: string;
   /** who uses this phone (a = person1, b = person2) – stays on the device */
   me?: Person;
+  /** treasure hunts already announced on this phone */
+  huntsAnnounced?: string[];
   /** newest partner thought already shown on this phone */
   thoughtSeen?: number;
   /** hearts sent from this phone (for the 100th-heart easter egg) */
@@ -460,7 +462,14 @@ export interface HuntProgress {
   hints: number;
   /** hints revealed at the current station */
   shown?: number;
+  /** set when "Schatzsuche beginnen" is pressed – before that nothing runs */
   startedAt?: number;
+  /** paused since … (the clock stops) */
+  pausedAt?: number;
+  /** total paused time, not counted */
+  pausedMs?: number;
+  /** last change – the newer one wins when both phones are at the same station */
+  at?: number;
   finishedAt?: number;
 }
 

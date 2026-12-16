@@ -146,8 +146,8 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
   const hunts: typeof out = [];
   for (const h of data.hunts ?? []) {
     if (me && h.to !== me) continue;
-    if (h.progress?.version === h.version && h.progress.step > 0) continue;
-    hunts.push({ date: new Date(h.startsAt), title: 'Eine Schatzsuche wartet auf dich 🗺️', body: `„${h.title}“ – bereit für ein Abenteuer?`, url: `/hunt/${h.id}` });
+    if (h.progress?.version === h.version && h.progress.startedAt) continue;
+    hunts.push({ date: new Date(h.startsAt), title: 'Eine Schatzsuche wartet auf dich 🗺️', body: `„${h.title}“ – starte sie, wann du bereit bist.`, url: `/hunt/${h.id}` });
   }
   return [...hunts, ...out].filter((p) => p.date.getTime() > now.getTime() + 30_000).slice(0, 60);
 }

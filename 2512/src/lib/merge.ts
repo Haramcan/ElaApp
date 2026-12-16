@@ -172,7 +172,8 @@ function mergeHunt(a: Hunt, b: Hunt): Hunt {
   if (a.version !== b.version) return a.version > b.version ? a : b;
   const pa = a.progress?.version === a.version ? a.progress : undefined;
   const pb = b.progress?.version === b.version ? b.progress : undefined;
-  const progress = !pa ? pb : !pb ? pa : pb.step > pa.step || (pb.step === pa.step && (pb.finishedAt ?? 0) > (pa.finishedAt ?? 0)) ? pb : { ...pa, hints: Math.max(pa.hints, pb.hints) };
+  const newer = (x: typeof pa, y: typeof pa) => ((y?.at ?? 0) > (x?.at ?? 0) ? y : x);
+  const progress = !pa ? pb : !pb ? pa : pb.step !== pa.step ? (pb.step > pa.step ? pb : pa) : pb.finishedAt || pa.finishedAt ? (pb.finishedAt ? pb : pa) : { ...newer(pa, pb)!, hints: Math.max(pa.hints, pb.hints) };
   const base = (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
   return { ...base, progress };
 }

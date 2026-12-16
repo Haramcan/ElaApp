@@ -144,8 +144,34 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
 
 // ---------- Spielen
 
+/** Ausgangszustand – noch nicht begonnen */
 export function startProgress(h: Hunt): HuntProgress {
-  return { version: h.version, step: 0, key: hex(firstKey(h.id, h.version)), solvedAt: [], hints: 0, startedAt: Date.now() };
+  return { version: h.version, step: 0, key: hex(firstKey(h.id, h.version)), solvedAt: [], hints: 0 };
+}
+
+/** "Schatzsuche beginnen" */
+export const beginHunt = (p: HuntProgress): HuntProgress => ({ ...p, startedAt: p.startedAt ?? Date.now(), pausedAt: undefined, at: Date.now() });
+
+export function pauseHunt(p: HuntProgress): HuntProgress {
+  return p.pausedAt || p.finishedAt ? p : { ...p, pausedAt: Date.now(), at: Date.now() };
+}
+
+export function resumeHunt(p: HuntProgress): HuntProgress {
+  if (!p.pausedAt) return p;
+  return { ...p, pausedMs: (p.pausedMs ?? 0) + (Date.now() - p.pausedAt), pausedAt: undefined, at: Date.now() };
+}
+
+/** reine Suchzeit in Minuten (ohne Pausen) */
+export function huntMinutes(p: HuntProgress): number | null {
+  if (!p.startedAt || !p.finishedAt) return null;
+  return Math.max(1, Math.round((p.finishedAt - p.startedAt - (p.pausedMs ?? 0)) / 60000));
+}
+
+export type HuntState = 'neu' | 'laeuft' | 'pause' | 'fertig';
+export function huntState(p: HuntProgress): HuntState {
+  if (p.finishedAt) return 'fertig';
+  if (!p.startedAt) return 'neu';
+  return p.pausedAt ? 'pause' : 'laeuft';
 }
 
 /** aktueller Stand – passt er nicht zur Version, geht es von vorne los */
@@ -170,7 +196,7 @@ export function tryAnswer(h: Hunt, p: HuntProgress, type: HuntAnswer, input: str
     try {
       const next = decrypt(answerKey(key, answer), fromB64(w));
       const step = p.step + 1;
-      return { ...p, step, key: hex(next), shown: 0, solvedAt: [...p.solvedAt, Date.now()], finishedAt: step >= h.count ? Date.now() : undefined };
+      return { ...p, step, at: Date.now(), key: hex(next), shown: 0, solvedAt: [...p.solvedAt, Date.now()], finishedAt: step >= h.count ? Date.now() : undefined };
     } catch {
       // nächste Variante
     }

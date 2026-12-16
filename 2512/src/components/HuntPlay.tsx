@@ -6,7 +6,8 @@ import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextIn
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { readFinal, readStation, tryAnswer } from '../lib/hunt';
+import { beginHunt, huntMinutes, huntState, pauseHunt, readFinal, readStation, resumeHunt, tryAnswer } from '../lib/hunt';
+import { router } from 'expo-router';
 import { ensurePermission } from '../lib/permissions';
 import { cue } from '../lib/feedback';
 import { photoUri } from '../lib/storage';
@@ -35,14 +36,85 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
   const W = Math.min(width - 32, 480);
 
   const done = progress.step >= hunt.count;
+  const state = huntState(progress);
+  const change = (p: HuntProgress) => onProgress(p);
+
+  // noch nicht begonnen: Startseite mit Knopf – die App bleibt ganz normal nutzbar
+  if (state === 'neu') {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40, alignItems: 'center' }}>
+        {test ? <TestBadge /> : null}
+        <Animated.View entering={FadeInDown.duration(600)} style={{ width: W, backgroundColor: '#f6ead6', borderRadius: radius.xl, padding: 26, alignItems: 'center', gap: 10, borderWidth: 1, borderColor: '#e6d2b2' }}>
+          <Text style={{ fontSize: 64 }}>🗺️</Text>
+          <Text style={{ color: '#a5733c', fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 3 }}>VON {people[hunt.from].toUpperCase()}</Text>
+          <Text style={{ color: '#3b2a26', fontFamily: font.handBold, fontSize: 36, textAlign: 'center', lineHeight: 40 }}>{hunt.title}</Text>
+          {hunt.intro ? <Text style={{ color: '#6d5644', fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>{hunt.intro}</Text> : null}
+          <Text style={{ color: '#8a6d45', fontFamily: font.sans, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>{hunt.count} Stationen · Rätsel in der App & Verstecke draußen</Text>
+        </Animated.View>
+        <View style={{ width: W, gap: 8 }}>
+          {['Startet erst, wenn ihr bereit seid – allein, zu zweit oder mit Freunden.', 'Ihr könnt jederzeit pausieren und später genau hier weitermachen.', 'Für manche Stationen braucht ihr Standort und Kamera.'].map((t) => (
+            <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+              <Ionicons name="sparkles-outline" size={15} color={colors.primary} style={{ marginTop: 2 }} />
+              <Text style={{ flex: 1, color: colors.muted, fontFamily: font.sans, fontSize: 14 }}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={{ width: W, gap: 10 }}>
+          <Button
+            title="Schatzsuche beginnen 🧭"
+            onPress={() => {
+              cue('chime', 'success');
+              change(beginHunt(progress));
+            }}
+          />
+          <Button title="Später" variant="ghost" onPress={() => router.back()} />
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // pausiert
+  if (state === 'pause') {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40, alignItems: 'center' }}>
+        {test ? <TestBadge /> : null}
+        <TreasureMap count={hunt.count} step={progress.step} width={W} />
+        <Animated.View entering={FadeIn.duration(500)} style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
+          <Text style={{ fontSize: 52 }}>⏸️</Text>
+          <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 24, textAlign: 'center' }}>Pausiert bei Station {progress.step + 1}</Text>
+          <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>Weiter geht’s, wann ihr wollt – nichts geht verloren.</Text>
+        </Animated.View>
+        <View style={{ width: W, gap: 10 }}>
+          <Button
+            title="Weitermachen ▶︎"
+            onPress={() => {
+              cue('pop', 'success');
+              change(resumeHunt(progress));
+            }}
+          />
+          <Button title="Zurück zur App" variant="ghost" onPress={() => router.back()} />
+        </View>
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40, alignItems: 'center' }} keyboardShouldPersistTaps="handled">
-      {test ? (
-        <View style={{ backgroundColor: '#f2b33d', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <Text style={{ color: '#2a1c1e', fontFamily: font.sansSemi, fontSize: 12 }}>TESTLAUF – wird nicht gespeichert</Text>
-        </View>
-      ) : null}
+      {test ? <TestBadge /> : null}
       <TreasureMap count={hunt.count} step={progress.step} width={W} />
+      {!done && !solved ? (
+        <Pressable
+          onPress={() => {
+            cue('tick', 'light');
+            change(pauseHunt(progress));
+          }}
+          hitSlop={8}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Ionicons name="pause" size={14} color={colors.text} />
+          <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 13 }}>Pausieren – später weitermachen</Text>
+        </Pressable>
+      ) : null}
       {progress.step === 0 && hunt.intro && !solved ? (
         <Animated.View entering={FadeIn} style={{ width: W }}>
           <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>{hunt.intro}</Text>
@@ -65,7 +137,7 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
           count={hunt.count}
           width={W}
           shown={progress.shown ?? 0}
-          onHint={() => onProgress({ ...progress, hints: progress.hints + 1, shown: (progress.shown ?? 0) + 1 })}
+          onHint={() => onProgress({ ...progress, hints: progress.hints + 1, shown: (progress.shown ?? 0) + 1, at: Date.now() })}
           onAnswer={(input) => {
             const next = tryAnswer(hunt, progress, station.answer, input);
             if (!next) return false;
@@ -78,6 +150,14 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
         <Txt variant="small">Diese Station ließ sich nicht öffnen. Wurde die Schatzsuche geändert?</Txt>
       )}
     </ScrollView>
+  );
+}
+
+function TestBadge() {
+  return (
+    <View style={{ backgroundColor: '#f2b33d', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+      <Text style={{ color: '#2a1c1e', fontFamily: font.sansSemi, fontSize: 12 }}>TESTLAUF – wird nicht gespeichert</Text>
+    </View>
   );
 }
 
@@ -362,7 +442,7 @@ function Finale({ final, width, from, progress }: { final: NonNullable<ReturnTyp
     bob.set(withRepeat(withSequence(withTiming(1, { duration: 600 }), withTiming(0, { duration: 600 })), -1));
   }, [bob]);
   const chest = useAnimatedStyle(() => ({ transform: [{ translateY: -8 * bob.get() }, { rotate: `${(bob.get() - 0.5) * 6}deg` }] }));
-  const mins = progress.startedAt && progress.finishedAt ? Math.max(1, Math.round((progress.finishedAt - progress.startedAt) / 60000)) : null;
+  const mins = huntMinutes(progress);
 
   if (!open) {
     return (

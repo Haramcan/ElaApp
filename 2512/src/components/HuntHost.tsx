@@ -7,7 +7,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
-import { progressOf } from '../lib/hunt';
+import { huntState, progressOf } from '../lib/hunt';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import type { AppData, Hunt } from '../lib/types';
@@ -34,13 +34,15 @@ function useNow(active: boolean) {
 
 /** Popup "Eine Schatzsuche wartet auf dich" – zur Startzeit, einmal pro App-Start */
 export function HuntHost() {
-  const { data } = useStore();
+  const { data, updateSettings } = useStore();
   const people = usePeople();
   const insets = useSafeAreaInsets();
   const me = data.settings.me;
   const pending = (data.hunts ?? []).some((h) => h.to === me && h.from !== me);
   const now = useNow(pending);
-  const fresh = me ? activeHunts(data, now).filter((h) => progressOf(h).step === 0 && !shown.has(h.id)) : [];
+  // einmal ankündigen – danach erinnert nur noch die Karte auf der Startseite
+  const announced = data.settings.huntsAnnounced ?? [];
+  const fresh = me ? activeHunts(data, now).filter((h) => !progressOf(h).startedAt && !shown.has(h.id) && !announced.includes(`${h.id}:${h.version}`)) : [];
   const welcomeDue = !!data.welcome?.text.trim() && !data.welcome.seenAt && me !== data.welcome.from;
   const h = !welcomeDue ? fresh[0] : undefined;
   const [open, setOpen] = useState<Hunt | null>(null);
@@ -50,10 +52,12 @@ export function HuntHost() {
     if (!h) return;
     const t = setTimeout(() => {
       shown.add(h.id);
+      updateSettings({ huntsAnnounced: [...(data.settings.huntsAnnounced ?? []), `${h.id}:${h.version}`].slice(-20) });
       setOpen(h);
       cue('chime', 'success');
     }, 1200);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [h]);
   useEffect(() => {
     spin.set(withRepeat(withSequence(withTiming(1, { duration: 1200 }), withTiming(-1, { duration: 1200 })), -1, true));
@@ -72,12 +76,13 @@ export function HuntHost() {
           <Animated.Text style={[{ fontSize: 72 }, wobble]}>🗺️</Animated.Text>
           <Text style={{ color: '#a5733c', fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 3 }}>VON {people[open.from].toUpperCase()}</Text>
           <Text style={{ color: '#3b2a26', fontFamily: font.handBold, fontSize: 38, textAlign: 'center', lineHeight: 40 }}>Eine Schatzsuche wartet auf dich!</Text>
+          <Text style={{ color: '#6d5644', fontFamily: font.sans, fontSize: 14, textAlign: 'center' }}>Starte sie, wann du bereit bist – allein oder zusammen. Pausieren geht jederzeit.</Text>
           <Text style={{ color: '#6d5644', fontFamily: font.serifItalic, fontSize: 17, textAlign: 'center' }}>„{open.title}“ · {open.count} Stationen</Text>
           <Pressable onPress={go} style={({ pressed }) => ({ marginTop: 12, alignSelf: 'stretch', backgroundColor: '#3b2a26', borderRadius: 999, paddingVertical: 16, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: '#f8ecd6', fontFamily: font.sansSemi, fontSize: 16 }}>Los geht’s 🧭</Text>
+            <Text style={{ color: '#f8ecd6', fontFamily: font.sansSemi, fontSize: 16 }}>Ansehen 🧭</Text>
           </Pressable>
           <Pressable onPress={() => setOpen(null)} hitSlop={8}>
-            <Text style={{ color: '#8a6d45', fontFamily: font.sans, fontSize: 13.5 }}>Gleich – erst noch was anderes</Text>
+            <Text style={{ color: '#8a6d45', fontFamily: font.sans, fontSize: 13.5 }}>Später – sie wartet auf der Startseite</Text>
           </Pressable>
         </LinearGradient>
       </Animated.View>
@@ -98,17 +103,22 @@ export function HuntCard() {
   if (!h) return null;
   const p = progressOf(h);
   const builder = h === mine && !play;
+  const st = huntState(p);
   const title = builder
-    ? p.finishedAt
+    ? st === 'fertig'
       ? `${people[h.to]} hat den Schatz gefunden! 🎉`
       : h.startsAt > now
-        ? `Startet ${new Date(h.startsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} um ${new Date(h.startsAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
-        : p.step
-          ? `${people[h.to]} ist bei Station ${p.step + 1} von ${h.count}`
-          : `${people[h.to]} hat noch nicht angefangen`
-    : p.step
-      ? `Station ${p.step + 1} von ${h.count} – weitersuchen`
-      : `${h.count} Stationen warten`;
+        ? `Sichtbar ab ${new Date(h.startsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${new Date(h.startsAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
+        : st === 'neu'
+          ? `Wartet darauf, dass ${people[h.to]} startet`
+          : st === 'pause'
+            ? `Pausiert bei Station ${p.step + 1} von ${h.count}`
+            : `${people[h.to]} ist bei Station ${p.step + 1} von ${h.count}`
+    : st === 'neu'
+      ? `${h.count} Stationen warten – starte, wann du willst`
+      : st === 'pause'
+        ? `Pausiert bei Station ${p.step + 1} – weitermachen`
+        : `Station ${p.step + 1} von ${h.count} – weitersuchen`;
   return (
     <Pressable onPress={() => router.push(builder ? '/hunt/edit' : { pathname: '/hunt/[id]', params: { id: h.id } })} style={({ pressed }) => ({ borderRadius: radius.xl, overflow: 'hidden', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <LinearGradient colors={['#f8ecd6', '#ead2a6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>

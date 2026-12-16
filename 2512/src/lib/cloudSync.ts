@@ -70,6 +70,8 @@ function describeNews(before: AppData, after: AppData): { title?: string; body: 
     const was = old?.version === h.version ? old.step : 0;
     if (p?.finishedAt && was < h.count) return { title: `${partner} hat den Schatz gefunden! 🎁`, body: `Alle ${h.count} Stationen geschafft – mit ${p.hints} Hinweisen.` };
     if (p && p.step > was) return { title: `${partner} hat Station ${p.step} gelöst 🗺️`, body: `Noch ${h.count - p.step} bis zum Schatz.` };
+    const oldStart = old?.version === h.version ? old.startedAt : undefined;
+    if (p?.startedAt && !oldStart) return { title: `${partner} hat die Schatzsuche gestartet! 🧭`, body: `${h.count} Stationen – mal sehen, wie lange es dauert.` };
   }
   const oldMails = had(before.mails);
   const mails = (after.mails ?? []).filter((x) => !oldMails.has(x.id) && (!me || x.to === me)).length;
