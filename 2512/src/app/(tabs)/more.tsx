@@ -8,7 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Group, Page } from '../../components/Page';
 import { ListRow } from '../../components/ui';
 import { dateKey } from '../../lib/date';
-import { previewUri } from '../../lib/storage';
+import { thumbUri } from '../../lib/thumbs';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
@@ -66,14 +66,14 @@ function Tile({ title, hand, icon, photos, onPress, big, book }: { title: string
       {book ? (
         // a tiny book with the cover photo
         <View style={{ position: 'absolute', right: 16, top: 16, width: 62, height: 80, borderRadius: 3, backgroundColor: colors.primary, padding: 6, transform: [{ rotate: '6deg' }], shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, elevation: 4 }}>
-          {photos[0] ? <Image source={{ uri: previewUri(photos[0]) }} style={{ flex: 1, borderRadius: 1 }} contentFit="cover" /> : null}
+          {photos[0] ? <Image source={{ uri: thumbUri(photos[0]) }} style={{ flex: 1, borderRadius: 1 }} contentFit="cover" /> : null}
         </View>
       ) : photos.length > 1 ? (
         <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
-          {photos.map((p) => <Image key={p} source={{ uri: previewUri(p) }} style={{ flex: 1 }} contentFit="cover" transition={300} />)}
+          {photos.map((p) => <Image key={p} source={{ uri: thumbUri(p) }} style={{ flex: 1 }} contentFit="cover" transition={300} />)}
         </View>
       ) : photos[0] ? (
-        <Image source={{ uri: previewUri(photos[0]) }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="cover" transition={300} />
+        <Image source={{ uri: thumbUri(photos[0]) }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="cover" transition={300} />
       ) : null}
       {!book ? <LinearGradient colors={['rgba(20,12,14,0.05)', 'rgba(20,12,14,0.62)']} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} /> : null}
       <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14 }}>

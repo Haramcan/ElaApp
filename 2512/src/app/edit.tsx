@@ -15,7 +15,8 @@ import { dateKey } from '../lib/date';
 import { KINDS } from '../lib/kinds';
 import { resolveSong } from '../lib/song';
 import { reverseGeocode } from '../lib/geo';
-import { deleteMedia, pickMedia, previewUri, type PhotoSource } from '../lib/storage';
+import { deleteMedia, pickMedia, type PhotoSource } from '../lib/storage';
+import { thumbUri } from '../lib/thumbs';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { isVideo, type GeoPoint, type MemoryKind, type Person, type Perspective, type Song } from '../lib/types';
@@ -174,7 +175,7 @@ export default function EditMemory() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {photos.map((p, i) => (
               <Pressable key={`${p}-${i}`} onPress={() => setCover(i)} style={{ width: 110, height: 140, borderRadius: radius.md, overflow: 'hidden', borderWidth: cover === i ? 3 : 0, borderColor: colors.primary }}>
-                <Image source={{ uri: previewUri(p) }} style={{ flex: 1, backgroundColor: colors.cardAlt }} contentFit="cover" />
+                <Image source={{ uri: thumbUri(p) }} style={{ flex: 1, backgroundColor: colors.cardAlt }} contentFit="cover" />
                 {isVideo(p) ? (
                   <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="play-circle" size={34} color="rgba(255,255,255,0.9)" />

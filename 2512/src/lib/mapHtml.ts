@@ -18,7 +18,7 @@ export function buildMapHtml(pins: MapPin[], opts: { accent: string; dark: boole
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css"/>
-<script src="${MAPLIBRE}/maplibre-gl.js"></script>${opts.countries ? '\n<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>' : ''}
+<script src="${MAPLIBRE}/maplibre-gl.js"></script>${opts.countries ? '\n<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>' : ''}
 <style>
 html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe9'};font-family:-apple-system,Roboto,sans-serif}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;cursor:pointer}
@@ -72,7 +72,7 @@ if(visitPts&&typeof topojson!=='undefined'){
  function inRing(x,y,r){var c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
  function inPoly(x,y,p){if(!inRing(x,y,p[0]))return false;for(var h=1;h<p.length;h++)if(inRing(x,y,p[h]))return false;return true;}
  function inGeom(x,y,g){if(!g)return false;if(g.type==='Polygon')return inPoly(x,y,g.coordinates);if(g.type==='MultiPolygon'){for(var k=0;k<g.coordinates.length;k++)if(inPoly(x,y,g.coordinates[k]))return true;}return false;}
- fetch('https://unpkg.com/world-atlas@2/countries-50m.json').then(function(r){return r.json();}).then(function(topo){
+ fetch('https://unpkg.com/world-atlas@2.0.2/countries-50m.json').then(function(r){return r.json();}).then(function(topo){
   var fc=topojson.feature(topo,topo.objects.countries);var names=[];
   fc.features.forEach(function(f){f.properties.v=visitPts.some(function(p){return inGeom(p.lng,p.lat,f.geometry);})?1:0;if(f.properties.v)names.push(f.properties.name);});
   function addLayers(){if(map.getSource('ctry'))return;map.addSource('ctry',{type:'geojson',data:fc});

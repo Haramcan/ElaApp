@@ -15,6 +15,7 @@ import { kindInfo } from '../../lib/kinds';
 import { sharePackage } from '../../lib/partner';
 import { songLink } from '../../lib/song';
 import { previewUri } from '../../lib/storage';
+import { thumbUri } from '../../lib/thumbs';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory, type Person } from '../../lib/types';
@@ -207,7 +208,7 @@ export default function MemoryDetail() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
                 {memory.photos.map((p, i) => (
                   <Pressable key={`${p}-${i}`} onPress={() => router.push({ pathname: '/viewer', params: { id: memory.id, index: String(i) } })}>
-                    <Image source={{ uri: previewUri(p) }} style={{ width: (width - 44 - 6) / 3, aspectRatio: 1, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" transition={200} />
+                    <Image source={{ uri: thumbUri(p) }} style={{ width: (width - 44 - 6) / 3, aspectRatio: 1, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" transition={200} />
                     {isVideo(p) ? <Ionicons name="play-circle" size={22} color="rgba(255,255,255,0.9)" style={{ position: 'absolute', right: 5, bottom: 5 }} /> : null}
                   </Pressable>
                 ))}

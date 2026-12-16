@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
@@ -203,8 +204,9 @@ export function deleteMedia(name: string | undefined, folder: MediaFolder = 'pho
   try {
     const f = new File(mediaDir(folder), name);
     if (f.exists) f.delete();
-    if (isVideo(name)) {
-      const t = new File(mediaDir(folder), thumbName(name));
+    // Vorschaubild (Video) bzw. kleines Listenbild (Foto) mitlöschen
+    for (const extra of [thumbName(name), `${name}.s.jpg`]) {
+      const t = new File(mediaDir(folder), extra);
       if (t.exists) t.delete();
     }
   } catch {
@@ -261,6 +263,33 @@ function exifDate(exif: Record<string, any> | null | undefined): string | undefi
   return m && m[1] !== '0000' ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
 }
 
+/** neue Fotos werden beim Hinzufügen auf diese Kantenlänge begrenzt (reicht für ein A4-Fotobuch) */
+export const MAX_SIDE = 3200;
+
+/** begrenzt ein frisch gespeichertes Foto auf MAX_SIDE (gleicher Dateiname) – spart Platz & macht den Abgleich schneller */
+export async function shrinkStoredPhoto(name: string, w: number, h: number): Promise<void> {
+  if (WEB || isVideo(name)) return;
+  const long = Math.max(w, h);
+  if (!long || long <= MAX_SIDE) return;
+  try {
+    const f = new File(mediaDir('photos'), name);
+    const ctx = ImageManipulator.manipulate(f.uri);
+    ctx.resize(w >= h ? { width: MAX_SIDE } : { height: MAX_SIDE });
+    const img = await ctx.renderAsync();
+    const res = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.88 });
+    const tmp = new File(res.uri);
+    const bytes = await tmp.bytes();
+    if (bytes.length > 10000) f.writeSync(bytes); // nur ersetzen, wenn das Ergebnis plausibel ist
+    try {
+      tmp.delete();
+    } catch {
+      // egal
+    }
+  } catch {
+    // dann bleibt das Original – auch gut
+  }
+}
+
 /** opens camera or gallery (photos and short videos) and stores the picks; also returns place/date read from the photos */
 export async function pickMedia(source: PhotoSource, opts: { multiple?: boolean; videos?: boolean } = {}): Promise<PickedMedia[]> {
   const { multiple = true, videos = true } = opts;
@@ -287,6 +316,7 @@ export async function pickMedia(source: PhotoSource, opts: { multiple?: boolean;
       name = fixed;
     }
     if (video) await makeThumb(name);
+    else await shrinkStoredPhoto(name, a.width, a.height);
     out.push({ name, geo: exifGeo(a.exif), date: exifDate(a.exif) });
   }
   return out;

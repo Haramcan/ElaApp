@@ -2,12 +2,13 @@ import { setFeedbackPrefs } from '../lib/feedback';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
 
 import { dateKey } from '../lib/date';
 import { setupNotificationHandler, syncNotifications } from '../lib/notifications';
 import { runAutoBackup } from '../lib/storage';
+import { backfillThumbs } from '../lib/thumbs';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import { updateWidget } from '../lib/widgetData';
@@ -29,6 +30,13 @@ export function AppEffects() {
     });
     return () => sub.remove();
   }, []);
+
+  // kleine Vorschaubilder für ältere Fotos einmal im Hintergrund nachholen
+  const photoNames = useMemo(() => data.memories.flatMap((m) => m.photos), [data.memories]);
+  useEffect(() => {
+    const t = setTimeout(() => backfillThumbs(photoNames), 4000);
+    return () => clearTimeout(t);
+  }, [photoNames]);
 
   useEffect(() => {
     if (!NATIVE) return;

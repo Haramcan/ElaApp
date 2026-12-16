@@ -20,6 +20,7 @@ import { upcomingDays } from '../../lib/days';
 import { KINDS } from '../../lib/kinds';
 import { currentPlace, reverseGeocode } from '../../lib/geo';
 import { normalize, pickMedia, previewUri } from '../../lib/storage';
+import { thumbUri, useThumbs } from '../../lib/thumbs';
 import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type CounterStyle, type Memory, type MemoryKind } from '../../lib/types';
@@ -102,6 +103,8 @@ export default function Home() {
       return true;
     });
   }, [all, filter, query]);
+  const position = useMemo(() => new Map(filtered.map((m, i) => [m.id, i])), [filtered]);
+  const thumbs = useThumbs();
   const filtering = filter !== 'all' || !!query.trim();
 
   const sections = useMemo(() => {
@@ -234,17 +237,21 @@ export default function Home() {
           renderSectionHeader={({ section }) => (
             <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 17, marginTop: 30, marginBottom: 16 }}>{section.title}</Text>
           )}
-          renderItem={({ item }) => (
-            <Rise index={Math.min(4 + filtered.indexOf(item), 9)} style={{ marginBottom: homeStyle === 'faden' ? 0 : homeStyle === 'album' ? 40 : 30 }}>
+          extraData={thumbs}
+          renderItem={({ item }) => {
+            const idx = position.get(item.id) ?? 0;
+            return (
+            <Rise index={Math.min(4 + idx, 9)} style={{ marginBottom: homeStyle === 'faden' ? 0 : homeStyle === 'album' ? 40 : 30 }}>
               {homeStyle === 'album' ? (
-                <AlbumCard memory={item} index={filtered.indexOf(item)} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+                <AlbumCard memory={item} index={idx} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
               ) : homeStyle === 'faden' ? (
-                <ThreadCard memory={item} index={filtered.indexOf(item)} first={filtered.indexOf(item) === 0} last={filtered.indexOf(item) === filtered.length - 1} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
+                <ThreadCard memory={item} index={idx} first={idx === 0} last={idx === filtered.length - 1} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
               ) : (
                 <MemoryCard memory={item} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
               )}
             </Rise>
-          )}
+            );
+          }}
         />
       ) : (
         <PhotoGrid memories={filtered} header={header} />
@@ -338,10 +345,12 @@ function PhotoGrid({ memories, header }: { memories: Memory[]; header: React.Rea
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const size = (width - 40 - 6) / 3;
-  const items = useMemo(() => memories.flatMap((m) => m.photos.map((p, i) => ({ key: `${m.id}-${i}`, uri: previewUri(p), video: isVideo(p), id: m.id, index: i }))), [memories]);
+  const thumbs = useThumbs();
+  const items = useMemo(() => memories.flatMap((m) => m.photos.map((p, i) => ({ key: `${m.id}-${i}`, p, video: isVideo(p), id: m.id, index: i }))), [memories]);
   return (
     <FlatList
       data={items}
+      extraData={thumbs}
       numColumns={3}
       keyExtractor={(i) => i.key}
       ListHeaderComponent={header}
@@ -350,7 +359,7 @@ function PhotoGrid({ memories, header }: { memories: Memory[]; header: React.Rea
       contentContainerStyle={{ paddingHorizontal: 20, gap: 3, paddingBottom: 110 }}
       renderItem={({ item }) => (
         <Pressable onPress={() => router.push({ pathname: '/viewer', params: { id: item.id, index: String(item.index) } })}>
-          <Image source={{ uri: item.uri }} style={{ width: size, height: size, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" recyclingKey={item.key} transition={200} />
+          <Image source={{ uri: thumbUri(item.p) }} style={{ width: size, height: size, borderRadius: 4, backgroundColor: colors.cardAlt }} contentFit="cover" recyclingKey={item.key} transition={200} />
           {item.video ? <Ionicons name="play-circle" size={24} color="rgba(255,255,255,0.9)" style={{ position: 'absolute', right: 6, bottom: 6 }} /> : null}
         </Pressable>
       )}
