@@ -318,6 +318,8 @@ export interface Settings {
   person1?: string;
   /** who uses this phone (a = person1, b = person2) – stays on the device */
   me?: Person;
+  /** newest partner thought already shown on this phone */
+  thoughtSeen?: number;
   person2?: string;
   accent?: string;
   mode?: ThemeMode;
@@ -343,6 +345,43 @@ export interface MusicSettings {
   own?: Track[];
   /** "Unsere Lieder" switched off on this phone */
   skipShared?: boolean;
+}
+
+/** "Öffne mich, wenn …" – what the letter is for */
+export type LetterMood = 'traurig' | 'vermisst' | 'schlafen' | 'streit' | 'schlecht' | 'gluecklich' | 'mut' | 'lachen' | 'eigen';
+
+/** a letter to open whenever it fits – not on a date like a time capsule, but on a feeling */
+export interface Letter {
+  id: string;
+  from: Person;
+  to: Person;
+  mood: LetterMood;
+  /** own wording after "Öffne mich, wenn …" (mood 'eigen') */
+  when?: string;
+  text: string;
+  photo?: string;
+  voice?: string;
+  voiceSec?: number;
+  createdAt: number;
+  updatedAt: number;
+  /** first opened by the recipient */
+  openedAt?: number;
+}
+
+/** when you see each other next */
+export interface Reunion {
+  /** YYYY-MM-DD; empty = removed */
+  date: string;
+  time?: string;
+  place?: string;
+  updatedAt: number;
+}
+
+/** "Ich denk an dich" – one tap on the heart */
+export interface Thought {
+  id: string;
+  from: Person;
+  at: number;
 }
 
 /** a personal letter shown once, as a little ceremony, when the other person opens the app */
@@ -371,6 +410,9 @@ export interface AppData {
   /** ids of deleted entries (memories, ideas, capsules, days) → deletion time, so a sync doesn't bring them back */
   deleted?: Record<string, number>;
   welcome?: Welcome;
+  letters?: Letter[];
+  reunion?: Reunion;
+  thoughts?: Thought[];
   settings: Settings;
 }
 

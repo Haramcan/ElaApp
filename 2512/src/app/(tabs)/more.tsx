@@ -13,6 +13,13 @@ import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
 
+function lettersSub(data: ReturnType<typeof useStore>['data']): string {
+  const me = data.settings.me;
+  const waiting = (data.letters ?? []).filter((l) => l.text && !l.openedAt && (!me || l.to === me)).length;
+  if (waiting) return waiting === 1 ? '1 Brief wartet auf dich 💌' : `${waiting} Briefe warten auf dich 💌`;
+  return 'Briefe für traurige Tage, schlaflose Nächte & mehr';
+}
+
 export default function More() {
   const { data } = useStore();
   const past = data.memories.filter((m) => m.date <= dateKey());
@@ -46,6 +53,7 @@ export default function More() {
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="Füreinander">
+        <ListRow icon="mail-unread-outline" title="Öffne mich, wenn …" sub={lettersSub(data)} onPress={() => router.push('/letters')} />
         <ListRow icon="mail-open-outline" title="Willkommensbrief" sub={data.welcome?.text ? (data.welcome.seenAt ? 'Wurde geöffnet 💞 – ändern oder neu schreiben' : 'Verschlossen – öffnet sich beim anderen Handy') : 'Ein Brief, der sich als kleine Zeremonie öffnet'} onPress={() => router.push('/welcome-edit')} />
       </Group>
       <Group title="App">

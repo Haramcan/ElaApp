@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Reunion } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -35,6 +35,13 @@ interface Store {
   /** the welcome letter (null removes it) */
   setWelcome: (w: Omit<Welcome, 'updatedAt' | 'seenAt'> | null) => void;
   markWelcomeSeen: () => void;
+  saveLetter: (l: Omit<Letter, 'id' | 'createdAt' | 'updatedAt' | 'openedAt'> & { id?: string }) => string;
+  deleteLetter: (id: string) => void;
+  openLetter: (id: string) => void;
+  /** null removes it (also on the other phone) */
+  setReunion: (r: Omit<Reunion, 'updatedAt'> | null) => void;
+  /** "Ich denk an dich" */
+  addThought: (from: Person) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -195,9 +202,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setData((d) => (d.welcome && !d.welcome.seenAt ? { ...d, welcome: { ...d.welcome, seenAt: Date.now() } } : d));
   }, []);
 
+  const saveLetter = useCallback((l: Omit<Letter, 'id' | 'createdAt' | 'updatedAt' | 'openedAt'> & { id?: string }) => {
+    const id = l.id ?? uid('l_');
+    const now = Date.now();
+    const old = dataRef.current.letters?.find((x) => x.id === id);
+    if (old?.photo && old.photo !== l.photo) deleteMedia(old.photo, 'photos');
+    if (old?.voice && old.voice !== l.voice) deleteMedia(old.voice, 'audio');
+    setData((d) => {
+      const list = d.letters ?? [];
+      const exists = list.some((x) => x.id === id);
+      const next: Letter = { ...(exists ? list.find((x) => x.id === id)! : { createdAt: now }), ...l, id, updatedAt: now } as Letter;
+      return { ...d, letters: exists ? list.map((x) => (x.id === id ? next : x)) : [next, ...list] };
+    });
+    return id;
+  }, []);
+  const deleteLetter = useCallback((id: string) => {
+    const l = dataRef.current.letters?.find((x) => x.id === id);
+    deleteMedia(l?.photo, 'photos');
+    deleteMedia(l?.voice, 'audio');
+    setData((d) => ({ ...d, letters: (d.letters ?? []).filter((x) => x.id !== id), deleted: { ...d.deleted, [id]: Date.now() } }));
+  }, []);
+  const openLetter = useCallback((id: string) => {
+    setData((d) => ({ ...d, letters: (d.letters ?? []).map((x) => (x.id === id && !x.openedAt ? { ...x, openedAt: Date.now() } : x)) }));
+  }, []);
+  const setReunion = useCallback((r: Omit<Reunion, 'updatedAt'> | null) => {
+    setData((d) => ({ ...d, reunion: r ? { ...r, updatedAt: Date.now() } : d.reunion ? { date: '', updatedAt: Date.now() } : undefined }));
+  }, []);
+  const addThought = useCallback((from: Person) => {
+    setData((d) => ({ ...d, thoughts: [{ id: uid('t_'), from, at: Date.now() }, ...(d.thoughts ?? [])].slice(0, 100) }));
+  }, []);
+
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, setReunion, addThought }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, setReunion, addThought],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -47,16 +47,29 @@ function partnerName(d: AppData): string {
 }
 
 /** was ist neu dazugekommen – für eine kleine Nachricht */
-function describeNews(before: AppData, after: AppData): string {
-  const had = (list: { id: string }[]) => new Set(list.map((x) => x.id));
+function describeNews(before: AppData, after: AppData): { title?: string; body: string } | null {
+  const me = after.settings.me;
+  const partner = partnerName(after);
+  const had = (list: { id: string }[] = []) => new Set(list.map((x) => x.id));
   const m = after.memories.filter((x) => !had(before.memories).has(x.id)).length;
   const c = after.capsules.filter((x) => !had(before.capsules).has(x.id)).length;
   const i = after.ideas.filter((x) => !had(before.ideas).has(x.id)).length;
+  const oldLetters = had(before.letters);
+  const letters = (after.letters ?? []).filter((l) => l.text && !oldLetters.has(l.id) && (!me || l.to === me)).length;
+  const openedMine = me ? (after.letters ?? []).filter((l) => l.from === me && l.openedAt && !before.letters?.find((b) => b.id === l.id)?.openedAt) : [];
+  const oldThoughts = had(before.thoughts);
+  const hearts = me ? (after.thoughts ?? []).filter((t) => t.from !== me && !oldThoughts.has(t.id)).length : 0;
+
+  // das Persönlichste zuerst als Überschrift
+  if (hearts) return { title: `${partner} denkt an dich 💭`, body: hearts > 1 ? `${hearts}× an dich gedacht` : 'Tipp, um zurückzudenken 💞' };
+  if (letters) return { title: `Ein Brief von ${partner} 💌`, body: letters > 1 ? `${letters} neue „Öffne mich, wenn …“-Briefe` : 'Ein neuer „Öffne mich, wenn …“-Brief wartet' };
+  if (openedMine.length) return { title: `${partner} hat deinen Brief geöffnet 💌`, body: 'Ob er gerade gebraucht wurde?' };
   const parts: string[] = [];
   if (m) parts.push(m === 1 ? '1 neue Erinnerung' : `${m} neue Erinnerungen`);
   if (c) parts.push(c === 1 ? '1 neue Zeitkapsel' : `${c} neue Zeitkapseln`);
   if (i) parts.push(i === 1 ? '1 neuer Plan' : `${i} neue Pläne`);
-  return parts.join(' · ');
+  if (after.reunion?.date && after.reunion.updatedAt !== before.reunion?.updatedAt) parts.push('Wiedersehen eingetragen');
+  return parts.length ? { body: parts.join(' · ') } : null;
 }
 
 let pending: Promise<void> | null = null;
@@ -81,8 +94,8 @@ export function runCloudSync(deps: SyncDeps, opts: { media?: boolean; quiet?: bo
         if (incoming.length) {
           const news = describeNews(before, current);
           if (news) {
-            set({ news: `${partnerName(current)}: ${news}` });
-            if (!opts.quiet) void notifyNow(current, `Neu von ${partnerName(current)} 💞`, news, '/');
+            set({ news: `${partnerName(current)}: ${news.title ?? news.body}` });
+            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.includes('Brief') ? '/letters' : '/');
           }
         }
         set({ phase: 'Senden …' });

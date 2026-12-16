@@ -18,14 +18,14 @@ export function CloudHost() {
 
   const deps = useMemo(() => ({ getData: () => dataRef.current, mergeData: (d: Parameters<typeof mergeData>[0]) => mergeRef.current(d) }), []);
 
-  // beim Öffnen, beim Zurückkommen und alle 60 s, solange die App offen ist
+  // beim Öffnen, beim Zurückkommen und alle 30 s, solange die App offen ist
   useEffect(() => {
     if (!on) return;
     void runCloudSync(deps);
     let active = AppState.currentState === 'active';
     const timer = setInterval(() => {
       if (active) void runCloudSync(deps);
-    }, 60000);
+    }, 30000);
     const sub = AppState.addEventListener('change', (s) => {
       const was = active;
       active = s === 'active';

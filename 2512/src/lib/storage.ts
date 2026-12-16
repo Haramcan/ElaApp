@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Reunion, type Thought } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -75,6 +75,18 @@ function fixWelcome(v: unknown): Welcome | undefined {
   return { from: who(v.from), to: who(v.to), text: v.text, photo: optStr(v.photo), voice: optStr(v.voice), voiceSec: optNum(v.voiceSec), updatedAt: num(v.updatedAt), seenAt: optNum(v.seenAt) };
 }
 
+const MOODS = ['traurig', 'vermisst', 'schlafen', 'streit', 'schlecht', 'gluecklich', 'mut', 'lachen', 'eigen'];
+function fixLetter(l: Letter): Letter {
+  return { ...l, from: l.from === 'b' ? 'b' : 'a', to: l.to === 'a' ? 'a' : 'b', mood: (MOODS.includes(l.mood) ? l.mood : 'eigen') as Letter['mood'], when: optStr(l.when), text: str(l.text), photo: optStr(l.photo), voice: optStr(l.voice), voiceSec: optNum(l.voiceSec), createdAt: num(l.createdAt), updatedAt: num(l.updatedAt), openedAt: optNum(l.openedAt) };
+}
+function fixReunion(v: unknown): Reunion | undefined {
+  if (!isObj(v) || typeof v.date !== 'string') return undefined;
+  return { date: DATE.test(v.date) ? v.date : '', time: optStr(v.time), place: optStr(v.place), updatedAt: num(v.updatedAt) };
+}
+function fixThoughts(v: unknown): Thought[] {
+  return Array.isArray(v) ? v.filter((t): t is Thought => isObj(t) && typeof t.id === 'string' && typeof t.at === 'number').map((t) => ({ id: t.id, from: t.from === 'b' ? 'b' : 'a', at: t.at })) : [];
+}
+
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
   const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x === 'object' && typeof x.id === 'string') : []);
@@ -89,6 +101,9 @@ export function normalize(raw: unknown): AppData {
     songs: ok<Track>(d.songs).filter((t) => typeof t.file === 'string'),
     deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
     welcome: fixWelcome(d.welcome),
+    letters: ok<Letter>(d.letters).map(fixLetter),
+    reunion: fixReunion(d.reunion),
+    thoughts: fixThoughts(d.thoughts),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
@@ -334,8 +349,12 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome; letters?: Letter[] }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
+  for (const l of data.letters ?? []) {
+    if (l.photo) out.push({ folder: 'photos', name: l.photo });
+    if (l.voice) out.push({ folder: 'audio', name: l.voice });
+  }
   if (data.welcome?.photo) out.push({ folder: 'photos', name: data.welcome.photo });
   if (data.welcome?.voice) out.push({ folder: 'audio', name: data.welcome.voice });
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { TogetherCard } from '../../components/TogetherCard';
 import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
 import { CapsuleCard } from '../../components/CapsuleCard';
 import { nextTrip, TripCountdown } from '../../components/TripCountdown';
@@ -170,6 +171,10 @@ export default function Home() {
             ) : null}
             {data.settings.togetherSince || all.length ? <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} /> : null}
           </View>
+          </Rise>
+
+          <Rise index={1}>
+            <TogetherCard today={today} />
           </Rise>
 
           {trip ? (

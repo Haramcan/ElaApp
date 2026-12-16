@@ -1,6 +1,5 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,14 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cue } from '../lib/feedback';
 import { File } from 'expo-file-system';
 
-import { mediaDir, photoUri, WEB } from '../lib/storage';
+import { mediaDir, WEB } from '../lib/storage';
 import { usePeople, useStore } from '../lib/store';
 import { font } from '../lib/theme';
 import type { Welcome } from '../lib/types';
 import { CapsuleArt } from './CapsuleArt';
 import { Sparkles } from './GiftBox';
 import { HeartBurst } from './Motion';
-import { VoicePlayer } from './Voice';
+import { INK, LetterPaper, PAPER } from './LetterPaper';
 
 // ---------- "Vorschau" aus dem Editor
 
@@ -39,9 +38,6 @@ function mediaReady(w: Welcome): boolean {
 }
 
 const WINE = ['#2a1218', '#4a1d2a', '#6b2a3a'] as const;
-const PAPER = '#fbf6ee';
-const INK = '#3b2a26';
-const ROSE = '#c25b6a';
 
 /** zeigt den Willkommensbrief, wenn er für dieses Handy ist und noch nicht geöffnet wurde */
 export function WelcomeHost() {
@@ -184,51 +180,11 @@ function Glow({ width, height }: { width: number; height: number }) {
 
 function Letter({ w, fromName, toName, leaving, onClose, top, bottom }: { w: Welcome; fromName: string; toName: string; leaving: boolean; onClose: () => void; top: number; bottom: number }) {
   const { width } = useWindowDimensions();
-  const text = w.text.trim();
-  const [shown, setShown] = useState(0);
-  const done = shown >= text.length;
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Handschrift, die sich Buchstabe für Buchstabe schreibt
-  useEffect(() => {
-    const step = Math.max(1, Math.round(text.length / 260)); // lange Briefe schneller
-    timer.current = setInterval(() => {
-      setShown((n) => {
-        const next = Math.min(text.length, n + step);
-        if (next >= text.length && timer.current) clearInterval(timer.current);
-        return next;
-      });
-    }, 32);
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-  }, [text]);
-
+  const [done, setDone] = useState(false);
   const W = Math.min(width - 36, 460);
   return (
     <ScrollView contentContainerStyle={{ paddingTop: top + 30, paddingBottom: bottom + 40, alignItems: 'center', paddingHorizontal: 18 }} showsVerticalScrollIndicator={false}>
-      <Pressable onPress={() => setShown(text.length)} disabled={done}>
-        <Animated.View entering={FadeInDown.duration(900).springify().damping(16)} style={[styles.paper, { width: W }]}>
-          {w.photo ? (
-            <Animated.View entering={FadeIn.delay(400).duration(800)} style={styles.polaroid}>
-              <Image source={{ uri: photoUri(w.photo) }} style={{ width: W * 0.62, height: W * 0.62 }} contentFit="cover" transition={400} />
-            </Animated.View>
-          ) : null}
-          <Text style={styles.dear}>Für {toName}</Text>
-          <Text style={styles.letter}>
-            {text.slice(0, shown)}
-            <Text style={{ opacity: 0 }}>{text.slice(shown)}</Text>
-          </Text>
-          {done ? (
-            <Animated.View entering={FadeIn.duration(700)} style={{ gap: 14, marginTop: 6 }}>
-              {w.voice ? <VoicePlayer name={w.voice} sec={w.voiceSec} tint={ROSE} /> : null}
-              <Text style={[styles.letter, { textAlign: 'right' }]}>— {fromName} ♥</Text>
-            </Animated.View>
-          ) : (
-            <Text style={styles.tapHint}>tippen zum Weiterlesen</Text>
-          )}
-        </Animated.View>
-      </Pressable>
+      <LetterPaper heading={`Für ${toName}`} text={w.text} photo={w.photo} voice={w.voice} voiceSec={w.voiceSec} sign={fromName} width={W} onDone={() => setDone(true)} />
       {done ? (
         <Animated.View entering={FadeInDown.delay(500).duration(700)} style={{ width: W, marginTop: 26 }}>
           <View style={{ alignItems: 'center', height: 0 }}>
@@ -258,9 +214,4 @@ const styles = StyleSheet.create({
   big: { color: '#fff', fontFamily: font.serif, fontSize: 34, textAlign: 'center' },
   hand: { color: '#ffe9e2', fontFamily: font.handBold, textAlign: 'center' },
   sub: { color: 'rgba(255,235,230,0.78)', fontFamily: font.sans, fontSize: 14.5, textAlign: 'center', marginTop: 6 },
-  paper: { backgroundColor: PAPER, borderRadius: 6, paddingHorizontal: 26, paddingVertical: 28, gap: 12, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
-  polaroid: { alignSelf: 'center', backgroundColor: '#fff', padding: 10, paddingBottom: 30, transform: [{ rotate: '-3deg' }], shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4, marginBottom: 8 },
-  dear: { color: ROSE, fontFamily: font.handBold, fontSize: 30 },
-  letter: { color: INK, fontFamily: font.hand, fontSize: 25, lineHeight: 31 },
-  tapHint: { color: '#b4a49c', fontFamily: font.sans, fontSize: 12, textAlign: 'center', marginTop: 4 },
 });

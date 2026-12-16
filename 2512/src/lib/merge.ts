@@ -9,7 +9,7 @@
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome } from './types';
+import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Reunion, Thought } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -155,6 +155,25 @@ function newerBook(mine: IntroBook | undefined, theirs: IntroBook | undefined): 
   return (theirs.updatedAt ?? 0) > (mine.updatedAt ?? 0) ? theirs : mine;
 }
 
+function mergeLetter(a: Letter, b: Letter): Letter {
+  const newer = (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+  const opened = [a.openedAt, b.openedAt].filter((x): x is number => !!x);
+  return { ...newer, openedAt: opened.length ? Math.min(...opened) : undefined };
+}
+
+function newerReunion(a: Reunion | undefined, b: Reunion | undefined): Reunion | undefined {
+  if (!b) return a;
+  if (!a) return b;
+  return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+}
+
+/** all hearts from both phones, newest first, the last 100 */
+function mergeThoughts(a: Thought[] = [], b: Thought[] = []): Thought[] {
+  const seen = new Map<string, Thought>();
+  for (const t of [...a, ...b]) seen.set(t.id, t);
+  return [...seen.values()].sort((x, y) => y.at - x.at).slice(0, 100);
+}
+
 /** the newer letter wins; once opened on one phone it stays opened */
 function mergeWelcome(mine: Welcome | undefined, theirs: Welcome | undefined): Welcome | undefined {
   if (!theirs) return mine;
@@ -179,6 +198,9 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     songs: byId(mine.songs ?? [], theirs.songs ?? [], (a) => a, deleted),
     answers: mergeAnswers(mine.answers, theirs.answers),
     welcome: mergeWelcome(mine.welcome, theirs.welcome),
+    letters: byId(mine.letters ?? [], theirs.letters ?? [], mergeLetter, deleted),
+    reunion: newerReunion(mine.reunion, theirs.reunion),
+    thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
     deleted,
     settings: { ...theirs.settings, ...mine.settings, introBook: newerBook(mine.settings.introBook, theirs.settings?.introBook) },
   };
