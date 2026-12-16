@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -32,6 +32,9 @@ interface Store {
   /** merges a restored backup / shared package: newer versions win, nothing is deleted */
   mergeData: (incoming: AppData) => { memories: number; ideas: number; capsules: number; data: AppData };
   combineMemories: (keepId: string, otherId: string) => void;
+  /** the welcome letter (null removes it) */
+  setWelcome: (w: Omit<Welcome, 'updatedAt' | 'seenAt'> | null) => void;
+  markWelcomeSeen: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -181,9 +184,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const setWelcome = useCallback((w: Omit<Welcome, 'updatedAt' | 'seenAt'> | null) => {
+    const old = dataRef.current.welcome;
+    if (old && (!w || old.photo !== w.photo)) deleteMedia(old.photo, 'photos');
+    if (old && (!w || old.voice !== w.voice)) deleteMedia(old.voice, 'audio');
+    // removing keeps an empty letter, so the other phone learns about it too
+    setData((d) => ({ ...d, welcome: w ? { ...w, updatedAt: Date.now() } : d.welcome ? { from: d.welcome.from, to: d.welcome.to, text: '', updatedAt: Date.now() } : undefined }));
+  }, []);
+  const markWelcomeSeen = useCallback(() => {
+    setData((d) => (d.welcome && !d.welcome.seenAt ? { ...d, welcome: { ...d.welcome, seenAt: Date.now() } } : d));
+  }, []);
+
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

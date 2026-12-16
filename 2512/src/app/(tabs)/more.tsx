@@ -45,6 +45,9 @@ export default function More() {
         <ListRow icon="archive-outline" title="Kapsel-Archiv" sub={data.capsules.some((c) => c.openedAt) ? `${data.capsules.filter((c) => c.openedAt).length} geöffnete Zeitkapseln zum Wiederlesen` : 'Geöffnete Zeitkapseln landen hier'} onPress={() => router.push({ pathname: '/capsules', params: { archiv: '1' } })} />
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
+      <Group title="Füreinander">
+        <ListRow icon="mail-open-outline" title="Willkommensbrief" sub={data.welcome?.text ? (data.welcome.seenAt ? 'Wurde geöffnet 💞 – ändern oder neu schreiben' : 'Verschlossen – öffnet sich beim anderen Handy') : 'Ein Brief, der sich als kleine Zeremonie öffnet'} onPress={() => router.push('/welcome-edit')} />
+      </Group>
       <Group title="App">
         <ListRow icon="color-palette-outline" title="Aussehen" sub="Farbe, Hintergründe, Herzchen-Effekt" onPress={() => router.push('/appearance')} />
         <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />

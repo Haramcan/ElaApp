@@ -22,6 +22,7 @@ import { SafeScreen } from '../components/SafeScreen';
 import { installGlobalErrorLog } from '../lib/errors';
 import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { WelcomeHost } from '../components/WelcomeHost';
 import { TouchEffects } from '../components/TouchEffects';
 import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
@@ -90,12 +91,14 @@ function ThemedApp() {
             <Stack.Screen name="question" options={{ title: 'Frage des Tages' }} />
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
+            <Stack.Screen name="welcome-edit" options={{ title: 'Willkommensbrief' }} />
             <Stack.Screen name="rescue" options={{ title: 'Notfall-Schlüssel', presentation: 'modal' }} />
           </Stack>
           </SafeScreen>
           <UpdateBanner />
           <MusicHost />
           <CloudHost />
+          <WelcomeHost />
           <StartAnimation />
         </TouchEffects>
       </LockGate>

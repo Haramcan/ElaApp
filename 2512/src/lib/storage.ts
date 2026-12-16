@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Settings, type SpecialDay, type Track } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -68,6 +68,12 @@ function fixIdea(i: Idea): Idea {
   return { ...i, geo: fixGeo(i.geo), text: str(i.text), done: !!i.done, createdAt: num(i.createdAt) };
 }
 
+function fixWelcome(v: unknown): Welcome | undefined {
+  if (!isObj(v) || typeof v.text !== 'string') return undefined;
+  const who = (x: unknown): Person => (x === 'b' ? 'b' : 'a');
+  return { from: who(v.from), to: who(v.to), text: v.text, photo: optStr(v.photo), voice: optStr(v.voice), voiceSec: optNum(v.voiceSec), updatedAt: num(v.updatedAt), seenAt: optNum(v.seenAt) };
+}
+
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
   const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x === 'object' && typeof x.id === 'string') : []);
@@ -81,6 +87,7 @@ export function normalize(raw: unknown): AppData {
     gifts: ok(d.gifts),
     songs: ok<Track>(d.songs).filter((t) => typeof t.file === 'string'),
     deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
+    welcome: fixWelcome(d.welcome),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
@@ -297,8 +304,10 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
+  if (data.welcome?.photo) out.push({ folder: 'photos', name: data.welcome.photo });
+  if (data.welcome?.voice) out.push({ folder: 'audio', name: data.welcome.voice });
   for (const bg of Object.values(data.settings?.backgrounds ?? {})) if (bg?.photo) out.push({ folder: 'photos', name: bg.photo });
   if (data.settings?.introPhoto) out.push({ folder: 'photos', name: data.settings.introPhoto });
   for (const name of introBookPhotos(data.settings?.introBook)) out.push({ folder: 'photos', name });

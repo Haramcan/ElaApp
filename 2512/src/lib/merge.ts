@@ -9,7 +9,7 @@
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan } from './types';
+import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -155,6 +155,17 @@ function newerBook(mine: IntroBook | undefined, theirs: IntroBook | undefined): 
   return (theirs.updatedAt ?? 0) > (mine.updatedAt ?? 0) ? theirs : mine;
 }
 
+/** the newer letter wins; once opened on one phone it stays opened */
+function mergeWelcome(mine: Welcome | undefined, theirs: Welcome | undefined): Welcome | undefined {
+  if (!theirs) return mine;
+  if (!mine) return theirs;
+  const newer = (theirs.updatedAt ?? 0) > (mine.updatedAt ?? 0) ? theirs : mine;
+  const older = newer === mine ? theirs : mine;
+  // a changed letter counts as new again – only an opening of this very version counts
+  const seen = Math.max(newer.seenAt ?? 0, older.updatedAt === newer.updatedAt ? (older.seenAt ?? 0) : 0);
+  return { ...newer, seenAt: seen || undefined };
+}
+
 /** everything from `theirs` merged into `mine` – nothing is lost, gift ideas and app settings stay local */
 export function mergeAppData(mine: AppData, theirs: AppData): AppData {
   const deleted: Record<string, number> = { ...(mine.deleted ?? {}) };
@@ -167,6 +178,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     days: byId(mine.days, theirs.days ?? [], mergeDay, deleted),
     songs: byId(mine.songs ?? [], theirs.songs ?? [], (a) => a, deleted),
     answers: mergeAnswers(mine.answers, theirs.answers),
+    welcome: mergeWelcome(mine.welcome, theirs.welcome),
     deleted,
     settings: { ...theirs.settings, ...mine.settings, introBook: newerBook(mine.settings.introBook, theirs.settings?.introBook) },
   };

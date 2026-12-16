@@ -345,6 +345,19 @@ export interface MusicSettings {
   skipShared?: boolean;
 }
 
+/** a personal letter shown once, as a little ceremony, when the other person opens the app */
+export interface Welcome {
+  from: Person;
+  to: Person;
+  text: string;
+  photo?: string;
+  voice?: string;
+  voiceSec?: number;
+  updatedAt: number;
+  /** when the recipient opened it */
+  seenAt?: number;
+}
+
 export interface AppData {
   version: 1;
   memories: Memory[];
@@ -357,6 +370,7 @@ export interface AppData {
   songs?: Track[];
   /** ids of deleted entries (memories, ideas, capsules, days) → deletion time, so a sync doesn't bring them back */
   deleted?: Record<string, number>;
+  welcome?: Welcome;
   settings: Settings;
 }
 
