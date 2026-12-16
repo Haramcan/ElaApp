@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 
@@ -79,7 +80,7 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
         <TextInput
           value={paste}
           onChangeText={setPaste}
-          placeholder="2512cloud:…"
+          placeholder="Code einfügen oder abtippen"
           placeholderTextColor={colors.faint}
           autoCapitalize="none"
           autoCorrect={false}
@@ -120,6 +121,16 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
       {header}
       <Txt variant="small" color={c.lastError && !cloud.running ? colors.danger : undefined}>{progress}</Txt>
       {cloud.news ? <Txt variant="small">Zuletzt neu – {cloud.news}</Txt> : null}
+      {!c.rescueSavedAt ? (
+        <Pressable onPress={() => router.push('/rescue')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.cardAlt, opacity: pressed ? 0.75 : 1 })}>
+          <Ionicons name="shield-checkmark-outline" size={22} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 14 }}>Notfall-Schlüssel sichern</Text>
+            <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Falls ein Handy weg ist, holt ihr damit alles zurück.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+        </Pressable>
+      ) : null}
       <Button title={cloud.running ? 'Gleicht ab …' : 'Jetzt abgleichen'} icon="sync-outline" loading={cloud.running} disabled={cloud.running} onPress={syncNow} />
       <Button title={showCode ? 'Code ausblenden' : 'Code fürs andere Handy'} icon="qr-code-outline" variant="secondary" onPress={() => setShowCode((s) => !s)} />
       {showCode ? (
@@ -129,9 +140,16 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
           <Button title="Als Text schicken" icon="share-outline" variant="ghost" onPress={shareCode} />
         </View>
       ) : null}
-      <Pressable onPress={leave} hitSlop={6} style={{ alignSelf: 'center' }}>
-        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Online-Abgleich trennen</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
+        {c.rescueSavedAt ? (
+          <Pressable onPress={() => router.push('/rescue')} hitSlop={6}>
+            <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Notfall-Karte</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={leave} hitSlop={6}>
+          <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Online-Abgleich trennen</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

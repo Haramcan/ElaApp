@@ -64,7 +64,7 @@ export async function exportBook(input: Omit<BookInput, 'img' | 'fontCss' | 'pre
   const name = (input.cfg.title?.trim() || 'Fotobuch').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'Fotobuch';
   const out = new File(Paths.cache, `2512-${name}-${input.cfg.format}${input.cfg.bleed ? '-Beschnitt' : ''}.pdf`);
   if (out.exists) out.delete();
-  new File(uri).move(out);
+  await new File(uri).move(out);
   await Sharing.shareAsync(out.uri, { mimeType: 'application/pdf', dialogTitle: input.cfg.title || 'Fotobuch', UTI: 'com.adobe.pdf' });
   return { pages };
 }

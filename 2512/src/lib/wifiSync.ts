@@ -56,7 +56,7 @@ export function startHost(data: AppData): SyncTarget {
   const out = new File(Paths.document, 'sync-out.json');
   if (out.exists) out.delete();
   out.create();
-  out.write(JSON.stringify(payloadOf(data)));
+  out.writeSync(JSON.stringify(payloadOf(data)));
   const token = uid('t');
   const port = LocalSync.start(Paths.document.uri, SYNC_PORT, token);
   return { ips, port, token };
@@ -67,7 +67,7 @@ export function updateHostData(data: AppData) {
   const out = new File(Paths.document, 'sync-out.json');
   if (out.exists) out.delete();
   out.create();
-  out.write(JSON.stringify(payloadOf(data)));
+  out.writeSync(JSON.stringify(payloadOf(data)));
 }
 
 export function stopHost() {

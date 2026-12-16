@@ -85,6 +85,8 @@ export interface CloudConfig {
   lastSync?: number;
   lastError?: string;
   lastPushHash?: string;
+  /** wann die Notfall-Karte gesichert wurde */
+  rescueSavedAt?: number;
   /** updated_at der Partner-Zeilen, die schon zusammengeführt sind */
   seen?: Record<string, string>;
 }
@@ -233,11 +235,19 @@ export function isPairCode(text: string): boolean {
   return /2512cloud:[0-9a-f]{64}/i.test(text);
 }
 
+/** liest den Schlüssel aus QR-Text, geteilter Nachricht oder abgetipptem Code (mit Leerzeichen/Strichen) */
+export function parseCode(text: string): string | null {
+  const m = text.match(/2512cloud:([0-9a-f]{64})/i);
+  if (m) return m[1].toLowerCase();
+  const hex = text.replace(/[\s\-–·.]/g, '');
+  return /^[0-9a-f]{64}$/i.test(hex) ? hex.toLowerCase() : null;
+}
+
 /** mit dem Schlüssel des anderen Handys verbinden */
 export function joinCloud(text: string): CloudConfig {
-  const m = text.match(/2512cloud:([0-9a-f]{64})/i);
-  if (!m) throw new Error('Das ist kein gültiger 2512-Code.');
-  const c: CloudConfig = { master: m[1].toLowerCase(), device: bytesToHex(randomBytes(8)), connectedAt: Date.now() };
+  const master = parseCode(text);
+  if (!master) throw new Error('Das ist kein gültiger 2512-Code. Er hat 64 Zeichen (0–9 und a–f).');
+  const c: CloudConfig = { master, device: bytesToHex(randomBytes(8)), connectedAt: Date.now() };
   saveConfig(c);
   writeJson(upFile, `${WEB_KEY}-up`, []);
   return c;
@@ -433,6 +443,15 @@ export async function syncMedia(data: AppData, onProgress?: (p: MediaProgress) =
   }
   writeJson(upFile, `${WEB_KEY}-up`, [...done]);
   return { uploaded, downloaded, waiting };
+}
+
+export function markRescueSaved() {
+  patchConfig({ rescueSavedAt: Date.now() });
+}
+
+/** Code in 4er-Gruppen – gut lesbar zum Abschreiben */
+export function codeGroups(c: CloudConfig): string[] {
+  return c.master.match(/.{4}/g) ?? [];
 }
 
 export function markCloudResult(ok: boolean, error?: string) {

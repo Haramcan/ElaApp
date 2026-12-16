@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type GeoPoint, type IntroBook, type Settings } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Settings, type SpecialDay, type Track } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -31,32 +31,103 @@ function migrateSettings(s: Settings): Settings {
   return s;
 }
 
+const str = (v: unknown, fb = '') => (typeof v === 'string' ? v : fb);
+const num = (v: unknown, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : []);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const day = (v: unknown) => (typeof v === 'string' && DATE.test(v) ? v : new Date().toISOString().slice(0, 10));
+
+const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const optNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+function fixGeo(g: unknown): GeoPoint | undefined {
+  return isObj(g) && typeof g.lat === 'number' && typeof g.lng === 'number' && Number.isFinite(g.lat) && Number.isFinite(g.lng) ? { lat: g.lat, lng: g.lng } : undefined;
+}
+function fixSong(v: unknown): Memory['song'] {
+  return isObj(v) && typeof v.url === 'string' ? { url: v.url, title: optStr(v.title), artist: optStr(v.artist), thumb: optStr(v.thumb) } : undefined;
+}
+function fixPerspectives(v: unknown): Memory['perspectives'] {
+  if (!isObj(v)) return undefined;
+  const out: NonNullable<Memory['perspectives']> = {};
+  for (const who of ['a', 'b'] as const) {
+    const p = v[who];
+    if (isObj(p)) out[who] = { text: optStr(p.text), voice: optStr(p.voice), voiceSec: optNum(p.voiceSec) };
+  }
+  return out;
+}
+
+/** repariert einzelne kaputte Einträge, statt dass sie später einen Bildschirm abstürzen lassen */
+function fixMemory(m: Memory): Memory {
+  const photos = strList(m.photos);
+  return { ...m, place: optStr(m.place), note: optStr(m.note), time: optStr(m.time), geo: fixGeo(m.geo), song: fixSong(m.song), perspectives: fixPerspectives(m.perspectives), rating: optNum(m.rating), title: str(m.title), date: day(m.date), kind: (str(m.kind) || 'date') as Memory['kind'], photos, cover: Math.min(Math.max(0, Math.floor(num(m.cover))), Math.max(0, photos.length - 1)), favorite: !!m.favorite, createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)) };
+}
+function fixCapsule(c: Capsule): Capsule {
+  return { ...c, message: optStr(c.message), openTime: optStr(c.openTime), title: str(c.title), photos: strList(c.photos), openAt: day(c.openAt), createdAt: num(c.createdAt) };
+}
+function fixIdea(i: Idea): Idea {
+  return { ...i, geo: fixGeo(i.geo), text: str(i.text), done: !!i.done, createdAt: num(i.createdAt) };
+}
+
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
-  const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x.id === 'string') : []);
+  const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x === 'object' && typeof x.id === 'string') : []);
   return {
     version: 1,
-    memories: ok(d.memories),
-    ideas: ok(d.ideas),
-    capsules: ok(d.capsules),
+    memories: ok<Memory>(d.memories).map(fixMemory),
+    ideas: ok<Idea>(d.ideas).map(fixIdea),
+    capsules: ok<Capsule>(d.capsules).map(fixCapsule),
     answers: Array.isArray(d.answers) ? d.answers.filter((a) => a && typeof a.date === 'string') : [],
-    days: ok(d.days),
+    days: ok<SpecialDay>(d.days).filter((x) => typeof x.date === 'string' && typeof x.title === 'string'),
     gifts: ok(d.gifts),
-    songs: ok(d.songs),
+    songs: ok<Track>(d.songs).filter((t) => typeof t.file === 'string'),
     deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }
 
+const backupFile = (name: string) => new File(Paths.document, name);
+
+function readDataFile(f: File): AppData | null {
+  try {
+    if (!f.exists) return null;
+    const raw = JSON.parse(f.textSync());
+    return raw && typeof raw === 'object' ? normalize(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lädt die Erinnerungen. Ist die Hauptdatei beschädigt, kommt der letzte gute Stand
+ * (Zwischenspeicher oder Sicherung vom letzten Start) – die kaputte Datei wird nie überschrieben,
+ * sondern zur Seite gelegt.
+ */
 export function loadData(): AppData {
   try {
     if (WEB) {
       const text = (globalThis as any).localStorage?.getItem(WEB_KEY);
       return text ? normalize(JSON.parse(text)) : EMPTY_DATA;
     }
-    const f = dataFile();
-    if (!f.exists) return EMPTY_DATA;
-    return normalize(JSON.parse(f.textSync()));
+    const main = dataFile();
+    const ok = readDataFile(main);
+    if (ok) {
+      // bekannt guter Stand → als Sicherung für den nächsten Start ablegen
+      try {
+        backupFile('memories.prev.json').writeSync(main.textSync());
+      } catch {
+        // nicht schlimm
+      }
+      return ok;
+    }
+    const fallback = readDataFile(backupFile('memories.tmp.json')) ?? readDataFile(backupFile('memories.prev.json'));
+    if (main.exists) {
+      try {
+        backupFile(`memories.kaputt-${Date.now()}.json`).writeSync(main.textSync());
+      } catch {
+        // nicht lesbar – dann bleibt sie, wie sie ist
+      }
+    }
+    return fallback ?? EMPTY_DATA;
   } catch {
     return EMPTY_DATA;
   }
@@ -68,14 +139,11 @@ export function saveData(data: AppData) {
     (globalThis as any).localStorage?.setItem(WEB_KEY, json);
     return;
   }
-  // write to a temp file first so a crash mid-write never destroys the memories
-  const tmp = new File(Paths.document, 'memories.tmp.json');
-  if (tmp.exists) tmp.delete();
-  tmp.create();
-  tmp.write(json);
-  const f = dataFile();
-  if (f.exists) f.delete();
-  tmp.move(f);
+  // erst vollständig in den Zwischenspeicher, dann in die Hauptdatei – beides synchron,
+  // damit nie eine halb geschriebene Datei übrig bleibt
+  const tmp = backupFile('memories.tmp.json');
+  tmp.writeSync(json);
+  dataFile().writeSync(json);
 }
 
 /** uri usable by <Image>/audio player for a stored file name */
@@ -208,7 +276,7 @@ export async function pickMedia(source: PhotoSource, opts: { multiple?: boolean;
     if (video && !WEB && !isVideo(name)) {
       // keep a video extension so the app knows it is a video
       const fixed = name.replace(/\.[a-z0-9]+$/i, '.mp4');
-      new File(mediaDir('photos'), name).move(new File(mediaDir('photos'), fixed));
+      await new File(mediaDir('photos'), name).move(new File(mediaDir('photos'), fixed));
       name = fixed;
     }
     if (video) await makeThumb(name);
@@ -289,14 +357,14 @@ export async function runAutoBackup(data: AppData, folderUri: string): Promise<{
   const existing = new Map(dir.list().filter((e): e is File => e instanceof File).map((f) => [f.name, f]));
   existing.get(BACKUP_FILE)?.delete();
   const json = dir.createFile(BACKUP_FILE, 'application/json');
-  json.write(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
+  json.writeSync(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
   let copied = 0;
   for (const { folder, name } of mediaFiles(data)) {
     if (existing.has(name)) continue;
     const f = new File(mediaDir(folder), name);
     if (!f.exists) continue;
     const out = dir.createFile(name, mimeOf(folder, name));
-    out.write(await f.bytes());
+    out.writeSync(await f.bytes());
     copied++;
   }
   return { copied };
@@ -313,13 +381,13 @@ export async function exportBackup(data: AppData): Promise<{ folder: string; fil
   const folderName = `2512-Backup-${stamp}`;
   const dir = parent.createDirectory(folderName);
   const json = dir.createFile(BACKUP_FILE, 'application/json');
-  json.write(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
+  json.writeSync(JSON.stringify({ app: '2512', exportedAt: new Date().toISOString(), data }));
   let count = 0;
   for (const { folder, name } of mediaFiles(data)) {
     const f = new File(mediaDir(folder), name);
     if (!f.exists) continue;
     const out = dir.createFile(name, mimeOf(folder, name));
-    out.write(await f.bytes());
+    out.writeSync(await f.bytes());
     count++;
   }
   return { folder: folderName, files: count };
@@ -342,7 +410,7 @@ export async function importBackup(): Promise<AppData> {
     const source = files.get(name);
     if (target.exists || !source) continue;
     target.create();
-    target.write(await source.bytes());
+    target.writeSync(await source.bytes());
   }
   return data;
 }

@@ -46,7 +46,7 @@ function writeKnown(known: Set<string>) {
   try {
     const f = knownFile();
     if (!f.exists) f.create();
-    f.write(JSON.stringify([...known]));
+    f.writeSync(JSON.stringify([...known]));
   } catch {
     // not important – then the next file is just bigger
   }
@@ -92,7 +92,7 @@ export async function sharePackage(data: AppData, opts: { only?: Memory; onlyNew
   const out = new File(Paths.cache, `2512-${label}.json`);
   if (out.exists) out.delete();
   out.create();
-  out.write(JSON.stringify(pkg));
+  out.writeSync(JSON.stringify(pkg));
   if (!(await Sharing.isAvailableAsync())) throw new Error('Teilen ist auf diesem Gerät nicht verfügbar.');
   await Sharing.shareAsync(out.uri, { mimeType: 'application/json', dialogTitle: 'An Partner senden' });
   if (!opts.only) {
@@ -120,7 +120,7 @@ export async function pickPackage(): Promise<AppData | null> {
     const target = new File(mediaDir(m.folder), m.name);
     if (target.exists) continue;
     target.create();
-    target.write(m.base64, { encoding: 'base64' });
+    target.writeSync(m.base64, { encoding: 'base64' });
   }
   writeKnown(known);
   return normalize(pkg.data);

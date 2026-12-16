@@ -18,6 +18,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StartAnimation } from '../components/Intro';
 import { CloudHost } from '../components/CloudHost';
+import { SafeScreen } from '../components/SafeScreen';
+import { installGlobalErrorLog } from '../lib/errors';
 import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { TouchEffects } from '../components/TouchEffects';
@@ -25,6 +27,7 @@ import { StoreProvider } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installGlobalErrorLog();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Caveat_500Medium, Caveat_600SemiBold, Fraunces_400Regular, Fraunces_400Regular_Italic, Fraunces_500Medium, Fraunces_600SemiBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
@@ -53,6 +56,7 @@ function ThemedApp() {
         <TouchEffects>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <AppEffects />
+          <SafeScreen>
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.bg },
@@ -86,7 +90,9 @@ function ThemedApp() {
             <Stack.Screen name="question" options={{ title: 'Frage des Tages' }} />
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
+            <Stack.Screen name="rescue" options={{ title: 'Notfall-Schlüssel', presentation: 'modal' }} />
           </Stack>
+          </SafeScreen>
           <UpdateBanner />
           <MusicHost />
           <CloudHost />

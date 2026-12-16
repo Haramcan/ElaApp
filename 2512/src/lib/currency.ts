@@ -64,7 +64,7 @@ function writeCache(r: Rates) {
     else {
       const f = file();
       if (!f.exists) f.create();
-      f.write(JSON.stringify(r));
+      f.writeSync(JSON.stringify(r));
     }
   } catch {
     // cache is optional
