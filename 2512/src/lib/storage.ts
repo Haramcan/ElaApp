@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Mail, type Reunion, type Thought, type Hunt } from './types';
+import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Mail, type Reunion, type Thought, type Hunt, type EggSet } from './types';
 
 export const WEB = Platform.OS === 'web';
 const WEB_KEY = 'app2512-data';
@@ -111,6 +111,8 @@ export function normalize(raw: unknown): AppData {
     letters: ok<Letter>(d.letters).map(fixLetter),
     mails: ok<Mail>(d.mails).map(fixMail),
     hunts: ok<Hunt>(d.hunts).map(fixHunt).filter((h): h is Hunt => !!h),
+    eggs: ok<EggSet>(d.eggs).filter((e) => Array.isArray(e.secrets) && Array.isArray(e.loves) && Array.isArray(e.milestones)).map((e) => ({ ...e, media: Array.isArray(e.media) ? e.media : [] })),
+    eggsFound: isObj(d.eggsFound) ? Object.fromEntries(Object.entries(d.eggsFound).filter(([, v]) => typeof v === 'number')) : {},
     reunion: fixReunion(d.reunion),
     thoughts: fixThoughts(d.thoughts),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
@@ -358,8 +360,9 @@ export function introBookPhotos(b: IntroBook | undefined): string[] {
 }
 
 /** every media file referenced by the data */
-export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome; letters?: Letter[]; mails?: Mail[]; hunts?: Hunt[] }): { folder: MediaFolder; name: string }[] {
+export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { ideas?: AppData['ideas']; songs?: AppData['songs']; settings?: Settings; welcome?: Welcome; letters?: Letter[]; mails?: Mail[]; hunts?: Hunt[]; eggs?: EggSet[] }): { folder: MediaFolder; name: string }[] {
   const out: { folder: MediaFolder; name: string }[] = [];
+  for (const e of data.eggs ?? []) out.push(...e.media);
   for (const h of data.hunts ?? []) out.push(...h.media);
   for (const m of data.mails ?? []) {
     m.photos.forEach((name) => out.push({ folder: 'photos', name }));

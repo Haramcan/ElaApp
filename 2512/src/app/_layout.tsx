@@ -22,6 +22,8 @@ import { SafeScreen } from '../components/SafeScreen';
 import { installGlobalErrorLog } from '../lib/errors';
 import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { EggHost } from '../components/EggHost';
+import { EggOverlay } from '../components/EggOverlay';
 import { HuntHost } from '../components/HuntHost';
 import { MailHost } from '../components/MailHost';
 import { ThoughtToast } from '../components/ThoughtToast';
@@ -96,6 +98,9 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
             <Stack.Screen name="welcome-edit" options={{ title: 'Willkommensbrief' }} />
+            <Stack.Screen name="eggs" options={{ title: 'Geheimnisse' }} />
+            <Stack.Screen name="egg-edit" options={{ title: 'Geheimnisse verstecken' }} />
+            <Stack.Screen name="secret" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="hunt/edit" options={{ title: 'Schatzsuche bauen' }} />
             <Stack.Screen name="hunt/[id]" options={{ title: 'Schatzsuche' }} />
             <Stack.Screen name="mailbox" options={{ title: 'Briefkasten' }} />
@@ -113,9 +118,11 @@ function ThemedApp() {
           <CloudHost />
           <MailHost />
           <HuntHost />
+          <EggHost />
           <ThoughtToast />
           <WelcomeHost />
           <StartAnimation />
+          <EggOverlay />
         </TouchEffects>
       </LockGate>
     </ThemeProvider>

@@ -7,6 +7,7 @@ import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, wi
 
 import { daysBetween, formatShort } from '../lib/date';
 import { cue } from '../lib/feedback';
+import { showEgg } from './EggOverlay';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import type { Person, Reunion } from '../lib/types';
@@ -22,7 +23,7 @@ const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0)).getTime();
  * Fernbeziehungs-Karte: Countdown bis zum nächsten Wiedersehen + "Ich denk an dich"-Herz.
  */
 export function TogetherCard({ today }: { today: string }) {
-  const { data, addThought, updateSettings } = useStore();
+  const { data, addThought, updateSettings, findEgg } = useStore();
   const people = usePeople();
   const { colors } = useTheme();
   const me = data.settings.me;
@@ -39,6 +40,10 @@ export function TogetherCard({ today }: { today: string }) {
     addThought(who);
     cue('heart', 'success');
     setSent((n) => n + 1);
+    // Easter Egg: das 100. Herz
+    const total = (data.settings.heartsSent ?? 0) + 1;
+    updateSettings({ heartsSent: total, me: who });
+    if (total === 100 && findEgg(who, 'heart100')) setTimeout(() => showEgg({ kicker: '100 HERZEN 💯', title: 'Hundert Mal an dich gedacht', message: 'Und das sind nur die, die die App gezählt hat 💞', effect: 'herzen' }), 600);
   };
   const tapHeart = () => {
     if (me) return think(me);

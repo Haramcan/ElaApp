@@ -320,6 +320,8 @@ export interface Settings {
   me?: Person;
   /** newest partner thought already shown on this phone */
   thoughtSeen?: number;
+  /** hearts sent from this phone (for the 100th-heart easter egg) */
+  heartsSent?: number;
   /** story bubbles already watched on this phone (key → signature) */
   storiesSeen?: Record<string, string>;
   /** show the story bubbles on the home screen (default on) */
@@ -462,6 +464,34 @@ export interface HuntProgress {
   finishedAt?: number;
 }
 
+export type EggEffect = 'herzen' | 'sterne' | 'konfetti';
+
+/** a secret word: only its hash is stored, the surprise is sealed with the word itself */
+export interface EggSecret {
+  id: string;
+  hash: string;
+  box: string;
+}
+
+export interface EggMilestone {
+  days: number;
+  text: string;
+  photo?: string;
+}
+
+/** Easter eggs one person hides for the other */
+export interface EggSet {
+  id: string;
+  from: Person;
+  to: Person;
+  secrets: EggSecret[];
+  /** "Was ich an dir liebe" – behind 7 taps on the logo */
+  loves: string[];
+  milestones: EggMilestone[];
+  media: { folder: 'photos' | 'audio'; name: string }[];
+  updatedAt: number;
+}
+
 /** when you see each other next */
 export interface Reunion {
   /** YYYY-MM-DD; empty = removed */
@@ -507,6 +537,9 @@ export interface AppData {
   letters?: Letter[];
   mails?: Mail[];
   hunts?: Hunt[];
+  eggs?: EggSet[];
+  /** discovered easter eggs: `${person}:${egg}` → time */
+  eggsFound?: Record<string, number>;
   reunion?: Reunion;
   thoughts?: Thought[];
   settings: Settings;

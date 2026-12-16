@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, saveData, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress, EggSet } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -42,6 +42,9 @@ interface Store {
   deleteMail: (id: string) => void;
   readMail: (id: string) => void;
   publishHunt: (h: Hunt) => void;
+  publishEggs: (e: EggSet) => void;
+  /** marks an easter egg as discovered – returns true the first time */
+  findEgg: (person: Person, egg: string) => boolean;
   setHuntProgress: (id: string, p: HuntProgress) => void;
   deleteHunt: (id: string) => void;
   /** null removes it (also on the other phone) */
@@ -254,6 +257,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const readMail = useCallback((id: string) => {
     setData((d) => ({ ...d, mails: (d.mails ?? []).map((x) => (x.id === id && !x.readAt ? { ...x, readAt: Date.now() } : x)) }));
   }, []);
+  const publishEggs = useCallback((e: EggSet) => {
+    setData((d) => ({ ...d, eggs: [e, ...(d.eggs ?? []).filter((x) => x.id !== e.id)] }));
+  }, []);
+  const findEgg = useCallback((person: Person, egg: string) => {
+    const key = `${person}:${egg}`;
+    if (dataRef.current.eggsFound?.[key]) return false;
+    setData((d) => ({ ...d, eggsFound: { ...d.eggsFound, [key]: Date.now() } }));
+    return true;
+  }, []);
   const publishHunt = useCallback((h: Hunt) => {
     setData((d) => ({ ...d, hunts: [h, ...(d.hunts ?? []).filter((x) => x.id !== h.id)] }));
   }, []);
@@ -271,8 +283,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

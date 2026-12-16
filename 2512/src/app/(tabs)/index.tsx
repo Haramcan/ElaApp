@@ -3,7 +3,7 @@ import { isCapsuleLocked } from '../../lib/capsule';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { HuntCard } from '../../components/HuntHost';
+import { showEgg } from '../../components/EggOverlay';
 import { MailButton } from '../../components/MailButton';
 import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
@@ -25,9 +26,13 @@ import { KINDS } from '../../lib/kinds';
 import { currentPlace, reverseGeocode } from '../../lib/geo';
 import { normalize, pickMedia, previewUri } from '../../lib/storage';
 import { thumbUri, useThumbs } from '../../lib/thumbs';
+import { matchSecret } from '../../lib/eggs';
+import { cue } from '../../lib/feedback';
 import { sortMemories, usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type CounterStyle, type Memory, type MemoryKind } from '../../lib/types';
+
+const nowMs = () => Date.now();
 
 type Filter = 'all' | 'fav' | MemoryKind;
 
@@ -41,7 +46,39 @@ function photoOfTheDay(list: Memory[], today: string) {
 }
 
 export default function Home() {
-  const { data, mergeData, addMemory } = useStore();
+  const { data, mergeData, addMemory, findEgg } = useStore();
+  const eggMe = data.settings.me ?? 'a';
+  // Easter Egg: 7× schnell auf "2512"
+  const taps = useRef<number[]>([]);
+  const onLogo = () => {
+    const t = Date.now();
+    taps.current = [...taps.current.filter((x) => t - x < 2500), t];
+    if (taps.current.length >= 7) {
+      taps.current = [];
+      findEgg(eggMe, 'logo7');
+      cue('heart', 'success');
+      router.push('/secret');
+    } else if (taps.current.length >= 4) cue('tick', 'light');
+  };
+  // Easter Egg: lange auf den Zähler drücken → Sekunden
+  const [seconds, setSeconds] = useState(false);
+  const onCounterHold = () => {
+    if (!data.settings.togetherSince) return;
+    setSeconds(true);
+    cue('pop', 'medium');
+    if (findEgg(eggMe, 'seconds')) showEgg({ small: true, title: '⏱️ Geheimnis entdeckt', message: 'jede Sekunde zählt' });
+    setTimeout(() => setSeconds(false), 15000);
+  };
+  // Easter Egg: Geheimwort in der Suche
+  const onSearch = (t: string) => {
+    setQuery(t);
+    const hit = matchSecret(data, data.settings.me, t);
+    if (!hit) return;
+    findEgg(eggMe, `w:${hit.id}`);
+    setQuery('');
+    setTools(false);
+    showEgg({ title: 'Psst … 🤫', message: hit.payload.message, photo: hit.payload.photo, voice: hit.payload.voice, voiceSec: hit.payload.voiceSec, effect: hit.payload.effect });
+  };
   const { colors } = useTheme();
   const people = usePeople();
   const [snapping, setSnapping] = useState(false);
@@ -144,7 +181,9 @@ export default function Home() {
   const header = (
     <View style={{ paddingTop: insets.top + 14, gap: 30, paddingBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, color: colors.text, fontFamily: font.serifItalic, fontSize: 22, letterSpacing: 0.5 }}>2512</Text>
+        <Pressable onPress={onLogo} hitSlop={10} style={{ flex: 1 }}>
+          <Text style={{ alignSelf: 'flex-start', color: colors.text, fontFamily: font.serifItalic, fontSize: 22, letterSpacing: 0.5 }}>2512</Text>
+        </Pressable>
         {!tools ? <MailButton /> : null}
         <IconButton icon={tools ? 'close' : 'search-outline'} onPress={() => { setTools(!tools); setQuery(''); setFilter('all'); }} label="Suchen & Filtern" />
       </View>
@@ -153,7 +192,7 @@ export default function Home() {
         <View style={{ gap: 12, marginTop: -14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14 }}>
             <Ionicons name="search-outline" size={17} color={colors.faint} />
-            <TextInput autoFocus value={query} onChangeText={setQuery} placeholder="Titel, Ort oder Notiz" placeholderTextColor={colors.faint} style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sans, fontSize: 16, paddingVertical: 12 }} />
+            <TextInput autoFocus value={query} onChangeText={onSearch} placeholder="Titel, Ort oder Notiz" placeholderTextColor={colors.faint} style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.sans, fontSize: 16, paddingVertical: 12 }} />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }} style={{ marginHorizontal: -20 }}>
             <Chip label="Alle" active={filter === 'all'} onPress={() => setFilter('all')} />
@@ -173,7 +212,11 @@ export default function Home() {
                 {data.settings.person1 || data.settings.person2 ? `, ${[data.settings.person1 ? people.a : null, data.settings.person2 ? people.b : null].filter(Boolean).join(' & ')}` : ''}
               </Text>
             ) : null}
-            {data.settings.togetherSince || all.length ? <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} /> : null}
+            {data.settings.togetherSince || all.length ? (
+              <Pressable onLongPress={onCounterHold} delayLongPress={700}>
+                {seconds && data.settings.togetherSince ? <Seconds since={data.settings.togetherSince} /> : <Counter since={data.settings.togetherSince} today={today} count={all.length} style={data.settings.counterStyle ?? 'days'} />}
+              </Pressable>
+            ) : null}
           </View>
           </Rise>
 
@@ -292,6 +335,23 @@ export default function Home() {
           <Ionicons name="add" size={26} color={colors.bg} />
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** Easter Egg: die gemeinsame Zeit in Sekunden – tickt live */
+function Seconds({ since }: { since: string }) {
+  const { colors } = useTheme();
+  const [now, setNow] = useState(nowMs);
+  useEffect(() => {
+    const t = setInterval(() => setNow(nowMs()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.floor((now - new Date(`${since}T00:00:00`).getTime()) / 1000));
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: colors.primary, fontFamily: font.serif, fontSize: 44, lineHeight: 52, letterSpacing: -1 }}>{secs.toLocaleString('de-DE')}</Text>
+      <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 20 }}>Sekunden zusammen – und jede zählt 💞</Text>
     </View>
   );
 }

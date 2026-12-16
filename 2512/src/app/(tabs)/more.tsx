@@ -9,9 +9,15 @@ import { Group, Page } from '../../components/Page';
 import { ListRow } from '../../components/ui';
 import { dateKey } from '../../lib/date';
 import { thumbUri } from '../../lib/thumbs';
+import { eggAlbum } from '../../lib/eggs';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
+
+function eggSub(data: ReturnType<typeof useStore>['data']): string {
+  const { items, found } = eggAlbum(data, data.settings.me);
+  return found ? `${found} von ${items.length} entdeckt 🥚` : 'In der App ist etwas versteckt …';
+}
 
 function huntTarget(data: ReturnType<typeof useStore>['data']): Href {
   const me = data.settings.me;
@@ -71,6 +77,7 @@ export default function More() {
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="Füreinander">
+        <ListRow icon="egg-outline" title="Geheimnisse" sub={eggSub(data)} onPress={() => router.push('/eggs')} />
         <ListRow icon="map-outline" title="Schatzsuche" sub={huntSub(data)} onPress={() => router.push(huntTarget(data))} />
         <ListRow icon="mail-outline" title="Briefkasten" sub={mailSub(data)} onPress={() => router.push('/mailbox')} />
         <ListRow icon="mail-unread-outline" title="Öffne mich, wenn …" sub={lettersSub(data)} onPress={() => router.push('/letters')} />

@@ -177,6 +177,12 @@ function mergeHunt(a: Hunt, b: Hunt): Hunt {
   return { ...base, progress };
 }
 
+function mergeFound(a: Record<string, number> = {}, b: Record<string, number> = {}): Record<string, number> {
+  const out = { ...a };
+  for (const [k, t] of Object.entries(b)) out[k] = out[k] ? Math.min(out[k], t) : t;
+  return out;
+}
+
 function newerReunion(a: Reunion | undefined, b: Reunion | undefined): Reunion | undefined {
   if (!b) return a;
   if (!a) return b;
@@ -217,6 +223,8 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     letters: byId(mine.letters ?? [], theirs.letters ?? [], mergeLetter, deleted),
     mails: byId(mine.mails ?? [], theirs.mails ?? [], mergeMail, deleted),
     hunts: byId(mine.hunts ?? [], theirs.hunts ?? [], mergeHunt, deleted),
+    eggs: byId(mine.eggs ?? [], theirs.eggs ?? [], (a, b) => ((b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a), deleted),
+    eggsFound: mergeFound(mine.eggsFound, theirs.eggsFound),
     reunion: newerReunion(mine.reunion, theirs.reunion),
     thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
     deleted,
