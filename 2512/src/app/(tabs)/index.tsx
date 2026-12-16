@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
+import { HuntCard } from '../../components/HuntHost';
 import { MailButton } from '../../components/MailButton';
 import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
@@ -178,6 +179,10 @@ export default function Home() {
 
           <Rise index={1}>
             <StoryRow />
+          </Rise>
+
+          <Rise index={1}>
+            <HuntCard />
           </Rise>
 
           <Rise index={1}>

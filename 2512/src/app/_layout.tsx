@@ -22,6 +22,7 @@ import { SafeScreen } from '../components/SafeScreen';
 import { installGlobalErrorLog } from '../lib/errors';
 import { MusicHost } from '../components/MusicHost';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { HuntHost } from '../components/HuntHost';
 import { MailHost } from '../components/MailHost';
 import { ThoughtToast } from '../components/ThoughtToast';
 import { WelcomeHost } from '../components/WelcomeHost';
@@ -95,6 +96,8 @@ function ThemedApp() {
             <Stack.Screen name="share-card" options={{ title: 'Als Bild teilen' }} />
             <Stack.Screen name="month" options={{ title: 'Monatsrückblick' }} />
             <Stack.Screen name="welcome-edit" options={{ title: 'Willkommensbrief' }} />
+            <Stack.Screen name="hunt/edit" options={{ title: 'Schatzsuche bauen' }} />
+            <Stack.Screen name="hunt/[id]" options={{ title: 'Schatzsuche' }} />
             <Stack.Screen name="mailbox" options={{ title: 'Briefkasten' }} />
             <Stack.Screen name="mail/new" options={{ title: 'Brief schreiben' }} />
             <Stack.Screen name="mail/[id]" options={{ title: '' }} />
@@ -109,6 +112,7 @@ function ThemedApp() {
           <MusicHost />
           <CloudHost />
           <MailHost />
+          <HuntHost />
           <ThoughtToast />
           <WelcomeHost />
           <StartAnimation />

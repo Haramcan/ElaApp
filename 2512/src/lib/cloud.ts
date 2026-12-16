@@ -22,7 +22,7 @@ import { isVideo, type AppData } from './types';
  */
 
 // eigenes UTF-8, damit nichts von TextEncoder/TextDecoder der Plattform abhängt
-function utf8ToBytes(str: string): Uint8Array {
+export function utf8ToBytes(str: string): Uint8Array {
   const out: number[] = [];
   for (let i = 0; i < str.length; i++) {
     let c = str.charCodeAt(i);
@@ -40,7 +40,7 @@ function utf8ToBytes(str: string): Uint8Array {
   }
   return Uint8Array.from(out);
 }
-function bytesToUtf8(b: Uint8Array): string {
+export function bytesToUtf8(b: Uint8Array): string {
   let s = '';
   let chunk: number[] = [];
   const flush = () => {
@@ -149,7 +149,7 @@ function patchConfig(p: Partial<CloudConfig>) {
 
 // ---------- Zufall & Schlüssel
 
-function randomBytes(n: number): Uint8Array {
+export function randomBytes(n: number): Uint8Array {
   const c = (globalThis as any).crypto;
   if (c?.getRandomValues) return c.getRandomValues(new Uint8Array(n));
   // native UUIDs (SecureRandom / SecRandom) als Zufallsquelle, durch SHA-256 gemischt
@@ -183,7 +183,7 @@ function keys(c: CloudConfig): Keys {
   return k;
 }
 
-function encrypt(key: Uint8Array, plain: Uint8Array): Uint8Array {
+export function encrypt(key: Uint8Array, plain: Uint8Array): Uint8Array {
   const nonce = randomBytes(24);
   const ct = xchacha20poly1305(key, nonce).encrypt(plain);
   const out = new Uint8Array(24 + ct.length);
@@ -191,12 +191,12 @@ function encrypt(key: Uint8Array, plain: Uint8Array): Uint8Array {
   out.set(ct, 24);
   return out;
 }
-function decrypt(key: Uint8Array, box: Uint8Array): Uint8Array {
+export function decrypt(key: Uint8Array, box: Uint8Array): Uint8Array {
   return xchacha20poly1305(key, box.subarray(0, 24)).decrypt(box.subarray(24));
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-function toB64(bytes: Uint8Array): string {
+export function toB64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
@@ -204,7 +204,7 @@ function toB64(bytes: Uint8Array): string {
   }
   return s;
 }
-function fromB64(s: string): Uint8Array {
+export function fromB64(s: string): Uint8Array {
   const clean = s.replace(/[^A-Za-z0-9+/]/g, '');
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let o = 0;

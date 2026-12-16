@@ -389,6 +389,79 @@ export interface Mail {
   readAt?: number;
 }
 
+/** how a treasure-hunt station is solved */
+export type HuntAnswer = 'text' | 'number' | 'date' | 'qr' | 'none';
+
+/** a real-world spot: compass + distance lead there */
+export interface HuntNav {
+  lat: number;
+  lng: number;
+  /** metres – "you are there" inside this circle */
+  radius: number;
+  label?: string;
+}
+
+/** one station, readable only once the previous one is solved */
+export interface HuntStation {
+  prompt: string;
+  photo?: string;
+  voice?: string;
+  voiceSec?: number;
+  nav?: HuntNav;
+  /** opens at this time (ms) at the earliest */
+  opensAt?: number;
+  answer: HuntAnswer;
+  /** accepted answers (qr: the secret on the printed code) */
+  answers: string[];
+  hints: string[];
+  /** shown after solving */
+  found?: string;
+}
+
+export interface HuntFinal {
+  text: string;
+  photo?: string;
+  voice?: string;
+  voiceSec?: number;
+  nav?: HuntNav;
+}
+
+/** a published treasure hunt – every station is sealed with the answer of the one before */
+export interface Hunt {
+  id: string;
+  /** publish time – a new version restarts the hunt */
+  version: number;
+  title: string;
+  intro?: string;
+  from: Person;
+  to: Person;
+  /** visible on the recipient's phone from then on */
+  startsAt: number;
+  count: number;
+  /** sealed stations (base64), the finale at index `count` */
+  boxes: string[];
+  /** per station: the next key, sealed once per accepted answer */
+  wraps: string[][];
+  /** media files used inside (so they get synced) */
+  media: { folder: 'photos' | 'audio'; name: string }[];
+  progress?: HuntProgress;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface HuntProgress {
+  version: number;
+  step: number;
+  /** hex key of the current station */
+  key: string;
+  solvedAt: number[];
+  hints: number;
+  /** hints revealed at the current station */
+  shown?: number;
+  startedAt?: number;
+  finishedAt?: number;
+}
+
 /** when you see each other next */
 export interface Reunion {
   /** YYYY-MM-DD; empty = removed */
@@ -433,6 +506,7 @@ export interface AppData {
   welcome?: Welcome;
   letters?: Letter[];
   mails?: Mail[];
+  hunts?: Hunt[];
   reunion?: Reunion;
   thoughts?: Thought[];
   settings: Settings;

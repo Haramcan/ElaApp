@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -12,6 +12,18 @@ import { thumbUri } from '../../lib/thumbs';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
+
+function huntTarget(data: ReturnType<typeof useStore>['data']): Href {
+  const me = data.settings.me;
+  const play = (data.hunts ?? []).find((h) => h.to === me && h.from !== me && h.startsAt <= Date.now());
+  return play ? { pathname: '/hunt/[id]', params: { id: play.id } } : '/hunt/edit';
+}
+function huntSub(data: ReturnType<typeof useStore>['data']): string {
+  const me = data.settings.me;
+  const play = (data.hunts ?? []).find((h) => h.to === me && h.from !== me && h.startsAt <= Date.now());
+  if (play) return `„${play.title}“ – weitersuchen 🧭`;
+  return 'Rätsel, Koordinaten & QR-Codes bis zum Geschenk';
+}
 
 function mailSub(data: ReturnType<typeof useStore>['data']): string {
   const me = data.settings.me;
@@ -59,6 +71,7 @@ export default function More() {
         <ListRow icon="shuffle-outline" title="Zufällige Erinnerung" sub="Lass dich überraschen" onPress={past.length ? random : undefined} />
       </Group>
       <Group title="Füreinander">
+        <ListRow icon="map-outline" title="Schatzsuche" sub={huntSub(data)} onPress={() => router.push(huntTarget(data))} />
         <ListRow icon="mail-outline" title="Briefkasten" sub={mailSub(data)} onPress={() => router.push('/mailbox')} />
         <ListRow icon="mail-unread-outline" title="Öffne mich, wenn …" sub={lettersSub(data)} onPress={() => router.push('/letters')} />
         <ListRow icon="mail-open-outline" title="Willkommensbrief" sub={data.welcome?.text ? (data.welcome.seenAt ? 'Wurde geöffnet 💞 – ändern oder neu schreiben' : 'Verschlossen – öffnet sich beim anderen Handy') : 'Ein Brief, der sich als kleine Zeremonie öffnet'} onPress={() => router.push('/welcome-edit')} />

@@ -9,7 +9,7 @@
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought } from './types';
+import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought, Hunt } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -167,6 +167,16 @@ function mergeMail(a: Mail, b: Mail): Mail {
   return { ...newer, readAt: read.length ? Math.min(...read) : undefined };
 }
 
+/** newer version wins; within one version the furthest progress wins */
+function mergeHunt(a: Hunt, b: Hunt): Hunt {
+  if (a.version !== b.version) return a.version > b.version ? a : b;
+  const pa = a.progress?.version === a.version ? a.progress : undefined;
+  const pb = b.progress?.version === b.version ? b.progress : undefined;
+  const progress = !pa ? pb : !pb ? pa : pb.step > pa.step || (pb.step === pa.step && (pb.finishedAt ?? 0) > (pa.finishedAt ?? 0)) ? pb : { ...pa, hints: Math.max(pa.hints, pb.hints) };
+  const base = (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+  return { ...base, progress };
+}
+
 function newerReunion(a: Reunion | undefined, b: Reunion | undefined): Reunion | undefined {
   if (!b) return a;
   if (!a) return b;
@@ -206,6 +216,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     welcome: mergeWelcome(mine.welcome, theirs.welcome),
     letters: byId(mine.letters ?? [], theirs.letters ?? [], mergeLetter, deleted),
     mails: byId(mine.mails ?? [], theirs.mails ?? [], mergeMail, deleted),
+    hunts: byId(mine.hunts ?? [], theirs.hunts ?? [], mergeHunt, deleted),
     reunion: newerReunion(mine.reunion, theirs.reunion),
     thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
     deleted,

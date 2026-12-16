@@ -141,7 +141,15 @@ export function planNotifications(data: AppData, now: Date = new Date()): Planne
       }
     }
   }
-  return out.filter((p) => p.date.getTime() > now.getTime() + 30_000).slice(0, 60);
+  // Schatzsuche: genau zur Startzeit eine Überraschung – unabhängig von den anderen Schaltern
+  const me = data.settings.me;
+  const hunts: typeof out = [];
+  for (const h of data.hunts ?? []) {
+    if (me && h.to !== me) continue;
+    if (h.progress?.version === h.version && h.progress.step > 0) continue;
+    hunts.push({ date: new Date(h.startsAt), title: 'Eine Schatzsuche wartet auf dich 🗺️', body: `„${h.title}“ – bereit für ein Abenteuer?`, url: `/hunt/${h.id}` });
+  }
+  return [...hunts, ...out].filter((p) => p.date.getTime() > now.getTime() + 30_000).slice(0, 60);
 }
 
 /** cancels and re-plans all notifications when something relevant changed */

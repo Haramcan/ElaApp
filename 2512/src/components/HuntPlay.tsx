@@ -1,0 +1,397 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Image } from 'expo-image';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { readFinal, readStation, tryAnswer } from '../lib/hunt';
+import { cue } from '../lib/feedback';
+import { photoUri } from '../lib/storage';
+import { usePeople } from '../lib/store';
+import { font, radius, useTheme } from '../lib/theme';
+import type { Hunt, HuntProgress, HuntStation } from '../lib/types';
+import { CalendarModal } from './DatePicker';
+import { HuntNavigator } from './HuntNavigator';
+import { LetterPaper } from './LetterPaper';
+import { HeartBurst } from './Motion';
+import { Button, Txt } from './ui';
+import { VoicePlayer } from './Voice';
+
+const WRONG = ['Nicht ganz … 🤔', 'Knapp daneben!', 'Hmm, nochmal überlegen 💭', 'Fast – denk an uns 💞', 'Nope 😄 Vielleicht ein Hinweis?'];
+const tick = () => Date.now();
+
+/** spielt eine Schatzsuche – echt (Fortschritt wird gespeichert) oder als Testlauf */
+export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; progress: HuntProgress; onProgress: (p: HuntProgress) => void; test?: boolean }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const people = usePeople();
+  const station = useMemo(() => readStation(hunt, progress), [hunt, progress]);
+  const final = useMemo(() => readFinal(hunt, progress), [hunt, progress]);
+  const [solved, setSolved] = useState<HuntStation | null>(null);
+  const W = Math.min(width - 32, 480);
+
+  const done = progress.step >= hunt.count;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40, alignItems: 'center' }} keyboardShouldPersistTaps="handled">
+      {test ? (
+        <View style={{ backgroundColor: '#f2b33d', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+          <Text style={{ color: '#2a1c1e', fontFamily: font.sansSemi, fontSize: 12 }}>TESTLAUF – wird nicht gespeichert</Text>
+        </View>
+      ) : null}
+      <TreasureMap count={hunt.count} step={progress.step} width={W} />
+      {progress.step === 0 && hunt.intro && !solved ? (
+        <Animated.View entering={FadeIn} style={{ width: W }}>
+          <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>{hunt.intro}</Text>
+        </Animated.View>
+      ) : null}
+
+      {solved ? (
+        <Solved key={progress.step} station={solved} width={W} last={done} onNext={() => setSolved(null)} />
+      ) : done ? (
+        final ? (
+          <Finale final={final} width={W} from={people[hunt.from]} progress={progress} />
+        ) : (
+          <Txt variant="small">Das Finale ließ sich nicht öffnen.</Txt>
+        )
+      ) : station ? (
+        <StationView
+          key={progress.step}
+          station={station}
+          index={progress.step}
+          count={hunt.count}
+          width={W}
+          shown={progress.shown ?? 0}
+          onHint={() => onProgress({ ...progress, hints: progress.hints + 1, shown: (progress.shown ?? 0) + 1 })}
+          onAnswer={(input) => {
+            const next = tryAnswer(hunt, progress, station.answer, input);
+            if (!next) return false;
+            setSolved(station);
+            onProgress(next);
+            return true;
+          }}
+        />
+      ) : (
+        <Txt variant="small">Diese Station ließ sich nicht öffnen. Wurde die Schatzsuche geändert?</Txt>
+      )}
+    </ScrollView>
+  );
+}
+
+/** gestrichelter Weg mit Punkten – erledigte gefüllt, die aktuelle pulsiert, am Ende die Truhe */
+function TreasureMap({ count, step, width }: { count: number; step: number; width: number }) {
+  const { colors } = useTheme();
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    pulse.set(withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0, { duration: 700 })), -1));
+  }, [pulse]);
+  const cur = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.get() * 0.25 }] }));
+  const n = count + 1;
+  return (
+    <View style={{ width, backgroundColor: '#f6ead6', borderRadius: radius.lg, paddingVertical: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: '#e6d2b2' }}>
+      <View style={{ position: 'absolute', left: 30, right: 30, top: 36, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#b99a6a' }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {Array.from({ length: n }, (_, i) => {
+          const isFinal = i === count;
+          const doneHere = i < step;
+          const here = i === step;
+          return (
+            <View key={i} style={{ alignItems: 'center', width: 34, gap: 4 }}>
+              <Animated.View style={[{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: doneHere ? colors.primary : here ? '#fff' : '#efe0c4', borderWidth: here ? 2.5 : 0, borderColor: colors.primary }, here ? cur : null]}>
+                {isFinal ? <Text style={{ fontSize: 17 }}>🎁</Text> : doneHere ? <Ionicons name="checkmark" size={18} color="#fff" /> : <Text style={{ color: here ? colors.primary : '#a88d63', fontFamily: font.sansSemi, fontSize: 13 }}>{i + 1}</Text>}
+              </Animated.View>
+            </View>
+          );
+        })}
+      </View>
+      <Text style={{ color: '#8a6d45', fontFamily: font.hand, fontSize: 18, textAlign: 'center', marginTop: 10 }}>
+        {step >= count ? 'Ihr habt den Schatz erreicht!' : `Station ${step + 1} von ${count}`}
+      </Text>
+    </View>
+  );
+}
+
+function StationView({ station, index, count, width, shown, onHint, onAnswer }: { station: HuntStation; index: number; count: number; width: number; shown: number; onHint: () => void; onAnswer: (input: string) => boolean }) {
+  const { colors } = useTheme();
+  const [arrived, setArrived] = useState(false);
+  const [now, setNow] = useState(tick);
+  const locked = !!station.opensAt && station.opensAt > now;
+  useEffect(() => {
+    if (!locked) return;
+    const t = setInterval(() => setNow(tick()), 1000);
+    return () => clearInterval(t);
+  }, [locked]);
+
+  if (locked) {
+    const left = station.opensAt! - now;
+    const h = Math.floor(left / 3600000);
+    const m = Math.floor((left % 3600000) / 60000);
+    const s = Math.floor((left % 60000) / 1000);
+    return (
+      <View style={{ width, alignItems: 'center', gap: 10, paddingVertical: 30 }}>
+        <Text style={{ fontSize: 44 }}>⏳</Text>
+        <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 22, textAlign: 'center' }}>Station {index + 1} öffnet sich bald</Text>
+        <Text style={{ color: colors.primary, fontFamily: font.serif, fontSize: 34 }}>{h ? `${h}:` : ''}{String(m).padStart(h ? 2 : 1, '0')}:{String(s).padStart(2, '0')}</Text>
+        <Txt variant="small">um {new Date(station.opensAt!).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</Txt>
+      </View>
+    );
+  }
+
+  const hints = station.hints.filter((x) => x.trim());
+  return (
+    <Animated.View entering={FadeInDown.duration(500)} style={{ width, gap: 14 }}>
+      <View style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 22, gap: 12, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+        <Text style={{ color: '#c25b6a', fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 2.4 }}>
+          STATION {index + 1} VON {count}
+        </Text>
+        {station.photo ? (
+          <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 8, paddingBottom: 22, transform: [{ rotate: '-2deg' }], elevation: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6 }}>
+            <Image source={{ uri: photoUri(station.photo) }} style={{ width: width * 0.6, height: width * 0.6 }} contentFit="cover" />
+          </View>
+        ) : null}
+        {station.prompt.trim() ? <Text style={{ color: '#3b2a26', fontFamily: font.hand, fontSize: 25, lineHeight: 31 }}>{station.prompt.trim()}</Text> : null}
+        {station.voice ? <VoicePlayer name={station.voice} sec={station.voiceSec} tint="#c25b6a" /> : null}
+      </View>
+
+      {station.nav ? (
+        <HuntNavigator
+          nav={station.nav}
+          onArrive={() => {
+            cue('chime', 'success');
+            setArrived(true);
+          }}
+        />
+      ) : null}
+
+      <AnswerBox station={station} onAnswer={onAnswer} arrived={!station.nav || arrived} />
+
+      {hints.length ? (
+        <View style={{ gap: 8 }}>
+          {hints.slice(0, shown).map((h, i) => (
+            <Animated.View key={i} entering={FadeIn} style={{ flexDirection: 'row', gap: 10, backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 12 }}>
+              <Text style={{ fontSize: 16 }}>💡</Text>
+              <Text style={{ flex: 1, color: colors.text, fontFamily: font.sans, fontSize: 14.5 }}>{h}</Text>
+            </Animated.View>
+          ))}
+          {shown < hints.length ? (
+            <Pressable
+              onPress={() => {
+                const take = () => {
+                  cue('tick', 'light');
+                  onHint();
+                };
+                if (Platform.OS === 'web') return take();
+                Alert.alert(`Hinweis ${shown + 1} von ${hints.length}`, 'Wirklich einen Hinweis nehmen? 😏', [{ text: 'Nein, ich schaff das', style: 'cancel' }, { text: 'Ja, bitte', onPress: take }]);
+              }}
+              style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, opacity: pressed ? 0.6 : 1 })}
+            >
+              <Ionicons name="bulb-outline" size={16} color={colors.muted} />
+              <Text style={{ color: colors.muted, fontFamily: font.sansMedium, fontSize: 13.5 }}>Hinweis {shown + 1} von {hints.length}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+function AnswerBox({ station, onAnswer, arrived }: { station: HuntStation; onAnswer: (input: string) => boolean; arrived: boolean }) {
+  const { colors } = useTheme();
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const [tries, setTries] = useState(0);
+  const [scan, setScan] = useState(false);
+  const [cal, setCal] = useState(false);
+  const shake = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
+
+  const check = (input: string) => {
+    if (onAnswer(input)) {
+      cue('chime', 'success');
+      return;
+    }
+    cue('close', 'medium');
+    setMsg(WRONG[tries % WRONG.length]);
+    setTries((n) => n + 1);
+    shake.set(withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withSpring(0)));
+  };
+
+  if (station.answer === 'none') {
+    // mit Ort: erst am Versteck – für GPS-Ausfälle gibt es einen Notausgang mit Rückfrage
+    const skip = () => {
+      if (Platform.OS === 'web') return check('');
+      Alert.alert('Wirklich schon da?', 'Nur nehmen, wenn das GPS spinnt – sonst ist das geschummelt 😉', [{ text: 'Abbrechen', style: 'cancel' }, { text: 'Ich bin da', onPress: () => check('') }]);
+    };
+    return (
+      <View style={{ gap: 8 }}>
+        <Button title={station.nav ? (arrived ? 'Gefunden! ✓' : 'Erst zum Versteck …') : 'Weiter ➜'} icon={station.nav ? 'checkmark-circle-outline' : undefined} disabled={!arrived} onPress={() => check('')} />
+        {!arrived ? (
+          <Pressable onPress={skip} hitSlop={6} style={{ alignSelf: 'center' }}>
+            <Text style={{ color: colors.faint, fontFamily: font.sans, fontSize: 12.5 }}>GPS spinnt? Trotzdem weiter</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <Animated.View style={[{ gap: 10 }, style]}>
+      {station.answer === 'qr' ? (
+        <>
+          <Button title="QR-Code scannen" icon="scan-outline" onPress={() => setScan(true)} />
+          <Txt variant="small" style={{ textAlign: 'center' }}>…oder den Code darunter abtippen:</Txt>
+        </>
+      ) : null}
+      {station.answer === 'date' ? (
+        <Button title={text ? new Date(`${text}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Datum wählen'} icon="calendar-outline" variant="secondary" onPress={() => setCal(true)} />
+      ) : (
+        <TextInput
+          value={text}
+          onChangeText={(t) => {
+            setText(t);
+            setMsg('');
+          }}
+          placeholder={station.answer === 'number' ? 'Zahl / Code' : station.answer === 'qr' ? 'Code' : 'Deine Antwort'}
+          placeholderTextColor={colors.faint}
+          keyboardType={station.answer === 'number' ? 'number-pad' : 'default'}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onSubmitEditing={() => text.trim() && check(text)}
+          style={{ backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, color: colors.text, fontFamily: font.sansMedium, fontSize: 18, textAlign: 'center', letterSpacing: station.answer === 'number' ? 4 : 0 }}
+        />
+      )}
+      {station.answer !== 'date' ? <Button title="Prüfen" variant={station.answer === 'qr' ? 'secondary' : 'primary'} disabled={!text.trim()} onPress={() => check(text)} /> : null}
+      {msg ? <Text style={{ color: colors.danger, fontFamily: font.handBold, fontSize: 22, textAlign: 'center' }}>{msg}</Text> : null}
+      <CalendarModal
+        visible={cal}
+        value={text || '2024-01-01'}
+        onClose={() => setCal(false)}
+        onPick={(v) => {
+          setCal(false);
+          setText(v);
+          check(v);
+        }}
+      />
+      {scan ? (
+        <Scanner
+          onClose={() => setScan(false)}
+          onCode={(c) => {
+            setScan(false);
+            check(c);
+          }}
+        />
+      ) : null}
+    </Animated.View>
+  );
+}
+
+function Scanner({ onCode, onClose }: { onCode: (c: string) => void; onClose: () => void }) {
+  const [perm, requestPerm] = useCameraPermissions();
+  const insets = useSafeAreaInsets();
+  const done = useRef(false);
+  useEffect(() => {
+    if (perm && !perm.granted && perm.canAskAgain) void requestPerm();
+  }, [perm, requestPerm]);
+  return (
+    <Modal visible animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {perm?.granted ? (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={(r) => {
+              if (done.current || !r.data.includes('2512hunt:')) return;
+              done.current = true;
+              onCode(r.data);
+            }}
+          />
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
+            <Text style={{ color: '#fff', fontFamily: font.sans, textAlign: 'center' }}>Für den QR-Code braucht die App die Kamera.</Text>
+          </View>
+        )}
+        <View style={{ position: 'absolute', left: 40, right: 40, top: '28%', aspectRatio: 1, borderWidth: 3, borderColor: '#f2b33d', borderRadius: 24 }} />
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 30, alignItems: 'center', gap: 12 }}>
+          <Text style={{ color: '#fff', fontFamily: font.handBold, fontSize: 26 }}>Den Schatz-Code scannen 🗝️</Text>
+          <Button title="Abbrechen" variant="secondary" onPress={onClose} style={{ backgroundColor: 'rgba(255,255,255,0.9)' }} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Solved({ station, width, last, onNext }: { station: HuntStation; width: number; last: boolean; onNext: () => void }) {
+  const { colors } = useTheme();
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setBurst(true), 150);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <View style={{ width, alignItems: 'center', gap: 14, paddingVertical: 20 }}>
+      <View style={{ height: 0, alignItems: 'center' }}>
+        <HeartBurst fire={burst} color={colors.primary} />
+      </View>
+      <Animated.View entering={ZoomIn.springify().damping(9)} style={{ width: 110, height: 110, borderRadius: 55, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] }}>
+        <Ionicons name="checkmark" size={64} color="#fff" />
+      </Animated.View>
+      <Animated.Text entering={FadeInDown.delay(250)} style={{ color: colors.text, fontFamily: font.handBold, fontSize: 40 }}>
+        Richtig!
+      </Animated.Text>
+      {station.found?.trim() ? (
+        <Animated.View entering={FadeInDown.delay(450)} style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 18, alignSelf: 'stretch' }}>
+          <Text style={{ color: '#3b2a26', fontFamily: font.hand, fontSize: 23, lineHeight: 29, textAlign: 'center' }}>{station.found.trim()}</Text>
+        </Animated.View>
+      ) : null}
+      <Animated.View entering={FadeIn.delay(700)} style={{ alignSelf: 'stretch' }}>
+        <Button title={last ? 'Zum Schatz 🎁' : 'Zur nächsten Station ➜'} onPress={onNext} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function Finale({ final, width, from, progress }: { final: NonNullable<ReturnType<typeof readFinal>>; width: number; from: string; progress: HuntProgress }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const bob = useSharedValue(0);
+  useEffect(() => {
+    bob.set(withRepeat(withSequence(withTiming(1, { duration: 600 }), withTiming(0, { duration: 600 })), -1));
+  }, [bob]);
+  const chest = useAnimatedStyle(() => ({ transform: [{ translateY: -8 * bob.get() }, { rotate: `${(bob.get() - 0.5) * 6}deg` }] }));
+  const mins = progress.startedAt && progress.finishedAt ? Math.max(1, Math.round((progress.finishedAt - progress.startedAt) / 60000)) : null;
+
+  if (!open) {
+    return (
+      <Pressable
+        onPress={() => {
+          setOpen(true);
+          cue('heart', 'success');
+        }}
+        style={{ width, alignItems: 'center', gap: 12, paddingVertical: 30 }}
+      >
+        <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 12, letterSpacing: 3 }}>GESCHAFFT</Text>
+        <Animated.Text style={[{ fontSize: 110 }, chest]}>🎁</Animated.Text>
+        <Text style={{ color: colors.text, fontFamily: font.handBold, fontSize: 32 }}>Der Schatz!</Text>
+        <Txt variant="small">antippen zum Öffnen</Txt>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={{ width, alignItems: 'center', gap: 16 }}>
+      <View style={{ height: 0, alignItems: 'center', zIndex: 3 }}>
+        <HeartBurst fire color="#f2b33d" />
+      </View>
+      <LetterPaper heading="Dein Schatz 🎁" text={final.text || ' '} photo={final.photo} voice={final.voice} voiceSec={final.voiceSec} sign={from} width={width} accent="#b8863b" />
+      {final.nav ? <HuntNavigator nav={final.nav} /> : null}
+      <Animated.View entering={FadeIn.delay(600)} style={{ flexDirection: 'row', gap: 18 }}>
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>✓ {progress.solvedAt.length} Stationen</Text>
+        {mins ? <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>⏱ {mins < 120 ? `${mins} Min.` : `${Math.round(mins / 60)} Std.`}</Text> : null}
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>💡 {progress.hints} Hinweise</Text>
+      </Animated.View>
+    </View>
+  );
+}
+

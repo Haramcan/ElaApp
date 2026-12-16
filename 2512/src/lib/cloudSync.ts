@@ -62,6 +62,15 @@ function describeNews(before: AppData, after: AppData): { title?: string; body: 
 
   // das Persönlichste zuerst als Überschrift
   if (hearts) return { title: `${partner} denkt an dich 💭`, body: hearts > 1 ? `${hearts}× an dich gedacht` : 'Tipp, um zurückzudenken 💞' };
+  // Schatzsuche: der Ersteller sieht, wie weit es ist
+  for (const h of after.hunts ?? []) {
+    if (!me || h.from !== me) continue;
+    const p = h.progress?.version === h.version ? h.progress : undefined;
+    const old = before.hunts?.find((x) => x.id === h.id)?.progress;
+    const was = old?.version === h.version ? old.step : 0;
+    if (p?.finishedAt && was < h.count) return { title: `${partner} hat den Schatz gefunden! 🎁`, body: `Alle ${h.count} Stationen geschafft – mit ${p.hints} Hinweisen.` };
+    if (p && p.step > was) return { title: `${partner} hat Station ${p.step} gelöst 🗺️`, body: `Noch ${h.count - p.step} bis zum Schatz.` };
+  }
   const oldMails = had(before.mails);
   const mails = (after.mails ?? []).filter((x) => !oldMails.has(x.id) && (!me || x.to === me)).length;
   if (mails) return { title: `Post von ${partner} 📬`, body: mails > 1 ? `${mails} neue Briefe im Briefkasten` : 'Ein neuer Brief liegt im Briefkasten' };
