@@ -36,7 +36,7 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
 
   const done = progress.step >= hunt.count;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40, alignItems: 'center' }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40, alignItems: 'center' }} keyboardShouldPersistTaps="handled">
       {test ? (
         <View style={{ backgroundColor: '#f2b33d', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
           <Text style={{ color: '#2a1c1e', fontFamily: font.sansSemi, fontSize: 12 }}>TESTLAUF – wird nicht gespeichert</Text>

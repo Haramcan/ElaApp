@@ -106,7 +106,16 @@ export function HuntNavigator({ nav, onArrive }: { nav: HuntNav; onArrive?: () =
           <Text style={{ color: w!.color, fontFamily: font.handBold, fontSize: 30 }}>{w!.label}</Text>
           {!there ? <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 22 }}>noch {formatDistance(dist)}</Text> : <Text style={{ color: colors.text, fontFamily: font.sans, fontSize: 14, textAlign: 'center' }}>Schau dich genau um – hier ist etwas versteckt.</Text>}
           {heading == null && !there ? <Text style={{ color: colors.faint, fontFamily: font.sans, fontSize: 11.5, textAlign: 'center' }}>Ohne Kompass zeigt der Pfeil Richtung Norden-oben.</Text> : null}
-          {pos && pos.acc > 30 ? <Text style={{ color: colors.faint, fontFamily: font.sans, fontSize: 11.5 }}>GPS ungenau (±{Math.round(pos.acc)} m) – kurz ins Freie gehen</Text> : null}
+          {pos && pos.acc > 500 ? (
+            <Pressable onPress={openAppSettings} style={{ alignItems: 'center', gap: 2 }}>
+              <Text style={{ color: colors.danger, fontFamily: font.sansMedium, fontSize: 12.5, textAlign: 'center' }}>Standort sehr ungenau (±{formatDistance(pos.acc)})</Text>
+              <Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 12.5, textAlign: 'center' }}>
+                {Platform.OS === 'ios' ? '„Genauer Standort“ einschalten: Einstellungen → 2512 → Standort' : '„Genauen Standort verwenden“ in den App-Einstellungen einschalten'}
+              </Text>
+            </Pressable>
+          ) : pos && pos.acc > 30 ? (
+            <Text style={{ color: colors.faint, fontFamily: font.sans, fontSize: 11.5 }}>GPS ungenau (±{Math.round(pos.acc)} m) – kurz ins Freie gehen</Text>
+          ) : null}
         </>
       )}
       <Pressable onPress={() => openInMaps(nav)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1, marginTop: 4 })}>

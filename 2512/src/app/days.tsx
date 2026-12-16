@@ -68,7 +68,7 @@ export default function Days() {
   return (
     <View style={{ flex: 1 }}>
       <PageBackground page="plans" />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: insets.bottom + 40 }}>
         <Txt variant="small">Geburtstage, der erste Kuss, euer Kennenlerntag … mit Countdown und – wenn Benachrichtigungen an sind – einer Erinnerung drei Tage vorher und am Tag selbst.</Txt>
         <Button title="Tag hinzufügen" icon="add" onPress={() => open()} />
         {list.length ? (
@@ -102,7 +102,7 @@ export default function Days() {
       <Modal visible={!!draft} animationType="slide" transparent onRequestClose={() => setDraft(null)}>
         <Pressable onPress={() => setDraft(null)} style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%' }}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Txt variant="h2" style={{ flex: 1 }}>{draft?.id ? 'Tag bearbeiten' : 'Neuer Tag'}</Txt>
               <IconButton icon="close" onPress={() => setDraft(null)} label="Schließen" />

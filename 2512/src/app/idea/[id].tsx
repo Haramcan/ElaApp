@@ -122,7 +122,7 @@ export default function IdeaDetail() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name={info.icon} size={16} color={colors.muted} />
         <Txt variant="label">{info.label}{idea.done ? ' · erledigt ✓' : ''}</Txt>

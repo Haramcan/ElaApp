@@ -66,6 +66,23 @@ const ask = (title: string, text: string, ok: string) =>
     ], { cancelable: true, onDismiss: () => resolve(false) });
   });
 
+/**
+ * Benachrichtigungen anbieten (z. B. nach dem Willkommensbrief): sonst merkt man nicht,
+ * wenn Post kommt, jemand an einen denkt oder die Schatzsuche startet.
+ */
+export async function offerNotifications(alreadyOn: boolean, partner: string, enable: () => void) {
+  if (alreadyOn || Platform.OS === 'web') return;
+  const go = await ask('Benachrichtigungen einschalten?', `Damit du merkst, wenn ${partner} dir einen Brief schreibt, an dich denkt oder eine Überraschung wartet. Gleich fragt dein Handy – tippe auf „Erlauben“.`, 'Einschalten');
+  if (!go) return;
+  const { requestNotificationPermission } = await import('./notifications');
+  if (await requestNotificationPermission()) {
+    enable();
+    return;
+  }
+  const open = await ask('Benachrichtigungen sind aus', Platform.OS === 'ios' ? 'Einstellungen → 2512 → Mitteilungen → „Mitteilungen erlauben“' : 'Einstellungen → Apps → 2512 → Benachrichtigungen', 'Einstellungen öffnen');
+  if (open) openAppSettings();
+}
+
 export function openAppSettings() {
   void Linking.openSettings();
 }

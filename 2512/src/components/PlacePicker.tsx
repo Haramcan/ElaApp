@@ -89,7 +89,7 @@ export function PlaceSearchModal({ visible, initial, onClose, onPick, onClear }:
           <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 15.5 }}>Aktuellen Standort nehmen</Text>
         </Pressable>
         {error ? <Txt variant="small" color={colors.danger}>{error}</Txt> : null}
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingBottom: insets.bottom + 20 }}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingBottom: insets.bottom + 20 }}>
           {(q.trim().length >= 2 ? results : []).map((p, i) => (
             <Pressable key={`${p.label}-${i}`} onPress={() => onPick(p)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="location-outline" size={19} color={colors.muted} />

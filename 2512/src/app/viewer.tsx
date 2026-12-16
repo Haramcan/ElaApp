@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { FlatList, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '../components/ui';
@@ -24,7 +25,7 @@ export default function Viewer() {
   if (!memory) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000' }}>
       <FlatList
         data={memory.photos}
         horizontal
@@ -45,6 +46,6 @@ export default function Viewer() {
         </View>
         <View style={{ width: 42 }} />
       </View>
-    </View>
+    </GestureHandlerRootView>
   );
 }

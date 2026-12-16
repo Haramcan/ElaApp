@@ -5,6 +5,8 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSha
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
+import { offerNotifications } from '../lib/permissions';
+import { DEFAULT_NOTIFY } from '../lib/types';
 import { File } from 'expo-file-system';
 
 import { mediaDir, WEB } from '../lib/storage';
@@ -42,6 +44,7 @@ const WINE = ['#2a1218', '#4a1d2a', '#6b2a3a'] as const;
 /** zeigt den Willkommensbrief, wenn er für dieses Handy ist und noch nicht geöffnet wurde */
 export function WelcomeHost() {
   const { data, markWelcomeSeen, updateSettings } = useStore();
+  const people = usePeople();
   const [preview, setPreview] = useState<Welcome | null>(null);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
@@ -72,8 +75,13 @@ export function WelcomeHost() {
       onIsMe={() => updateSettings({ me: show.to })}
       onNotMe={() => setDismissed(true)}
       onDone={() => {
-        if (preview) setPreview(null);
-        else markWelcomeSeen();
+        if (preview) {
+          setPreview(null);
+          return;
+        }
+        markWelcomeSeen();
+        // danach einmal anbieten, Benachrichtigungen einzuschalten
+        setTimeout(() => void offerNotifications(!!data.settings.notify?.enabled, people[show.from], () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })), 1500);
       }}
     />
   );

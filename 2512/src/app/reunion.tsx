@@ -30,7 +30,7 @@ export default function ReunionScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <Txt variant="small">Der Countdown erscheint auf der Startseite – bei euch beiden, sobald ihr abgeglichen habt.</Txt>
       <DateField label="Wann?" value={date} onChange={setDate} />
       {past ? <Txt variant="small" color={colors.danger}>Das Datum liegt in der Vergangenheit.</Txt> : null}

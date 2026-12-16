@@ -57,7 +57,7 @@ export default function EggEdit() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 60 }} keyboardShouldPersistTaps="handled">
       <Txt variant="small">Alles hier ist für {to}. Die festen Geheimnisse (z. B. 7× auf „2512“ tippen) gibt es schon – hier kommen deine eigenen dazu.</Txt>
       {live ? <Txt variant="small">Zuletzt versteckt: {new Date(live.updatedAt).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{d.updatedAt > live.updatedAt + 1500 ? ' · Änderungen noch nicht versteckt' : ''}</Txt> : null}
 

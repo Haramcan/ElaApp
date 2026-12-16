@@ -108,7 +108,7 @@ export default function HuntEdit() {
   const qrStations = d.stations.map((s, i) => ({ s, i })).filter((x) => x.s.answer === 'qr');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 60 }} keyboardShouldPersistTaps="handled">
       {live ? (
         <View style={{ backgroundColor: colors.cardAlt, borderRadius: radius.lg, padding: 16, gap: 4 }}>
           <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 2 }}>LIVE BEI {people[d.to].toUpperCase()}</Text>

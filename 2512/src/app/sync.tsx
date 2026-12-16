@@ -115,7 +115,7 @@ export default function SyncScreen() {
 
   if (!canScan) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
         <CloudCard />
         <View style={{ alignItems: 'center', padding: 20, gap: 10 }}>
           <Ionicons name="wifi-outline" size={36} color={colors.faint} />
@@ -140,7 +140,7 @@ export default function SyncScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}>
       {mode === 'choose' ? (
         <>
           <CloudCard onScan={() => void scan()} />

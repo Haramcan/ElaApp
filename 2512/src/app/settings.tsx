@@ -7,6 +7,7 @@ import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../components/DatePicker';
+import { openAppSettings } from '../lib/permissions';
 import { PermissionsCard } from '../components/PermissionsCard';
 import { Button, Card, Field, Txt } from '../components/ui';
 import { checkNow, restartIntoUpdate, updateDate, updatesAvailable } from '../lib/appUpdate';
@@ -48,7 +49,11 @@ export default function Settings() {
 
   const setNotify = async (patch: Partial<NotifySettings>) => {
     if (patch.enabled && !(await requestNotificationPermission())) {
-      notify('Benachrichtigungen', 'Bitte erlaube Benachrichtigungen für 2512 in den Handy-Einstellungen.');
+      if (Platform.OS === 'web') return;
+      Alert.alert('Benachrichtigungen sind aus', Platform.OS === 'ios' ? 'Einstellungen → 2512 → Mitteilungen → „Mitteilungen erlauben“' : 'Einstellungen → Apps → 2512 → Benachrichtigungen', [
+        { text: 'Später', style: 'cancel' },
+        { text: 'Einstellungen öffnen', onPress: openAppSettings },
+      ]);
       return;
     }
     updateSettings({ notify: { ...nfy, ...patch } });
@@ -88,7 +93,7 @@ export default function Settings() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <Card style={{ gap: 14 }}>
         <Txt variant="h2">Ihr zwei</Txt>
         <View style={{ flexDirection: 'row', gap: 10 }}>

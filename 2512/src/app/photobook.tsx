@@ -84,7 +84,7 @@ export default function Photobook() {
   const toggle = (id: string) => set({ excluded: excluded.has(id) ? [...excluded].filter((x) => x !== id) : [...excluded, id] });
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <Txt variant="small">Alles, was ihr eingetragen habt – Erinnerungen, Reisen, eure Antworten und wichtigen Tage – als gestaltetes Buch. Als PDF zum Drucken bei einer Druckerei, zum Verschenken oder Aufheben.</Txt>
 
       {/* cover preview */}
@@ -190,7 +190,7 @@ export default function Photobook() {
             <Txt variant="h2" style={{ flex: 1 }}>Erinnerungen & Kapitel</Txt>
             <IconButton icon="close" onPress={() => setChoose(false)} label="Schließen" />
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 14 }} keyboardShouldPersistTaps="handled">
             {years.map((y) => (
               <View key={y} style={{ gap: 8 }}>
                 <Text style={{ color: colors.primary, fontFamily: font.serif, fontSize: 28 }}>{y}</Text>

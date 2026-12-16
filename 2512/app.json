@@ -31,9 +31,9 @@
       "bundleIdentifier": "com.app2512.erinnerungen",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "2512 speichert eure Fotos zu den Erinnerungen.",
-        "NSCameraUsageDescription": "2512 nimmt Fotos für eure Erinnerungen auf.",
+        "NSCameraUsageDescription": "2512 nutzt die Kamera für Fotos und zum Scannen von QR-Codes (Abgleich & Schatzsuche).",
         "NSMicrophoneUsageDescription": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf.",
-        "NSLocationWhenInUseUsageDescription": "2512 speichert den Ort eurer Erinnerung auf der Karte.",
+        "NSLocationWhenInUseUsageDescription": "2512 nutzt deinen Standort für Orte auf der Karte und den Kompass der Schatzsuche – nur während die App offen ist.",
         "NSFaceIDUsageDescription": "2512 schützt eure Erinnerungen mit Face ID.",
         "NSLocalNetworkUsageDescription": "2512 verbindet sich im WLAN direkt mit dem Handy deines Partners, um eure Erinnerungen abzugleichen.",
         "NSAppTransportSecurity": {
@@ -59,7 +59,7 @@
         "expo-image-picker",
         {
           "photosPermission": "2512 speichert eure Fotos zu den Erinnerungen.",
-          "cameraPermission": "2512 nimmt Fotos für eure Erinnerungen auf.",
+          "cameraPermission": "2512 nutzt die Kamera für Fotos und zum Scannen von QR-Codes (Abgleich & Schatzsuche).",
           "microphonePermission": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf."
         }
       ],
@@ -85,7 +85,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "2512 speichert den Ort eurer Erinnerung auf der Karte."
+          "locationWhenInUsePermission": "2512 nutzt deinen Standort für Orte auf der Karte und den Kompass der Schatzsuche – nur während die App offen ist."
         }
       ],
       [

@@ -72,7 +72,7 @@ export function TripCurrency({ currency, rates, onChange }: { currency?: string;
             <Txt variant="h2" style={{ flex: 1 }}>Währung vor Ort</Txt>
             <IconButton icon="close" onPress={() => setPick(false)} label="Schließen" />
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 6 }}>
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 6 }}>
             {currency ? (
               <Pressable onPress={() => { onChange(undefined); setPick(false); }} style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.card }}>
                 <Text style={{ color: colors.muted, fontFamily: font.sansMedium, fontSize: 15 }}>Keine (nur Euro)</Text>

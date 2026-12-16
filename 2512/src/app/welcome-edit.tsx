@@ -60,7 +60,7 @@ export default function WelcomeEdit() {
 
   const seen = w?.seenAt;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <Txt variant="small">
         Ein Brief, der sich als kleine Zeremonie öffnet – einmal, beim nächsten Öffnen der App auf dem anderen Handy (nach dem Abgleich). Perfekt fürs erste Mal 🎁
       </Txt>

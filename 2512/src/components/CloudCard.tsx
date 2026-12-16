@@ -6,6 +6,8 @@ import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { createCloud, joinCloud, leaveCloud, pairCode } from '../lib/cloud';
 import { runCloudSync, useCloud } from '../lib/cloudSync';
 import { cue } from '../lib/feedback';
+import { offerNotifications } from '../lib/permissions';
+import { DEFAULT_NOTIFY } from '../lib/types';
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { QrCode } from './QrCode';
@@ -24,7 +26,7 @@ function ago(t?: number): string {
 
 /** Online-Abgleich: einmal verbinden, danach geht alles von selbst */
 export function CloudCard({ onScan }: { onScan?: () => void }) {
-  const { data, mergeData } = useStore();
+  const { data, mergeData, updateSettings } = useStore();
   const { colors } = useTheme();
   const cloud = useCloud();
   const c = cloud.config;
@@ -36,9 +38,11 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
     void runCloudSync(deps, { quiet: true }).then(() => cue('chime', 'success'));
   };
 
+  const askNotify = () => setTimeout(() => void offerNotifications(!!data.settings.notify?.enabled, 'dein Schatz', () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })), 1200);
   const create = () => {
     createCloud();
     setShowCode(true);
+    askNotify();
     void runCloudSync(deps, { quiet: true });
   };
   const join = (text: string) => {
@@ -47,6 +51,7 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
       setPaste(null);
       cue('chime', 'success');
       void runCloudSync(deps, { quiet: true });
+      askNotify();
     } catch (e) {
       Alert.alert('Code', e instanceof Error ? e.message : String(e));
     }

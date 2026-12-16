@@ -47,7 +47,7 @@ export default function LetterNew() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8 }}>
         <Txt variant="label">Von</Txt>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

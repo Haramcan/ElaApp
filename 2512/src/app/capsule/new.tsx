@@ -93,7 +93,7 @@ export default function NewCapsule() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <Field label="Titel" value={title} onChangeText={setTitle} placeholder="z. B. Für unseren 2. Jahrestag" icon="gift-outline" />
       <Field label="Nachricht" value={message} onChangeText={setMessage} multiline placeholder="Was möchtest du eurem Zukunfts-Ich sagen?" icon="mail-outline" />
       <View style={{ gap: 8 }}>

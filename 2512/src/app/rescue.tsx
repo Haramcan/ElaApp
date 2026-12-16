@@ -115,7 +115,7 @@ export default function RescueScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 18, alignItems: 'center', paddingBottom: insets.bottom + 40 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 18, alignItems: 'center', paddingBottom: insets.bottom + 40 }}>
       <Txt variant="small" style={{ textAlign: 'center', maxWidth: 340 }}>
         Wenn ein Handy verloren geht oder kaputt ist, holt ihr mit dieser Karte alles zurück. Speichere sie dort, wo nur du rankommst – oder druck sie aus.
       </Txt>

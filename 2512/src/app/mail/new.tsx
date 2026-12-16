@@ -62,7 +62,7 @@ export default function MailNew() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {(['a', 'b'] as const).map((p) => (
           <Pressable key={p} onPress={() => setFrom(p)} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: from === p ? colors.text : colors.card }}>

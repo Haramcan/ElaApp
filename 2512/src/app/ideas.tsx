@@ -76,7 +76,7 @@ export default function Ideas() {
   return (
     <View style={{ flex: 1 }}>
     <PageBackground page="ideas" />
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 4 }}>
         {LISTS.map((l) => {
           const n = openCount(l.value);

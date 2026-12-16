@@ -35,7 +35,7 @@ export default function QuestionOfTheDay() {
   return (
     <View style={{ flex: 1 }}>
     <PageBackground page="question" />
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
       <View style={{ backgroundColor: colors.card, borderRadius: radius.xl, padding: 24, gap: 12 }}>
         <Text style={{ color: colors.primary, fontFamily: font.sansMedium, letterSpacing: 1.4, fontSize: 11.5 }}>FRAGE DES TAGES · {formatShort(today).toUpperCase()}</Text>
         <Text style={{ color: colors.text, fontSize: 27, fontFamily: font.serif, lineHeight: 34, letterSpacing: -0.3 }}>{question}</Text>
