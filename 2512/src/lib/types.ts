@@ -420,6 +420,10 @@ export interface HuntStation {
   hints: string[];
   /** shown after solving */
   found?: string;
+  /** photo shown after solving – e.g. a view towards the next spot */
+  foundPhoto?: string;
+  /** optional photo per hint (same index as hints), shown with the hint */
+  hintPhotos?: (string | null)[];
   /** with a place: the answer can only be entered there (default on) */
   onSite?: boolean;
 }

@@ -327,6 +327,32 @@ function NavFields({ nav, onChange, label, need }: { nav?: HuntNav; onChange: (n
   );
 }
 
+/** kleines Foto-Feld: Kamera oder Galerie, mit Löschen */
+function PhotoSlot({ name, size, title, onChange }: { name?: string; size: number; title: string; onChange: (n: string | undefined) => void }) {
+  const { colors } = useTheme();
+  const pick = async () => {
+    const src = await choosePhotoSource(title);
+    if (!src) return;
+    const [n] = await addPhotos(src, false);
+    if (n) onChange(n);
+  };
+  if (name) {
+    return (
+      <View>
+        <Image source={{ uri: photoUri(name) }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" />
+        <Pressable onPress={() => onChange(undefined)} hitSlop={8} style={{ position: 'absolute', top: -6, right: -6 }}>
+          <Ionicons name="close-circle" size={20} color={colors.text} />
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <Pressable onPress={() => void pick()} accessibilityLabel={title} style={({ pressed }) => ({ width: size, height: size, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <Ionicons name="camera-outline" size={size > 50 ? 24 : 18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }: { s: DraftStation; i: number; count: number; open: boolean; onToggle: () => void; onChange: (p: Partial<HuntStation>) => void; onMove: (by: number) => void; onRemove: () => void }) {
   const { colors } = useTheme();
   const type = TYPES.find((t) => t.v === s.answer)!;
@@ -380,17 +406,29 @@ function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }
           <View style={{ gap: 6 }}>
             <Txt variant="label">Hinweise (optional, werden nacheinander freigegeben)</Txt>
             {[0, 1, 2].map((n) => (
-              <TextInput
-                key={n}
-                value={s.hints[n] ?? ''}
-                onChangeText={(t) => onChange({ hints: [0, 1, 2].map((k) => (k === n ? t : (s.hints[k] ?? ''))) })}
-                placeholder={['Kleiner Schubs …', 'Deutlicher …', 'Fast die Lösung …'][n]}
-                placeholderTextColor={colors.faint}
-                style={{ backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontFamily: font.sans, fontSize: 14 }}
-              />
+              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TextInput
+                  value={s.hints[n] ?? ''}
+                  onChangeText={(t) => onChange({ hints: [0, 1, 2].map((k) => (k === n ? t : (s.hints[k] ?? ''))) })}
+                  placeholder={['Kleiner Schubs …', 'Deutlicher …', 'Fast die Lösung …'][n]}
+                  placeholderTextColor={colors.faint}
+                  style={{ flex: 1, backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontFamily: font.sans, fontSize: 14 }}
+                />
+                <PhotoSlot
+                  name={s.hintPhotos?.[n] ?? undefined}
+                  size={42}
+                  title={`Foto zu Hinweis ${n + 1}`}
+                  onChange={(photo) => onChange({ hintPhotos: [0, 1, 2].map((k) => (k === n ? (photo ?? null) : (s.hintPhotos?.[k] ?? null))) })}
+                />
+              </View>
             ))}
+            <Txt variant="small">📷 Foto zu einem Hinweis, z. B. vom Ast mit der Schleife – erscheint erst, wenn sie den Hinweis nimmt.</Txt>
           </View>
           <Field label="Nach dem Lösen (optional)" value={s.found ?? ''} onChange={(found) => onChange({ found: found || undefined })} placeholder="z. B. Genau! Und jetzt schau unter die Bank 😉" multiline />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <PhotoSlot name={s.foundPhoto} size={64} title="Foto nach dem Lösen" onChange={(foundPhoto) => onChange({ foundPhoto })} />
+            <Txt variant="small" style={{ flex: 1 }}>Foto nach dem Lösen – z. B. vom nächsten Versteck aus umgedreht fotografiert, damit sie weiß, wohin es geht.</Txt>
+          </View>
 
           <View style={{ gap: 6 }}>
             <Txt variant="label">Öffnet frühestens (optional)</Txt>

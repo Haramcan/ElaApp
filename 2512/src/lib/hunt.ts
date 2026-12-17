@@ -147,6 +147,10 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
     if (s.photo) media.push({ folder: 'photos', name: s.photo });
     if (s.voice) media.push({ folder: 'audio', name: s.voice });
   }
+  for (const s of d.stations) {
+    if (s.foundPhoto) media.push({ folder: 'photos', name: s.foundPhoto });
+    for (const h of s.hintPhotos ?? []) if (h) media.push({ folder: 'photos', name: h });
+  }
   return { id: d.id, version, title: d.title.trim() || 'Schatzsuche', intro: d.intro.trim() || undefined, from: d.from, to: d.to, startsAt: d.startsAt, count: d.stations.length, boxes, wraps, media, createdAt: version, updatedAt: version };
 }
 

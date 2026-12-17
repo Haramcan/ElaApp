@@ -220,7 +220,8 @@ function StationView({ station, index, count, width, shown, onHint, onAnswer }: 
     );
   }
 
-  const hints = station.hints.filter((x) => x.trim());
+  // Hinweise mit Text und/oder Foto – in ihrer Reihenfolge
+  const hints = [0, 1, 2].map((i) => ({ text: (station.hints[i] ?? '').trim(), photo: station.hintPhotos?.[i] ?? undefined })).filter((h) => h.text || h.photo);
   return (
     <Animated.View entering={FadeInDown.duration(500)} style={{ width, gap: 14 }}>
       <View style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 22, gap: 12, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
@@ -251,9 +252,12 @@ function StationView({ station, index, count, width, shown, onHint, onAnswer }: 
       {hints.length ? (
         <View style={{ gap: 8 }}>
           {hints.slice(0, shown).map((h, i) => (
-            <Animated.View key={i} entering={FadeIn} style={{ flexDirection: 'row', gap: 10, backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 12 }}>
-              <Text style={{ fontSize: 16 }}>💡</Text>
-              <Text style={{ flex: 1, color: colors.text, fontFamily: font.sans, fontSize: 14.5 }}>{h}</Text>
+            <Animated.View key={i} entering={FadeIn} style={{ gap: 10, backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontSize: 16 }}>💡</Text>
+                <Text style={{ flex: 1, color: colors.text, fontFamily: font.sans, fontSize: 14.5 }}>{h.text || `Hinweis ${i + 1}: Schau dir das Foto genau an 👀`}</Text>
+              </View>
+              {h.photo ? <Image source={{ uri: photoUri(h.photo) }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} contentFit="cover" transition={300} /> : null}
             </Animated.View>
           ))}
           {shown < hints.length ? (
@@ -441,9 +445,14 @@ function Solved({ station, width, last, onNext }: { station: HuntStation; width:
       <Animated.Text entering={FadeInDown.delay(250)} style={{ color: colors.text, fontFamily: font.handBold, fontSize: 40 }}>
         Richtig!
       </Animated.Text>
-      {station.found?.trim() ? (
-        <Animated.View entering={FadeInDown.delay(450)} style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 18, alignSelf: 'stretch' }}>
-          <Text style={{ color: '#3b2a26', fontFamily: font.hand, fontSize: 23, lineHeight: 29, textAlign: 'center' }}>{station.found.trim()}</Text>
+      {station.found?.trim() || station.foundPhoto ? (
+        <Animated.View entering={FadeInDown.delay(450)} style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 18, alignSelf: 'stretch', gap: 12 }}>
+          {station.found?.trim() ? <Text style={{ color: '#3b2a26', fontFamily: font.hand, fontSize: 23, lineHeight: 29, textAlign: 'center' }}>{station.found.trim()}</Text> : null}
+          {station.foundPhoto ? (
+            <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 8, paddingBottom: 22, transform: [{ rotate: '1.5deg' }], elevation: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6 }}>
+              <Image source={{ uri: photoUri(station.foundPhoto) }} style={{ width: width * 0.68, height: width * 0.68 }} contentFit="cover" transition={300} />
+            </View>
+          ) : null}
         </Animated.View>
       ) : null}
       <Animated.View entering={FadeIn.delay(700)} style={{ alignSelf: 'stretch' }}>
