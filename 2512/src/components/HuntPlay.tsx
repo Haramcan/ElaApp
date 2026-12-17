@@ -285,6 +285,7 @@ function AnswerBox({ station, onAnswer, arrived }: { station: HuntStation; onAns
   const [tries, setTries] = useState(0);
   const [scan, setScan] = useState(false);
   const [cal, setCal] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
   const shake = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
@@ -298,6 +299,24 @@ function AnswerBox({ station, onAnswer, arrived }: { station: HuntStation; onAns
     setTries((n) => n + 1);
     shake.set(withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withSpring(0)));
   };
+
+  // "Lösung erst vor Ort": Antwortfeld erst am Ort – mit Notausgang, falls das GPS spinnt
+  if (station.answer !== 'none' && station.nav && station.onSite !== false && !arrived && !unlocked) {
+    const skip = () => {
+      if (Platform.OS === 'web') return setUnlocked(true);
+      Alert.alert('Wirklich schon da?', 'Nur nehmen, wenn das GPS spinnt – sonst ist das geschummelt 😉', [{ text: 'Abbrechen', style: 'cancel' }, { text: 'Ich bin da', onPress: () => setUnlocked(true) }]);
+    };
+    return (
+      <View style={{ gap: 8, alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: radius.lg, padding: 16 }}>
+        <Text style={{ fontSize: 26 }}>🔒</Text>
+        <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15, textAlign: 'center' }}>Die Lösung kannst du erst vor Ort eingeben</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13.5, textAlign: 'center' }}>Überleg schon mal – und folge dem Kompass. Sobald du da bist, geht das Antwortfeld auf.</Text>
+        <Pressable onPress={skip} hitSlop={6} style={{ marginTop: 4 }}>
+          <Text style={{ color: colors.faint, fontFamily: font.sans, fontSize: 12.5 }}>GPS spinnt? Ich bin schon da</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (station.answer === 'none') {
     // mit Ort: erst am Versteck – für GPS-Ausfälle gibt es einen Notausgang mit Rückfrage

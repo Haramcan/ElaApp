@@ -420,6 +420,8 @@ export interface HuntStation {
   hints: string[];
   /** shown after solving */
   found?: string;
+  /** with a place: the answer can only be entered there (default on) */
+  onSite?: boolean;
 }
 
 export interface HuntFinal {

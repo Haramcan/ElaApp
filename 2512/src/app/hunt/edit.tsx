@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import makeQr from 'qrcode-generator';
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../../components/DatePicker';
@@ -17,12 +17,12 @@ import { Button, Txt } from '../../components/ui';
 import { VoicePlayer, VoiceRecorder } from '../../components/Voice';
 import { dateKey } from '../../lib/date';
 import { cue } from '../../lib/feedback';
-import { draftProblems, loadDraft, newDraft, newSecret, newStation, parseCoords, progressOf, qrPayload, saveDraft, sealDraft, type HuntDraft } from '../../lib/hunt';
+import { draftProblems, parseTemplate, type DraftStation, loadDraft, newDraft, newSecret, newStation, parseCoords, progressOf, qrPayload, saveDraft, sealDraft, type HuntDraft } from '../../lib/hunt';
 import { choosePhotoSource } from '../../lib/photoSource';
 import { addPhotos, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
-import type { HuntAnswer, HuntFinal, HuntNav, HuntStation } from '../../lib/types';
+import type { HuntAnswer, HuntNav, HuntStation } from '../../lib/types';
 import { ensurePermission } from '../../lib/permissions';
 
 const nowMs = () => Date.now();
@@ -61,6 +61,7 @@ export default function HuntEdit() {
   const me = data.settings.me ?? 'a';
   const [d, setD] = useState<HuntDraft>(() => loadDraft() ?? newDraft(me, me === 'a' ? 'b' : 'a'));
   const [open, setOpen] = useState<number | 'final' | null>(0);
+  const [importing, setImporting] = useState<string | null>(null);
 
   // Entwurf laufend sichern
   useEffect(() => {
@@ -119,6 +120,37 @@ export default function HuntEdit() {
           {d.published !== live.version || d.updatedAt > live.version + 2000 ? <Txt variant="small" color={colors.danger}>Es gibt Änderungen, die noch nicht veröffentlicht sind.</Txt> : null}
         </View>
       ) : null}
+
+      <Pressable onPress={() => setImporting('')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+        <Ionicons name="clipboard-outline" size={20} color={colors.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 14.5 }}>Vorlage einfügen</Text>
+          <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>Eine fertige Schatzsuche als Text – Stationen, Rätsel & Hinweise sind dann angelegt</Text>
+        </View>
+      </Pressable>
+      <Modal visible={importing !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setImporting(null)}>
+        <View style={{ flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 28, gap: 12 }}>
+          <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 24 }}>Vorlage einfügen</Text>
+          <Txt variant="small">Den ganzen Vorlage-Text hier einfügen. Achtung: Die Stationen im Entwurf werden ersetzt.</Txt>
+          <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder='{ "vorlage": "2512", … }' placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, color: colors.text, fontFamily: font.sans, fontSize: 12.5, textAlignVertical: 'top' }} />
+          <Button
+            title="Übernehmen"
+            disabled={!importing?.trim()}
+            onPress={() => {
+              const next = parseTemplate(importing ?? '', d);
+              if (!next) {
+                Alert.alert('Vorlage', 'Das ist keine gültige 2512-Vorlage. Bitte den ganzen Text einfügen – von { bis }.');
+                return;
+              }
+              setD(next);
+              setImporting(null);
+              setOpen(0);
+              cue('chime', 'success');
+            }}
+          />
+          <Button title="Abbrechen" variant="ghost" onPress={() => setImporting(null)} />
+        </View>
+      </Modal>
 
       <Field label="Titel" value={d.title} onChange={(title) => set({ title })} placeholder="Die große Schatzsuche" />
       <Field label="Begrüßung (zeigt sich am Anfang)" value={d.intro} onChange={(intro) => set({ intro })} placeholder="Bereit für ein Abenteuer? Folge den Hinweisen …" multiline />
@@ -222,7 +254,7 @@ function MediaFields({ photo, voice, voiceSec, onChange }: { photo?: string; voi
 }
 
 /** Ort fürs Versteck: aktueller Standort oder eingefügte Koordinaten */
-function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: HuntNav | undefined) => void; label: string }) {
+function NavFields({ nav, onChange, label, need }: { nav?: HuntNav; onChange: (n: HuntNav | undefined) => void; label: string; need?: { radius: number; label?: string } }) {
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
   const [paste, setPaste] = useState('');
@@ -231,7 +263,7 @@ function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: Hunt
     try {
       if (!(await ensurePermission('standort'))) return;
       const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
-      onChange({ lat: l.coords.latitude, lng: l.coords.longitude, radius: nav?.radius ?? 20, label: nav?.label });
+      onChange({ lat: l.coords.latitude, lng: l.coords.longitude, radius: nav?.radius ?? need?.radius ?? 20, label: nav?.label ?? need?.label });
       cue('pop', 'success');
       if ((l.coords.accuracy ?? 0) > 25 && Platform.OS !== 'web') Alert.alert('GPS ungenau', `Genauigkeit ±${Math.round(l.coords.accuracy ?? 0)} m. Am besten draußen nochmal tippen oder den Radius größer machen.`);
     } catch (e) {
@@ -269,6 +301,12 @@ function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: Hunt
         </View>
       ) : (
         <>
+          {need ? (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 10 }}>
+              <Text style={{ fontSize: 16 }}>📍</Text>
+              <Text style={{ flex: 1, color: colors.text, fontFamily: font.sansMedium, fontSize: 13 }}>Ort noch vor Ort übernehmen{need.label ? `: ${need.label}` : ''} (Radius {need.radius} m)</Text>
+            </View>
+          ) : null}
           <Button title={busy ? 'Suche Standort …' : 'Hier bin ich – Standort übernehmen'} icon="navigate-outline" variant="secondary" loading={busy} disabled={busy} onPress={() => void here()} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput value={paste} onChangeText={setPaste} placeholder="oder Koordinaten / Maps-Link einfügen" placeholderTextColor={colors.faint} autoCapitalize="none" style={{ flex: 1, backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontFamily: font.sans, fontSize: 13.5 }} />
@@ -278,7 +316,7 @@ function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: Hunt
               disabled={!parseCoords(paste)}
               onPress={() => {
                 const c = parseCoords(paste);
-                if (c) onChange({ ...c, radius: 20 });
+                if (c) onChange({ ...c, radius: need?.radius ?? 20, label: need?.label });
                 setPaste('');
               }}
             />
@@ -289,7 +327,7 @@ function NavFields({ nav, onChange, label }: { nav?: HuntNav; onChange: (n: Hunt
   );
 }
 
-function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }: { s: HuntStation; i: number; count: number; open: boolean; onToggle: () => void; onChange: (p: Partial<HuntStation>) => void; onMove: (by: number) => void; onRemove: () => void }) {
+function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }: { s: DraftStation; i: number; count: number; open: boolean; onToggle: () => void; onChange: (p: Partial<HuntStation>) => void; onMove: (by: number) => void; onRemove: () => void }) {
   const { colors } = useTheme();
   const type = TYPES.find((t) => t.v === s.answer)!;
   return (
@@ -315,7 +353,16 @@ function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }
         <View style={{ padding: 14, paddingTop: 0, gap: 14 }}>
           <Field label="Aufgabe / Rätsel" value={s.prompt} onChange={(prompt) => onChange({ prompt })} placeholder="z. B. Wo haben wir uns das erste Mal geküsst? Dort wartet etwas auf dich …" multiline />
           <MediaFields photo={s.photo} voice={s.voice} voiceSec={s.voiceSec} onChange={onChange} />
-          <NavFields nav={s.nav} onChange={(nav) => onChange({ nav })} label="Ort im echten Leben (optional)" />
+          <NavFields nav={s.nav} need={s.needsPlace} onChange={(nav) => onChange({ nav, needsPlace: nav ? undefined : s.needsPlace } as Partial<DraftStation>)} label="Ort im echten Leben (optional)" />
+          {s.nav && s.answer !== 'none' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 14 }}>Lösung erst vor Ort</Text>
+                <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12 }}>Das Antwortfeld geht erst auf, wenn sie dort ist</Text>
+              </View>
+              <Switch value={s.onSite !== false} onValueChange={(v) => onChange({ onSite: v })} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
+            </View>
+          ) : null}
 
           <View style={{ gap: 8 }}>
             <Txt variant="label">Lösung</Txt>
@@ -423,7 +470,7 @@ function AnswerFields({ s, onChange }: { s: HuntStation; onChange: (p: Partial<H
   );
 }
 
-function FinalCard({ f, open, onToggle, onChange }: { f: HuntFinal; open: boolean; onToggle: () => void; onChange: (p: Partial<HuntFinal>) => void }) {
+function FinalCard({ f, open, onToggle, onChange }: { f: HuntDraft['final']; open: boolean; onToggle: () => void; onChange: (p: Partial<HuntDraft['final']>) => void }) {
   const { colors } = useTheme();
   return (
     <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1.5, borderColor: '#d9b46a' }}>
@@ -438,7 +485,7 @@ function FinalCard({ f, open, onToggle, onChange }: { f: HuntFinal; open: boolea
         <View style={{ padding: 14, paddingTop: 0, gap: 14 }}>
           <Field label="Brief zum Schatz" value={f.text} onChange={(text) => onChange({ text })} placeholder="Du hast es geschafft! Dein Geschenk liegt …" multiline />
           <MediaFields photo={f.photo} voice={f.voice} voiceSec={f.voiceSec} onChange={onChange} />
-          <NavFields nav={f.nav} onChange={(nav) => onChange({ nav })} label="Ort des Geschenks (optional)" />
+          <NavFields nav={f.nav} need={f.needsPlace} onChange={(nav) => onChange({ nav, needsPlace: nav ? undefined : f.needsPlace })} label="Ort des Geschenks (optional)" />
         </View>
       ) : null}
     </View>

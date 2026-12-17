@@ -52,6 +52,9 @@ function open<T>(key: Uint8Array, box: string): T | null {
 
 // ---------- Entwurf (nur auf diesem Handy)
 
+/** Station im Entwurf: kann sich merken, dass der Ort noch vor Ort übernommen werden muss */
+export type DraftStation = HuntStation & { needsPlace?: { radius: number; label?: string } };
+
 export interface HuntDraft {
   id: string;
   title: string;
@@ -59,8 +62,8 @@ export interface HuntDraft {
   to: Person;
   from: Person;
   startsAt: number;
-  stations: HuntStation[];
-  final: HuntFinal;
+  stations: DraftStation[];
+  final: HuntFinal & { needsPlace?: { radius: number; label?: string } };
   /** version of the last publish */
   published?: number;
   updatedAt: number;
@@ -119,6 +122,8 @@ export function draftProblems(d: HuntDraft): string[] {
     const n = `Station ${i + 1}`;
     if (!s.prompt.trim() && !s.photo && !s.voice) out.push(`${n}: Aufgabe fehlt.`);
     if (s.answer !== 'none' && !s.answers.some((a) => normalize(s.answer, a))) out.push(`${n}: Lösung fehlt.`);
+    if (s.needsPlace && !s.nav) out.push(`${n}: Ort noch vor Ort übernehmen${s.needsPlace.label ? ` („${s.needsPlace.label}“)` : ''}.`);
+    if (/\[[^\]]+\]/.test([s.prompt, ...s.hints, s.found ?? ''].join(' '))) out.push(`${n}: Platzhalter in [eckigen Klammern] noch ersetzen.`);
   });
   if (!d.final.text.trim() && !d.final.photo) out.push('Das Finale braucht einen Text oder ein Foto.');
   return out;
@@ -128,8 +133,11 @@ export function draftProblems(d: HuntDraft): string[] {
 export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
   const keys: Uint8Array[] = [firstKey(d.id, version)];
   for (let i = 0; i < d.stations.length; i++) keys.push(randomBytes(32));
-  const boxes: string[] = d.stations.map((s, i) => seal(keys[i], s));
-  boxes.push(seal(keys[d.stations.length], d.final));
+  // Entwurfs-Notizen nicht mitverschlüsseln
+  const clean = ({ needsPlace: _n, ...s }: DraftStation) => s;
+  const boxes: string[] = d.stations.map((s, i) => seal(keys[i], clean(s)));
+  const { needsPlace: _f, ...final } = d.final;
+  boxes.push(seal(keys[d.stations.length], final));
   const wraps = d.stations.map((s, i) => {
     const variants = s.answer === 'none' ? [''] : [...new Set(s.answers.map((a) => normalize(s.answer, a)).filter(Boolean))];
     return variants.map((a) => toB64(encrypt(answerKey(keys[i], a), keys[i + 1])));
@@ -140,6 +148,58 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
     if (s.voice) media.push({ folder: 'audio', name: s.voice });
   }
   return { id: d.id, version, title: d.title.trim() || 'Schatzsuche', intro: d.intro.trim() || undefined, from: d.from, to: d.to, startsAt: d.startsAt, count: d.stations.length, boxes, wraps, media, createdAt: version, updatedAt: version };
+}
+
+// ---------- Vorlagen (als Text einfügen)
+
+interface TemplateStation {
+  prompt?: string;
+  answer?: HuntAnswer;
+  answers?: string[];
+  hints?: string[];
+  found?: string;
+  onSite?: boolean;
+  /** Ort: mit Koordinaten – oder nur Radius/Beschreibung, dann vor Ort übernehmen */
+  place?: { lat?: number; lng?: number; radius?: number; label?: string };
+}
+
+/** liest eine Vorlage ("2512-vorlage") – null, wenn der Text keine ist */
+export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end < start) return null;
+  let t: { vorlage?: string; title?: string; intro?: string; stations?: TemplateStation[]; final?: { text?: string; place?: TemplateStation['place'] } };
+  try {
+    t = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (t.vorlage !== '2512' || !Array.isArray(t.stations) || !t.stations.length) return null;
+  const TYPES: HuntAnswer[] = ['text', 'number', 'date', 'qr', 'none'];
+  const navOf = (p?: TemplateStation['place']) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? { lat: p.lat, lng: p.lng, radius: p.radius ?? 30, label: p.label } : undefined);
+  const needOf = (p?: TemplateStation['place']) => (p && !navOf(p) ? { radius: p.radius ?? 30, label: p.label } : undefined);
+  const stations: DraftStation[] = t.stations.map((s) => {
+    const answer = TYPES.includes(s.answer as HuntAnswer) ? (s.answer as HuntAnswer) : 'text';
+    const hints = [...(s.hints ?? []).map(String), '', '', ''].slice(0, 3);
+    return {
+      prompt: String(s.prompt ?? ''),
+      answer,
+      answers: answer === 'qr' ? [newSecret()] : (s.answers ?? []).map(String).filter(Boolean),
+      hints,
+      found: s.found ? String(s.found) : undefined,
+      onSite: s.onSite,
+      nav: navOf(s.place),
+      needsPlace: needOf(s.place),
+    };
+  });
+  return {
+    ...base,
+    title: t.title ? String(t.title) : base.title,
+    intro: t.intro ? String(t.intro) : base.intro,
+    stations,
+    final: { text: String(t.final?.text ?? ''), nav: navOf(t.final?.place), needsPlace: needOf(t.final?.place) },
+    updatedAt: Date.now(),
+  };
 }
 
 // ---------- Spielen
