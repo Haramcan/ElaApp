@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '../components/DatePicker';
 import { openAppSettings } from '../lib/permissions';
+import { signingExpiry } from '../lib/signing';
 import { PermissionsCard } from '../components/PermissionsCard';
 import { Button, Card, Field, Txt } from '../components/ui';
 import { checkNow, restartIntoUpdate, updateDate, updatesAvailable } from '../lib/appUpdate';
@@ -272,6 +273,11 @@ function AppVersion() {
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <Txt variant="small" style={{ textAlign: 'center' }}>2512 · Version {Constants.expoConfig?.version ?? '1.0.0'}{stamp} · Karten © OpenStreetMap</Txt>
+      {signingExpiry() ? (
+        <Txt variant="small" style={{ textAlign: 'center' }}>
+          App-Signatur gültig bis {signingExpiry()!.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}, {signingExpiry()!.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr – vorher mit Sideloadly erneuern
+        </Txt>
+      ) : null}
       {updatesAvailable ? (
         <Pressable onPress={() => void check()} disabled={state === 'busy'} hitSlop={8}>
           <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 13.5 }}>

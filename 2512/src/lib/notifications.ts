@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { dateKey, daysBetween, nextAnniversary, nextYearly, parseKey } from './date';
 import { dayLabel } from './days';
 import { questionFor } from './questions';
+import { signingExpiry } from './signing';
 import { DEFAULT_NOTIFY, type AppData } from './types';
 
 const CHANNEL_ID = 'erinnerungen';
@@ -52,8 +53,18 @@ const yearsWord = (n: number) => (n === 1 ? 'einem Jahr' : `${n} Jahren`);
 /** all notifications for the next weeks (pure – easy to test) */
 export function planNotifications(data: AppData, now: Date = new Date()): Planned[] {
   const cfg = { ...DEFAULT_NOTIFY, ...data.settings.notify };
-  if (!cfg.enabled) return [];
-  const out: Planned[] = [];
+  // iPhone mit Sideloadly: an das Erneuern erinnern – auch wenn die anderen Benachrichtigungen aus sind
+  const signing: Planned[] = [];
+  const exp = signingExpiry();
+  if (exp) {
+    const evening = new Date(exp.getTime() - 86_400_000);
+    evening.setHours(19, 0, 0, 0);
+    const body = 'Kurz das iPhone an den PC und mit Sideloadly erneuern – deine Daten bleiben.';
+    signing.push({ date: evening, title: 'Morgen läuft 2512 ab ⏳', body, url: '/settings' });
+    signing.push({ date: new Date(exp.getTime() - 3 * 3_600_000), title: '2512 läuft in 3 Stunden ab ⏳', body, url: '/settings' });
+  }
+  if (!cfg.enabled) return signing.filter((p) => p.date.getTime() > now.getTime() + 30_000);
+  const out: Planned[] = [...signing];
   const today = dateKey(now);
   const at = (key: string, hour = cfg.hour, minute = 0) => {
     const d = parseKey(key);

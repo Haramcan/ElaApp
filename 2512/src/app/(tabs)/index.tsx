@@ -13,6 +13,7 @@ import { MemoryCard } from '../../components/MemoryCard';
 import { HuntCard } from '../../components/HuntHost';
 import { revealEgg, showEgg } from '../../components/EggOverlay';
 import { MailButton } from '../../components/MailButton';
+import { SigningBanner } from '../../components/SigningBanner';
 import { StoryRow } from '../../components/StoryRow';
 import { TogetherCard } from '../../components/TogetherCard';
 import { AlbumCard, ThreadCard } from '../../components/MemoryStyles';
@@ -235,6 +236,8 @@ export default function Home() {
             ) : null}
           </View>
           </Rise>
+
+          <SigningBanner />
 
           <Rise index={1}>
             <StoryRow />
