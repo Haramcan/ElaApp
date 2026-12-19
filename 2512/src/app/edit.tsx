@@ -128,7 +128,7 @@ export default function EditMemory() {
   const save = () => {
     const t = title.trim();
     if (!t) {
-      notify('Titel fehlt', 'Gib der Erinnerung einen kurzen Titel, z. B. „Weihnachtsmarkt“.');
+      notify('Titel fehlt', 'Gib der Erinnerung einen kurzen Titel, z. B. „Erstes Date“.');
       return;
     }
     const cleanPersp: Partial<Record<Person, Perspective>> = {};

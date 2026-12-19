@@ -17,7 +17,7 @@ import type { Person } from '../lib/types';
 
 const IDEAS = [
   'Willkommen in unserer kleinen Welt 💞 Hier sammeln wir ab heute alles, was wir zusammen erleben …',
-  'Frohe Weihnachten! Ich habe diese App nur für uns gebaut, damit kein Moment verloren geht …',
+  'Alles Liebe zu unserem Jahrestag! Ich habe diese App nur für uns gebaut, damit kein Moment verloren geht …',
   'Weißt du noch, unser erstes Date? Ab heute schreiben wir hier unsere Geschichte weiter …',
 ];
 

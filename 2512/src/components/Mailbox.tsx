@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export const STAMPS = ['💌', '🌹', '☀️', '🌙', '🧸', '🍕', '✈️', '🌻', '🎄', '⭐'];
+export const STAMPS = ['💌', '🌹', '☀️', '🌙', '🧸', '🍕', '✈️', '🌻', '🧭', '⭐'];
 
 /** gezeichneter Briefkasten – das Fähnchen geht hoch, wenn Post da ist */
 export function Mailbox({ size = 120, flag, color = '#c25b6a', count = 0 }: { size?: number; flag: boolean; color?: string; count?: number }) {

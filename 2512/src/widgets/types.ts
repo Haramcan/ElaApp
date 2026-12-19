@@ -4,7 +4,7 @@ export interface LoveWidgetProps {
   days: string;
   /** e.g. "Tage zusammen" */
   label: string;
-  /** e.g. "Weihnachtsmarkt · 5. Dez. 2025" */
+  /** e.g. "Erstes Date · 5. Dez. 2025" */
   caption: string;
   /** file uri inside widgetsDirectory, or "" */
   photo: string;
