@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import type { DraftStation, HuntDraft } from './hunt';
-import { addFix, metres, pointAt, simplify, walkedAt, type Fix, type RoutePoint } from './route';
+import { addFix, metres, placeStops, pointAt, simplify, walkedAt, type Fix, type RoutePoint } from './route';
 import { deletePhoto, uid, WEB } from './storage';
 import type { HuntNav, Route, RouteStop } from './types';
 
@@ -321,7 +321,7 @@ export function routeOf(r: HuntRun): Route {
   const points = r.points.filter((p) => p[2] <= duration);
   const lastStop = r.stops[r.stops.length - 1];
   const distance = lastStop?.final ? lastStop.d : r.distance;
-  return { startedAt: r.startedAt, duration, distance: Math.round(distance), points: simplify(points), stops: r.stops };
+  return { startedAt: r.startedAt, duration, distance: Math.round(distance), points: simplify(points), stops: placeStops(points, r.stops) };
 }
 
 /** Meter bis zum nächsten Versteck, falls dafür ein Ort eingetragen ist */

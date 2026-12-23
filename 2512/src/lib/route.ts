@@ -74,6 +74,16 @@ export function pointAt(points: RoutePoint[], t: number): LatLng | undefined {
   return { lat: best[0], lng: best[1] };
 }
 
+/** Funde ganz ohne Ort (GPS war noch nicht so weit): den nächsten Punkt innerhalb von 3 Minuten nehmen */
+export function placeStops(points: RoutePoint[], stops: RouteStop[]): RouteStop[] {
+  return stops.map((s) => {
+    if (s.lat != null && s.lng != null) return s;
+    const near = points.filter((p) => Math.abs(p[2] - s.t) <= 180);
+    const at = pointAt(near, s.t);
+    return at ? { ...s, lat: at.lat, lng: at.lng } : s;
+  });
+}
+
 /** Meter, die bis zu dieser Sekunde gelaufen waren */
 export function walkedAt(points: RoutePoint[], t: number): number {
   let sum = 0;
