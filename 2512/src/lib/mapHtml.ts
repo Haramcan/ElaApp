@@ -1,3 +1,5 @@
+import type { Route } from './types';
+
 export interface MapPin {
   id: string;
   type: 'memory' | 'idea' | 'stop';
@@ -84,5 +86,38 @@ if(visitPts&&typeof topojson!=='undefined'){
  }).catch(function(){send({type:'countries',count:-1,names:[]});});
 }
 send({type:'ready'});}
+</script></body></html>`;
+}
+
+/** der aufgezeichnete Weg auf der echten Karte */
+export function buildRouteHtml(route: Pick<Route, 'points' | 'stops'>, opts: { accent: string; dark: boolean }): string {
+  const line = route.points.map((p) => [p[1], p[0]]);
+  const stops = route.stops.map((s, i) => ({ n: s.final ? '✕' : String(i + 1), name: esc(s.name), lat: s.lat, lng: s.lng })).filter((s) => s.lat != null && s.lng != null);
+  // "<" maskieren, damit ein Name nie das Skript beenden kann
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html><html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css"/>
+<script src="${MAPLIBRE}/maplibre-gl.js"></script>
+<style>
+html,body,#map{margin:0;height:100%;background:${opts.dark ? '#1b1b1b' : '#f2efe9'};font-family:-apple-system,Roboto,sans-serif}
+.st{width:28px;height:28px;border-radius:50%;background:${opts.accent};color:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;cursor:pointer}
+.go{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #333;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.maplibregl-popup-content{border-radius:12px;padding:8px 12px;font-weight:600;font-size:14px;color:#222}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:15px;text-align:center;padding:30px}
+</style></head><body><div id="map"></div><script>
+if(typeof maplibregl==='undefined'){document.body.innerHTML='<div class="msg">Die Karte braucht Internet.<br>Bitte später nochmal öffnen.</div>';}else{
+var line=${json(line)},stops=${json(stops)};
+var map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${opts.dark ? 'dark' : 'liberty'}',center:line[0]||(stops[0]?[stops[0].lng,stops[0].lat]:[10.4,51.1]),zoom:14,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
+map.on('load',function(){if(line.length<2)return;
+ map.addSource('weg',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}}});
+ map.addLayer({id:'weg-rand',type:'line',source:'weg',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':8,'line-opacity':0.8}});
+ map.addLayer({id:'weg',type:'line',source:'weg',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'${opts.accent}','line-width':4.5}});});
+var b=new maplibregl.LngLatBounds();line.forEach(function(p){b.extend(p);});
+if(line[0]){var g=document.createElement('div');g.className='go';new maplibregl.Marker({element:g}).setLngLat(line[0]).addTo(map);}
+stops.forEach(function(s){var el=document.createElement('div');el.className='st';el.textContent=s.n;b.extend([s.lng,s.lat]);
+ new maplibregl.Marker({element:el}).setLngLat([s.lng,s.lat]).setPopup(new maplibregl.Popup({offset:18,closeButton:false}).setHTML(s.name)).addTo(map);});
+if(!b.isEmpty())map.fitBounds(b,{padding:55,maxZoom:17,duration:0});}
 </script></body></html>`;
 }

@@ -8,6 +8,7 @@ import { Alert, FlatList, Linking, Platform, Pressable, ScrollView, Text, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '../../components/ui';
+import { RouteSketch, RouteStats, routeStats, RouteTimeline } from '../../components/RouteMap';
 import { HeartBurst, Pop, Rise } from '../../components/Motion';
 import { VoicePlayer } from '../../components/Voice';
 import { countdown, dateKey, formatLong, relative } from '../../lib/date';
@@ -172,6 +173,16 @@ export default function MemoryDetail() {
           ) : null}
 
           {memory.note ? <Text style={{ color: colors.text, fontFamily: font.sans, fontSize: 16.5, lineHeight: 27 }}>{memory.note}</Text> : null}
+
+          {memory.route ? (
+            <View style={{ gap: 16 }}>
+              <Txt variant="label">Unser Weg</Txt>
+              <RouteSketch route={memory.route} width={width - 44} />
+              <RouteStats items={routeStats(memory.route)} />
+              <RouteTimeline startedAt={memory.route.startedAt} stops={memory.route.stops} photos={memory.photos} />
+              {memory.route.points.length > 1 || memory.route.stops.some((s) => s.lat != null) ? <Button title="Auf der echten Karte" icon="map-outline" variant="secondary" onPress={() => router.push({ pathname: '/route/[id]', params: { id: memory.id } })} /> : null}
+            </View>
+          ) : null}
 
           {memory.song ? (
             <Pressable onPress={() => void Linking.openURL(songLink(memory.song!))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>

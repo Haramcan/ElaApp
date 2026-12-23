@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageBackground, PaperTexture } from '../../components/Background';
 import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
-import { HuntCard } from '../../components/HuntHost';
+import { HuntCard, RunCard } from '../../components/HuntHost';
 import { revealEgg, showEgg } from '../../components/EggOverlay';
 import { MailButton } from '../../components/MailButton';
 import { SigningBanner } from '../../components/SigningBanner';
@@ -244,6 +244,7 @@ export default function Home() {
           </Rise>
 
           <Rise index={1}>
+            <RunCard />
             <HuntCard />
           </Rise>
 

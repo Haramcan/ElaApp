@@ -36,7 +36,7 @@ const INFO: Record<PermissionKind, { title: string; why: string; setting: string
   },
   standort: {
     title: 'Standort erlauben',
-    why: 'Für Orte auf der Karte, den Kompass der Schatzsuche und versteckte Orte. Nur während die App offen ist.',
+    why: 'Für Orte auf der Karte, den Kompass der Schatzsuche und euren Weg, wenn du ihn aufzeichnest. Sonst nur, während die App offen ist.',
     setting: 'Standort → „Beim Verwenden der App“',
     get: Location.getForegroundPermissionsAsync,
     ask: Location.requestForegroundPermissionsAsync,

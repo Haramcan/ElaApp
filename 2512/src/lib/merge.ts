@@ -100,6 +100,7 @@ export function mergeMemory(a: Memory, b: Memory): Memory {
     favorite: !!(older.favorite || newer.favorite),
     rating: pick(newer.rating, older.rating),
     song: newer.song ?? older.song,
+    route: newer.route ?? older.route,
     time: pick(newer.time, older.time),
     draft: older.draft && newer.draft ? true : undefined,
     perspectives: Object.keys(persp).length ? persp : undefined,

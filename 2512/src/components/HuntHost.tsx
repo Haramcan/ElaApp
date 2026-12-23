@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
 import { huntState, progressOf } from '../lib/hunt';
+import { formatMetres } from '../lib/route';
+import { useRun } from '../lib/track';
 import { usePopupSlot } from '../lib/popups';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
@@ -97,6 +99,24 @@ export function HuntHost() {
         </Parchment>
       </Animated.View>
     </Animated.View>
+  );
+}
+
+/** läuft gerade eine Aufzeichnung? Dann mit einem Tipp zurück zum großen Knopf */
+export function RunCard() {
+  const { run } = useRun();
+  const { colors } = useTheme();
+  if (!run) return null;
+  const n = run.stops.length;
+  return (
+    <Pressable onPress={() => router.push('/hunt/run')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <Ionicons name="footsteps-outline" size={22} color={colors.primary} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 15.5 }}>{run.endedAt ? 'Aufzeichnung fertig' : 'Unterwegs'}</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>{run.endedAt ? 'Jetzt als Erinnerung speichern' : `${n} ${n === 1 ? 'Station' : 'Stationen'} · ${formatMetres(run.distance)}`}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+    </Pressable>
   );
 }
 

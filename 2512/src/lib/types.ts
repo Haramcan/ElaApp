@@ -30,6 +30,33 @@ export interface GeoPoint {
  */
 export type Rev = Record<string, number>;
 
+/** gefundene Station auf einem aufgezeichneten Weg */
+export interface RouteStop {
+  name: string;
+  /** Sekunden seit dem Start */
+  t: number;
+  /** Meter bis hierher */
+  d: number;
+  lat?: number;
+  lng?: number;
+  /** Dateiname im Foto-Ordner */
+  photo?: string;
+  /** hier lag der Schatz */
+  final?: boolean;
+}
+
+/** aufgezeichneter Weg (z. B. die Schatzsuche) */
+export interface Route {
+  startedAt: number;
+  /** Sekunden */
+  duration: number;
+  /** Meter */
+  distance: number;
+  /** [lat, lng, Sekunden seit dem Start] */
+  points: [number, number, number][];
+  stops: RouteStop[];
+}
+
 export interface Memory {
   id: string;
   title: string;
@@ -53,6 +80,8 @@ export interface Memory {
   draft?: boolean;
   /** each person's own view of the day */
   perspectives?: Partial<Record<Person, Perspective>>;
+  /** der Weg, den ihr an dem Tag gegangen seid */
+  route?: Route;
   createdAt: number;
   updatedAt: number;
   rev?: Rev;

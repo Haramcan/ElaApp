@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "owner": "cansakalli",
     "runtimeVersion": "native-1",
     "scheme": "app2512",
@@ -25,7 +25,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.ACCESS_MEDIA_LOCATION"
       ],
-      "versionCode": 13
+      "versionCode": 14
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",
@@ -33,7 +33,7 @@
         "NSPhotoLibraryUsageDescription": "2512 speichert eure Fotos zu den Erinnerungen.",
         "NSCameraUsageDescription": "2512 nutzt die Kamera für Fotos und zum Scannen von QR-Codes (Abgleich & Schatzsuche).",
         "NSMicrophoneUsageDescription": "2512 nimmt Sprachnachrichten zu euren Erinnerungen auf.",
-        "NSLocationWhenInUseUsageDescription": "2512 nutzt deinen Standort für Orte auf der Karte und den Kompass der Schatzsuche – nur während die App offen ist.",
+        "NSLocationWhenInUseUsageDescription": "2512 nutzt deinen Standort für Orte auf der Karte, den Kompass der Schatzsuche und euren Weg, solange du ihn aufzeichnest.",
         "NSFaceIDUsageDescription": "2512 schützt eure Erinnerungen mit Face ID.",
         "NSLocalNetworkUsageDescription": "2512 verbindet sich im WLAN direkt mit dem Handy deines Partners, um eure Erinnerungen abzugleichen.",
         "NSAppTransportSecurity": {
@@ -85,7 +85,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "2512 nutzt deinen Standort für Orte auf der Karte und den Kompass der Schatzsuche – nur während die App offen ist."
+          "locationWhenInUsePermission": "2512 nutzt deinen Standort für Orte auf der Karte, den Kompass der Schatzsuche und euren Weg, solange du ihn aufzeichnest.",
+          "locationAlwaysAndWhenInUsePermission": "2512 nutzt deinen Standort für Orte auf der Karte, den Kompass der Schatzsuche und euren Weg, solange du ihn aufzeichnest.",
+          "locationAlwaysPermission": "2512 nutzt deinen Standort für Orte auf der Karte, den Kompass der Schatzsuche und euren Weg, solange du ihn aufzeichnest.",
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [

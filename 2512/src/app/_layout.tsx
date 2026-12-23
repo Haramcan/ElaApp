@@ -1,3 +1,5 @@
+// ganz oben: die Weg-Aufzeichnung muss bekannt sein, bevor irgendetwas anderes startet
+import { resumeTracking } from '../lib/track';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
 import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
@@ -40,6 +42,9 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync().catch(() => {});
   }, [loaded, error]);
+  useEffect(() => {
+    void resumeTracking();
+  }, []);
   if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -102,6 +107,8 @@ function ThemedApp() {
             <Stack.Screen name="egg-edit" options={{ title: 'Geheimnisse verstecken' }} />
             <Stack.Screen name="secret" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="hunt/edit" options={{ title: 'Schatzsuche bauen' }} />
+            <Stack.Screen name="hunt/run" options={{ title: 'Unterwegs' }} />
+            <Stack.Screen name="route/[id]" options={{ title: 'Unser Weg' }} />
             <Stack.Screen name="hunt/[id]" options={{ title: 'Schatzsuche' }} />
             <Stack.Screen name="mailbox" options={{ title: 'Briefkasten' }} />
             <Stack.Screen name="mail/new" options={{ title: 'Brief schreiben' }} />

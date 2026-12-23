@@ -234,6 +234,22 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
 
 // ---------- Spielen
 
+/**
+ * draußen mit Zetteln gespielt: die Schatzsuche als schon gelöst in die App legen,
+ * damit man alle Rätsel und das Finale dort nochmal nachlesen kann
+ */
+export function solvedHunt(d: HuntDraft, startedAt: number, solvedAt: number[], finishedAt: number): Hunt | null {
+  if (!d.stations.length || d.stations.some((s) => s.answer !== 'none' && !s.answers.some((a) => normalize(s.answer, a)))) return null;
+  const h = sealDraft({ ...d, startsAt: Math.min(d.startsAt, startedAt) });
+  let p = startProgress(h);
+  for (const s of d.stations) {
+    const next = tryAnswer(h, p, s.answer, s.answers.find((a) => normalize(s.answer, a)) ?? '');
+    if (!next) return null;
+    p = next;
+  }
+  return { ...h, progress: { ...p, startedAt, solvedAt: d.stations.map((_, i) => solvedAt[i] ?? finishedAt), finishedAt, ack: p.step } };
+}
+
 /** Ausgangszustand – noch nicht begonnen */
 export function startProgress(h: Hunt): HuntProgress {
   return { version: h.version, step: 0, key: hex(firstKey(h.id, h.version)), solvedAt: [], hints: 0 };

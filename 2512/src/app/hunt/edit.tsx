@@ -9,6 +9,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinearGradient } from 'expo-linear-gradient';
+import { MapIcon } from '../../components/TreasureArt';
 import { DateField } from '../../components/DatePicker';
 import { openInMaps } from '../../components/HuntNavigator';
 import { QrCode } from '../../components/QrCode';
@@ -24,6 +26,7 @@ import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { HuntAnswer, HuntNav, HuntStation } from '../../lib/types';
 import { ensurePermission } from '../../lib/permissions';
+import { useRun } from '../../lib/track';
 
 const nowMs = () => Date.now();
 
@@ -79,6 +82,7 @@ export default function HuntEdit() {
   // beim Verlassen sofort sichern – sonst fehlte die letzte Änderung
   useEffect(() => flush, [flush]);
 
+  const running = !!useRun().run;
   const live = data.hunts?.find((h) => h.id === d.id);
   const p = live ? progressOf(live) : null;
   const problems = draftProblems(d);
@@ -131,6 +135,17 @@ export default function HuntEdit() {
           {d.published !== live.version || d.updatedAt > live.version + 2000 ? <Txt variant="small" color={colors.danger}>Es gibt Änderungen, die noch nicht veröffentlicht sind.</Txt> : null}
         </View>
       ) : null}
+
+      <Pressable onPress={() => { flush(); router.push('/hunt/run'); }} style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
+        <LinearGradient colors={['#f8ecd6', '#ead2a6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+          <MapIcon size={50} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: '#3b2a26', fontFamily: font.serif, fontSize: 18 }}>{running ? 'Aufzeichnung läuft' : 'Unterwegs mitschneiden'}</Text>
+            <Text style={{ color: '#6d5644', fontFamily: font.sans, fontSize: 13, lineHeight: 18 }}>{running ? 'Weiter zu Stationen, Weg und Zeiten' : `Draußen mit Zetteln gespielt: Weg, Zeiten und Funde aufzeichnen. Dafür nicht veröffentlichen – ${people[d.to]} sieht nichts.`}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#a5733c" />
+        </LinearGradient>
+      </Pressable>
 
       <Pressable onPress={() => setImporting('')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
         <Ionicons name="clipboard-outline" size={20} color={colors.primary} />
