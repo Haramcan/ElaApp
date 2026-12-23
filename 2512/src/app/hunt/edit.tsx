@@ -219,6 +219,7 @@ export default function HuntEdit() {
 
       {problems.length ? (
         <View style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: 12, gap: 4 }}>
+          <Txt variant="small">Zum Veröffentlichen fehlt noch (fürs Mitschneiden unterwegs egal):</Txt>
           {problems.map((x) => (
             <Text key={x} style={{ color: colors.danger, fontFamily: font.sans, fontSize: 13 }}>
               • {x}
@@ -405,6 +406,7 @@ function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }
         <View style={{ padding: 14, paddingTop: 0, gap: 14 }}>
           <Field label="Aufgabe / Rätsel" value={s.prompt} onChange={(prompt) => onChange({ prompt })} placeholder="z. B. Wo haben wir uns das erste Mal geküsst? Dort wartet etwas auf dich …" multiline />
           <MediaFields photo={s.photo} voice={s.voice} voiceSec={s.voiceSec} onChange={onChange} />
+          <Field label="Name unterwegs (optional)" value={(s as DraftStation).name ?? ''} onChange={(name) => onChange({ name: name || undefined } as Partial<DraftStation>)} placeholder="z. B. „Unser Treffpunkt“" />
           <NavFields nav={s.nav} need={s.needsPlace} onChange={(nav) => onChange({ nav, needsPlace: nav ? undefined : s.needsPlace } as Partial<DraftStation>)} label="Ort im echten Leben (optional)" />
           {s.nav && s.answer !== 'none' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

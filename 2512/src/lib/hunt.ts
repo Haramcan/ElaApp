@@ -77,7 +77,11 @@ function open<T>(key: Uint8Array, box: string): T | null {
 // ---------- Entwurf (nur auf diesem Handy)
 
 /** Station im Entwurf: kann sich merken, dass der Ort noch vor Ort übernommen werden muss */
-export type DraftStation = HuntStation & { needsPlace?: { radius: number; label?: string } };
+export type DraftStation = HuntStation & {
+  needsPlace?: { radius: number; label?: string };
+  /** Name für die Aufzeichnung unterwegs, z. B. „Unser Treffpunkt“ */
+  name?: string;
+};
 
 export interface HuntDraft {
   id: string;
@@ -158,7 +162,7 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
   const keys: Uint8Array[] = [firstKey(d.id, version)];
   for (let i = 0; i < d.stations.length; i++) keys.push(randomBytes(32));
   // Entwurfs-Notizen nicht mitverschlüsseln
-  const clean = ({ needsPlace: _n, ...s }: DraftStation) => s;
+  const clean = ({ needsPlace: _n, name: _name, ...s }: DraftStation) => s;
   const boxes: string[] = d.stations.map((s, i) => seal(keys[i], clean(s)));
   const { needsPlace: _f, ...final } = d.final;
   boxes.push(seal(keys[d.stations.length], final));
@@ -181,6 +185,7 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
 // ---------- Vorlagen (als Text einfügen)
 
 interface TemplateStation {
+  name?: string;
   prompt?: string;
   answer?: HuntAnswer;
   answers?: string[];
@@ -212,6 +217,7 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
     const answer = TYPES.includes(s.answer as HuntAnswer) ? (s.answer as HuntAnswer) : 'text';
     const hints = [...(s.hints ?? []).map(String), '', '', ''].slice(0, 3);
     return {
+      name: s.name ? String(s.name) : undefined,
       prompt: String(s.prompt ?? ''),
       answer,
       answers: answer === 'qr' ? [oldCodes.shift() ?? newSecret()] : (s.answers ?? []).map(String).filter(Boolean),

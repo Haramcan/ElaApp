@@ -229,7 +229,7 @@ const text = (s: string | undefined) => s?.trim() || undefined;
 
 function stepOf(s: DraftStation, i: number): RunStep {
   return {
-    name: text(s.nav?.label ?? s.needsPlace?.label) ?? `Station ${i + 1}`,
+    name: text(s.name) ?? text(s.nav?.label ?? s.needsPlace?.label) ?? `Station ${i + 1}`,
     task: text(s.prompt),
     solution: s.answer === 'qr' ? 'QR-Code scannen' : text(s.answers[0]),
     hints: s.hints.map((h) => h.trim()).filter(Boolean),
