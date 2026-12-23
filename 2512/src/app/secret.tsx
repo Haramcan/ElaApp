@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -61,6 +62,9 @@ export default function SecretPage() {
           </Animated.View>
         )}
       </View>
+      <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Schließen" style={{ position: 'absolute', top: insets.top + 10, left: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="close" size={22} color="#fff" />
+      </Pressable>
     </Pressable>
   );
 }

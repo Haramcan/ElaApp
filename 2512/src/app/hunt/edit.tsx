@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import makeQr from 'qrcode-generator';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -64,10 +64,20 @@ export default function HuntEdit() {
   const [importing, setImporting] = useState<string | null>(null);
 
   // Entwurf laufend sichern
+  const latest = useRef(d);
+  const stored = useRef(d);
+  const flush = useCallback(() => {
+    if (stored.current === latest.current) return;
+    stored.current = latest.current;
+    saveDraft(latest.current);
+  }, []);
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(d), 400);
+    latest.current = d;
+    const t = setTimeout(flush, 400);
     return () => clearTimeout(t);
-  }, [d]);
+  }, [d, flush]);
+  // beim Verlassen sofort sichern – sonst fehlte die letzte Änderung
+  useEffect(() => flush, [flush]);
 
   const live = data.hunts?.find((h) => h.id === d.id);
   const p = live ? progressOf(live) : null;
@@ -100,6 +110,7 @@ export default function HuntEdit() {
   const removeAll = () => {
     const go = () => {
       if (live) deleteHunt(live.id);
+      stored.current = latest.current;
       saveDraft(null);
       router.back();
     };
@@ -201,7 +212,7 @@ export default function HuntEdit() {
         </View>
       ) : null}
       <View style={{ gap: 10 }}>
-        <Button title="Testlauf" icon="play-outline" variant="secondary" disabled={!!problems.length} onPress={() => router.push({ pathname: '/hunt/[id]', params: { id: 'test' } })} />
+        <Button title="Testlauf" icon="play-outline" variant="secondary" disabled={!!problems.length} onPress={() => { flush(); router.push({ pathname: '/hunt/[id]', params: { id: 'test' } }); }} />
         {qrStations.length ? <Button title={`QR-Codes drucken (${qrStations.length})`} icon="print-outline" variant="secondary" onPress={() => void printQr(d)} /> : null}
         <Button title={live ? 'Änderungen veröffentlichen' : 'Veröffentlichen 🗺️'} disabled={!!problems.length} onPress={publish} />
         <Button title="Schatzsuche löschen" variant="ghost" onPress={removeAll} />
@@ -289,9 +300,9 @@ function NavFields({ nav, onChange, label, need }: { nav?: HuntNav; onChange: (n
               <Ionicons name="close-circle" size={20} color={colors.muted} />
             </Pressable>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>„Da“ ab</Text>
-            {[10, 20, 50, 100].map((r) => (
+            {[...new Set([10, 20, 30, 50, 100, nav.radius])].sort((a, b) => a - b).map((r) => (
               <Pressable key={r} onPress={() => onChange({ ...nav, radius: r })} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: nav.radius === r ? colors.text : colors.card }}>
                 <Text style={{ color: nav.radius === r ? colors.bg : colors.text, fontFamily: font.sansMedium, fontSize: 12.5 }}>{r} m</Text>
               </Pressable>
@@ -394,7 +405,7 @@ function StationCard({ s, i, count, open, onToggle, onChange, onMove, onRemove }
             <Txt variant="label">Lösung</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {TYPES.map((t) => (
-                <Pressable key={t.v} onPress={() => onChange({ answer: t.v, answers: t.v === 'qr' ? [newSecret()] : t.v === s.answer ? s.answers : [] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999, backgroundColor: s.answer === t.v ? colors.text : colors.bg }}>
+                <Pressable key={t.v} onPress={() => t.v !== s.answer && onChange({ answer: t.v, answers: t.v === 'qr' ? [newSecret()] : [] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999, backgroundColor: s.answer === t.v ? colors.text : colors.bg }}>
                   <Ionicons name={t.icon} size={14} color={s.answer === t.v ? colors.bg : colors.text} />
                   <Text style={{ color: s.answer === t.v ? colors.bg : colors.text, fontFamily: font.sansMedium, fontSize: 12.5 }}>{t.label}</Text>
                 </Pressable>
@@ -473,7 +484,14 @@ function AnswerFields({ s, onChange }: { s: HuntStation; onChange: (p: Partial<H
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15, letterSpacing: 1.5 }}>{code}</Text>
           <Txt variant="small">Druck den Code aus und versteck ihn am Ort. Scannen oder abtippen löst die Station.</Txt>
-          <Pressable onPress={() => onChange({ answers: [newSecret()] })} hitSlop={6}>
+          <Pressable
+            onPress={() => {
+              const go = () => onChange({ answers: [newSecret()] });
+              if (Platform.OS === 'web') return go();
+              Alert.alert('Neuer Code?', 'Ein schon ausgedruckter QR-Code funktioniert dann nicht mehr.', [{ text: 'Abbrechen', style: 'cancel' }, { text: 'Neuer Code', style: 'destructive', onPress: go }]);
+            }}
+            hitSlop={6}
+          >
             <Text style={{ color: colors.primary, fontFamily: font.sansMedium, fontSize: 13 }}>Neuer Code</Text>
           </Pressable>
         </View>

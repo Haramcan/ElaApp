@@ -96,10 +96,13 @@ function Pillar({ side, top, width }: { side: 'left' | 'right'; top: number; wid
 }
 
 /** opening animation: a garden gate swings open and you walk into your own photo */
-export function GateIntro({ accent }: { accent: string }) {
+export function GateIntro({ accent, onDone }: { accent: string; onDone?: () => void }) {
   const { width, height } = useWindowDimensions();
   const photo = useIntroPhoto();
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) onDone?.();
+  }, [done, onDone]);
   const open = useSharedValue(0);
   const walk = useSharedValue(0);
   const sign = useSharedValue(1);

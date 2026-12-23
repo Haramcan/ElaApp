@@ -8,6 +8,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from '../lib/date';
+import { useScreenOn } from '../lib/keepAwake';
 import { memoriesIn, photosOf, scopeFromParams } from '../lib/selection';
 import { photoUri } from '../lib/storage';
 import { useStore } from '../lib/store';
@@ -39,6 +40,7 @@ export default function Slideshow() {
   const items = useMemo(() => photosOf(memoriesIn(data, scopeFromParams(params))), [data, params]);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  useScreenOn(!paused, 'diashow');
 
   useEffect(() => {
     if (paused || items.length < 2) return;

@@ -31,9 +31,10 @@ export default function Capsules() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 30 }}>
           <Txt variant="small">Alle Zeitkapseln, die ihr schon geöffnet habt – zum Wiederlesen.</Txt>
           {opened.length ? opened.map((c) => <CapsuleRow key={c.id} capsule={c} />) : (
-            <View style={{ alignItems: 'center', gap: 10, paddingVertical: 30 }}>
-              <Ionicons name="archive-outline" size={36} color={colors.faint} />
-              <Txt variant="small">Noch keine geöffnete Zeitkapsel.</Txt>
+            <View style={{ alignItems: 'center', gap: 14, paddingVertical: 40 }}>
+              <CapsuleArt look="glas" size={120} />
+              <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 21, textAlign: 'center' }}>Noch keine geöffnet</Text>
+              <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 19, textAlign: 'center' }}>Nach dem Öffnen liegen sie hier zum Wiederlesen</Text>
             </View>
           )}
         </ScrollView>

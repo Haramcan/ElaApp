@@ -48,8 +48,9 @@ export default function SyncScreen() {
       const incoming = readReceived();
       if (!incoming) return;
       const n = mergeData(incoming);
-      updateHostData(dataRef.current);
-      markAllKnown(dataRef.current);
+      dataRef.current = n.data;
+      updateHostData(n.data);
+      markAllKnown(n.data);
       cue('chime', 'success');
       setSummary(`${n.memories} Erinnerungen vom anderen Handy abgeglichen.`);
       setMode('done');
@@ -103,7 +104,7 @@ export default function SyncScreen() {
     try {
       const res = await syncWithHost(t, dataRef.current, setStatus);
       const n = mergeData(res.incoming);
-      markAllKnown(dataRef.current);
+      markAllKnown(n.data);
       cue('chime', 'success');
       setSummary(`${n.memories} Erinnerungen abgeglichen · ${res.received} Dateien empfangen · ${res.sent} gesendet.`);
       setMode('done');

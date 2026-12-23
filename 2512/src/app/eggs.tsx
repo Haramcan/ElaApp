@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EggArt, EggOutline } from '../components/EggArt';
 import { Txt } from '../components/ui';
 import { eggAlbum, masterSlots } from '../lib/eggs';
 import { usePeople, useStore } from '../lib/store';
@@ -25,7 +26,7 @@ export default function Eggs() {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <Text style={{ fontSize: 48 }}>🥚</Text>
+        <EggArt color={colors.primary} soft={colors.primarySoft} progress={pct} />
         <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 26 }}>
           {found} von {items.length} entdeckt
         </Text>
@@ -55,7 +56,7 @@ export default function Eggs() {
         {items.map((it, i) => (
           <Animated.View key={it.key} entering={FadeInDown.delay(40 * i).duration(400)} style={{ width: '47.5%' }}>
             <View style={{ backgroundColor: it.foundAt ? colors.card : colors.cardAlt, borderRadius: radius.lg, padding: 14, gap: 6, minHeight: 130, borderWidth: it.foundAt ? 1.5 : 0, borderColor: colors.primary }}>
-              <Text style={{ fontSize: 30, opacity: it.foundAt ? 1 : 0.35 }}>{it.foundAt ? it.emoji : '❔'}</Text>
+              {it.foundAt ? <Text style={{ fontSize: 30, lineHeight: 38 }}>{it.emoji}</Text> : <EggOutline size={30} color={colors.muted} />}
               <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 14 }}>{it.foundAt ? it.title : '???'}</Text>
               <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 17, lineHeight: 19 }}>{it.foundAt ? `entdeckt am ${new Date(it.foundAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}` : it.clue}</Text>
             </View>

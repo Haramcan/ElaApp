@@ -5,6 +5,7 @@ import Animated, { Easing, FadeIn, FadeOut, SlideInUp, useAnimatedStyle, useShar
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
+import { usePopupSlot } from '../lib/popups';
 import { photoUri } from '../lib/storage';
 import { font, useTheme } from '../lib/theme';
 import type { EggEffect } from '../lib/types';
@@ -45,6 +46,8 @@ const EMOJI: Record<EggEffect, string[]> = {
 export function EggOverlay() {
   const [e, setE] = useState<EggShow | null>(null);
   const [n, setN] = useState(0);
+  // solange die große Karte offen ist, kommt kein anderes Popup darüber
+  usePopupSlot('egg', !!e && !e.small);
   useEffect(() => {
     listener = (x) => {
       setE(x);

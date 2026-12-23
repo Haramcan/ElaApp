@@ -14,6 +14,7 @@ import { addPhotos, deleteMedia, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { LetterMood, Person } from '../../lib/types';
+import { useUnsaved } from '../../lib/unsaved';
 
 /** Brief schreiben oder ändern */
 export default function LetterNew() {
@@ -32,6 +33,8 @@ export default function LetterNew() {
   const [voice, setVoice] = useState<{ name: string; sec: number } | undefined>(old?.voice ? { name: old.voice, sec: old.voiceSec ?? 0 } : undefined);
   const ok = !!text.trim() && (mood !== 'eigen' || !!when.trim());
 
+  const allowLeave = useUnsaved('Brief verwerfen?', [text, when, photo, voice?.name]);
+
   const pickPhoto = async () => {
     const src = await choosePhotoSource('Foto für den Brief');
     if (!src) return;
@@ -43,6 +46,7 @@ export default function LetterNew() {
   const save = () => {
     saveLetter({ id: old?.id, from, to, mood, when: mood === 'eigen' ? when.trim() : undefined, text: text.trim(), photo, voice: voice?.name, voiceSec: voice?.sec });
     cue('page', 'success');
+    allowLeave();
     router.back();
   };
 

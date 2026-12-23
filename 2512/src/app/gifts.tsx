@@ -17,7 +17,7 @@ export default function Gifts() {
   const people = usePeople();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [who, setWho] = useState<Person>('b');
+  const [who, setWho] = useState<Person>(data.settings.me === 'b' ? 'a' : 'b');
   const [draft, setDraft] = useState<Draft | null>(null);
   const list = data.gifts.filter((g) => g.for === who).sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt - a.createdAt);
 
@@ -57,7 +57,7 @@ export default function Gifts() {
                   <Text style={{ color: g.done ? colors.muted : colors.text, fontFamily: font.sansMedium, fontSize: 15.5, textDecorationLine: g.done ? 'line-through' : 'none' }}>{g.text}</Text>
                   {g.price != null || g.note ? <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13 }}>{[g.price != null ? euro(g.price) : null, g.note].filter(Boolean).join(' · ')}</Text> : null}
                 </Pressable>
-                {g.link ? <IconButton icon="open-outline" size={18} color={colors.muted} onPress={() => void Linking.openURL(/^https?:/.test(g.link!) ? g.link! : `https://${g.link}`)} label="Link öffnen" /> : null}
+                {g.link ? <IconButton icon="open-outline" size={18} color={colors.muted} onPress={() => void Linking.openURL(/^https?:/.test(g.link!) ? g.link! : `https://${g.link}`).catch(() => {})} label="Link öffnen" /> : null}
               </View>
             ))}
           </View>
@@ -71,7 +71,8 @@ export default function Gifts() {
 
       <Modal visible={!!draft} animationType="slide" transparent onRequestClose={() => setDraft(null)}>
         <Pressable onPress={() => setDraft(null)} style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, gap: 14 }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%' }}>
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Txt variant="h2" style={{ flex: 1 }}>Idee für {people[who]}</Txt>
               <IconButton icon="close" onPress={() => setDraft(null)} label="Schließen" />
@@ -92,6 +93,7 @@ export default function Gifts() {
                 {draft.id ? <Button title="Löschen" variant="danger" onPress={() => { deleteGift(draft.id!); setDraft(null); }} /> : null}
               </>
             ) : null}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>

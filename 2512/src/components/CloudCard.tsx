@@ -7,6 +7,7 @@ import { createCloud, joinCloud, leaveCloud, pairCode } from '../lib/cloud';
 import { runCloudSync, useCloud } from '../lib/cloudSync';
 import { cue } from '../lib/feedback';
 import { offerNotifications } from '../lib/permissions';
+import { inPopupSlot } from '../lib/popups';
 import { DEFAULT_NOTIFY } from '../lib/types';
 import { useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
@@ -38,7 +39,7 @@ export function CloudCard({ onScan }: { onScan?: () => void }) {
     void runCloudSync(deps, { quiet: true }).then(() => cue('chime', 'success'));
   };
 
-  const askNotify = () => setTimeout(() => void offerNotifications(!!data.settings.notify?.enabled, 'dein Schatz', () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })), 1200);
+  const askNotify = () => void inPopupSlot('notify', () => offerNotifications(!!data.settings.notify?.enabled, 'dein Schatz', () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })));
   const create = () => {
     createCloud();
     setShowCode(true);

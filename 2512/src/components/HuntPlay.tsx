@@ -3,10 +3,11 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { beginHunt, huntMinutes, huntState, pauseHunt, readFinal, readStation, resumeHunt, tryAnswer } from '../lib/hunt';
+import { ackSolved, beginHunt, huntMinutes, huntState, pauseHunt, pendingSolved, readFinal, readPast, readStation, resumeHunt, tryAnswer } from '../lib/hunt';
+import { useScreenOn } from '../lib/keepAwake';
 import { router } from 'expo-router';
 import { ensurePermission } from '../lib/permissions';
 import { cue } from '../lib/feedback';
@@ -18,6 +19,7 @@ import { CalendarModal } from './DatePicker';
 import { HuntNavigator } from './HuntNavigator';
 import { LetterPaper } from './LetterPaper';
 import { HeartBurst } from './Motion';
+import { INK as MAP_INK, MapIcon, Medal, Parchment, TreasureChest, TreasurePath } from './TreasureArt';
 import { Button, Txt } from './ui';
 import { VoicePlayer } from './Voice';
 
@@ -32,24 +34,30 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
   const people = usePeople();
   const station = useMemo(() => readStation(hunt, progress), [hunt, progress]);
   const final = useMemo(() => readFinal(hunt, progress), [hunt, progress]);
-  const [solved, setSolved] = useState<HuntStation | null>(null);
+  // gelöst, aber noch nicht weitergetippt – steht im Fortschritt, damit der Text danach nicht verloren geht
+  const solved = useMemo(() => pendingSolved(hunt, progress), [hunt, progress]);
   const W = Math.min(width - 32, 480);
 
   const done = progress.step >= hunt.count;
   const state = huntState(progress);
   const change = (p: HuntProgress) => onProgress(p);
+  useScreenOn(state === 'laeuft', 'hunt');
 
   // noch nicht begonnen: Startseite mit Knopf – die App bleibt ganz normal nutzbar
   if (state === 'neu') {
     return (
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40, alignItems: 'center' }}>
         {test ? <TestBadge /> : null}
-        <Animated.View entering={FadeInDown.duration(600)} style={{ width: W, backgroundColor: '#f6ead6', borderRadius: radius.xl, padding: 26, alignItems: 'center', gap: 10, borderWidth: 1, borderColor: '#e6d2b2' }}>
-          <Text style={{ fontSize: 64 }}>🗺️</Text>
-          <Text style={{ color: '#a5733c', fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 3 }}>VON {people[hunt.from].toUpperCase()}</Text>
+        <Animated.View entering={FadeInDown.duration(600)} style={{ width: W }}>
+        <Parchment style={{ paddingVertical: 32, paddingHorizontal: 28, alignItems: 'center', gap: 10 }}>
+          <View>
+            <MapIcon size={132} />
+          </View>
+          <Text style={{ color: '#a5733c', fontFamily: font.sansSemi, fontSize: 11, letterSpacing: 3, marginTop: 6 }}>VON {people[hunt.from].toUpperCase()}</Text>
           <Text style={{ color: '#3b2a26', fontFamily: font.handBold, fontSize: 36, textAlign: 'center', lineHeight: 40 }}>{hunt.title}</Text>
           {hunt.intro ? <Text style={{ color: '#6d5644', fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>{hunt.intro}</Text> : null}
-          <Text style={{ color: '#8a6d45', fontFamily: font.sans, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>{hunt.count} Stationen · Rätsel in der App & Verstecke draußen</Text>
+          <Text style={{ color: '#7a5a34', fontFamily: font.sans, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>{hunt.count} Stationen · Rätsel in der App & Verstecke draußen</Text>
+        </Parchment>
         </Animated.View>
         <View style={{ width: W, gap: 8 }}>
           {['Startet erst, wenn ihr bereit seid – allein, zu zweit oder mit Freunden.', 'Ihr könnt jederzeit pausieren und später genau hier weitermachen.', 'Für manche Stationen braucht ihr Standort und Kamera.'].map((t) => (
@@ -78,9 +86,11 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
     return (
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 40, alignItems: 'center' }}>
         {test ? <TestBadge /> : null}
-        <TreasureMap count={hunt.count} step={progress.step} width={W} />
+        <TreasurePath count={hunt.count} step={progress.step} width={W} label={`Station ${progress.step + 1} von ${hunt.count}`} />
         <Animated.View entering={FadeIn.duration(500)} style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
-          <Text style={{ fontSize: 52 }}>⏸️</Text>
+          <Medal>
+            <Ionicons name="pause" size={34} color={MAP_INK} />
+          </Medal>
           <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 24, textAlign: 'center' }}>Pausiert bei Station {progress.step + 1}</Text>
           <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 21, textAlign: 'center' }}>Weiter geht’s, wann ihr wollt – nichts geht verloren.</Text>
         </Animated.View>
@@ -101,7 +111,7 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
   return (
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40, alignItems: 'center' }} keyboardShouldPersistTaps="handled">
       {test ? <TestBadge /> : null}
-      <TreasureMap count={hunt.count} step={progress.step} width={W} />
+      <TreasurePath count={hunt.count} step={progress.step} width={W} label={done ? 'Ihr habt den Schatz erreicht!' : `Station ${progress.step + 1} von ${hunt.count}`} />
       {!done && !solved ? (
         <Pressable
           onPress={() => {
@@ -122,7 +132,7 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
       ) : null}
 
       {solved ? (
-        <Solved key={progress.step} station={solved} width={W} last={done} onNext={() => setSolved(null)} />
+        <Solved key={progress.step} station={solved} width={W} last={done} onNext={() => onProgress(ackSolved(progress))} />
       ) : done ? (
         final ? (
           <Finale final={final} width={W} from={people[hunt.from]} progress={progress} />
@@ -141,7 +151,6 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
           onAnswer={(input) => {
             const next = tryAnswer(hunt, progress, station.answer, input);
             if (!next) return false;
-            setSolved(station);
             onProgress(next);
             return true;
           }}
@@ -149,6 +158,7 @@ export function HuntPlay({ hunt, progress, onProgress, test }: { hunt: Hunt; pro
       ) : (
         <Txt variant="small">Diese Station ließ sich nicht öffnen. Wurde die Schatzsuche geändert?</Txt>
       )}
+      <PastStations hunt={hunt} progress={progress} upTo={solved ? progress.step - 1 : progress.step} width={W} />
     </ScrollView>
   );
 }
@@ -157,39 +167,6 @@ function TestBadge() {
   return (
     <View style={{ backgroundColor: '#f2b33d', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
       <Text style={{ color: '#2a1c1e', fontFamily: font.sansSemi, fontSize: 12 }}>TESTLAUF – wird nicht gespeichert</Text>
-    </View>
-  );
-}
-
-/** gestrichelter Weg mit Punkten – erledigte gefüllt, die aktuelle pulsiert, am Ende die Truhe */
-function TreasureMap({ count, step, width }: { count: number; step: number; width: number }) {
-  const { colors } = useTheme();
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    pulse.set(withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0, { duration: 700 })), -1));
-  }, [pulse]);
-  const cur = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.get() * 0.25 }] }));
-  const n = count + 1;
-  return (
-    <View style={{ width, backgroundColor: '#f6ead6', borderRadius: radius.lg, paddingVertical: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: '#e6d2b2' }}>
-      <View style={{ position: 'absolute', left: 30, right: 30, top: 36, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#b99a6a' }} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {Array.from({ length: n }, (_, i) => {
-          const isFinal = i === count;
-          const doneHere = i < step;
-          const here = i === step;
-          return (
-            <View key={i} style={{ alignItems: 'center', width: 34, gap: 4 }}>
-              <Animated.View style={[{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: doneHere ? colors.primary : here ? '#fff' : '#efe0c4', borderWidth: here ? 2.5 : 0, borderColor: colors.primary }, here ? cur : null]}>
-                {isFinal ? <Text style={{ fontSize: 17 }}>🎁</Text> : doneHere ? <Ionicons name="checkmark" size={18} color="#fff" /> : <Text style={{ color: here ? colors.primary : '#a88d63', fontFamily: font.sansSemi, fontSize: 13 }}>{i + 1}</Text>}
-              </Animated.View>
-            </View>
-          );
-        })}
-      </View>
-      <Text style={{ color: '#8a6d45', fontFamily: font.hand, fontSize: 18, textAlign: 'center', marginTop: 10 }}>
-        {step >= count ? 'Ihr habt den Schatz erreicht!' : `Station ${step + 1} von ${count}`}
-      </Text>
     </View>
   );
 }
@@ -212,7 +189,9 @@ function StationView({ station, index, count, width, shown, onHint, onAnswer }: 
     const s = Math.floor((left % 60000) / 1000);
     return (
       <View style={{ width, alignItems: 'center', gap: 10, paddingVertical: 30 }}>
-        <Text style={{ fontSize: 44 }}>⏳</Text>
+        <Medal>
+          <Ionicons name="hourglass-outline" size={34} color={MAP_INK} />
+        </Medal>
         <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 22, textAlign: 'center' }}>Station {index + 1} öffnet sich bald</Text>
         <Text style={{ color: colors.primary, fontFamily: font.serif, fontSize: 34 }}>{h ? `${h}:` : ''}{String(m).padStart(h ? 2 : 1, '0')}:{String(s).padStart(2, '0')}</Text>
         <Txt variant="small">um {new Date(station.opensAt!).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</Txt>
@@ -312,7 +291,9 @@ function AnswerBox({ station, onAnswer, arrived }: { station: HuntStation; onAns
     };
     return (
       <View style={{ gap: 8, alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: radius.lg, padding: 16 }}>
-        <Text style={{ fontSize: 26 }}>🔒</Text>
+        <Medal size={56}>
+          <Ionicons name="lock-closed" size={21} color={MAP_INK} />
+        </Medal>
         <Text style={{ color: colors.text, fontFamily: font.sansSemi, fontSize: 15, textAlign: 'center' }}>Die Lösung kannst du erst vor Ort eingeben</Text>
         <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 13.5, textAlign: 'center' }}>Überleg schon mal – und folge dem Kompass. Sobald du da bist, geht das Antwortfeld auf.</Text>
         <Pressable onPress={skip} hitSlop={6} style={{ marginTop: 4 }}>
@@ -462,14 +443,50 @@ function Solved({ station, width, last, onNext }: { station: HuntStation; width:
   );
 }
 
+/** schon gelöste Stationen zum Nachlesen – z. B. wohin der letzte Text geführt hat */
+function PastStations({ hunt, progress, upTo, width }: { hunt: Hunt; progress: HuntProgress; upTo: number; width: number }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState<number | null>(null);
+  const list = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, upTo) }, (_, i) => ({ i, s: readPast(hunt, progress, i) }))
+        .filter((x): x is { i: number; s: HuntStation } => !!x.s)
+        .reverse(),
+    [hunt, progress, upTo],
+  );
+  if (!list.length) return null;
+  return (
+    <View style={{ width, gap: 8, marginTop: 6 }}>
+      <Txt variant="label">Schon gelöst</Txt>
+      {list.map(({ i, s }) => {
+        const isOpen = open === i;
+        const photos = [s.photo, s.foundPhoto].filter((x): x is string => !!x);
+        return (
+          <View key={i} style={{ backgroundColor: colors.card, borderRadius: radius.md, overflow: 'hidden' }}>
+            <Pressable onPress={() => setOpen(isOpen ? null : i)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              <Text style={{ flex: 1, color: colors.text, fontFamily: font.sansMedium, fontSize: 14 }}>Station {i + 1}</Text>
+              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.faint} />
+            </Pressable>
+            {isOpen ? (
+              <Animated.View entering={FadeIn.duration(250)} style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+                {s.prompt.trim() ? <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 14, lineHeight: 20 }}>{s.prompt.trim()}</Text> : null}
+                {s.found?.trim() ? <Text style={{ color: colors.text, fontFamily: font.hand, fontSize: 22, lineHeight: 27 }}>{s.found.trim()}</Text> : null}
+                {photos.map((p) => (
+                  <Image key={p} source={{ uri: photoUri(p) }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} contentFit="cover" />
+                ))}
+              </Animated.View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function Finale({ final, width, from, progress }: { final: NonNullable<ReturnType<typeof readFinal>>; width: number; from: string; progress: HuntProgress }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const bob = useSharedValue(0);
-  useEffect(() => {
-    bob.set(withRepeat(withSequence(withTiming(1, { duration: 600 }), withTiming(0, { duration: 600 })), -1));
-  }, [bob]);
-  const chest = useAnimatedStyle(() => ({ transform: [{ translateY: -8 * bob.get() }, { rotate: `${(bob.get() - 0.5) * 6}deg` }] }));
   const mins = huntMinutes(progress);
 
   if (!open) {
@@ -482,7 +499,7 @@ function Finale({ final, width, from, progress }: { final: NonNullable<ReturnTyp
         style={{ width, alignItems: 'center', gap: 12, paddingVertical: 30 }}
       >
         <Text style={{ color: colors.primary, fontFamily: font.sansSemi, fontSize: 12, letterSpacing: 3 }}>GESCHAFFT</Text>
-        <Animated.Text style={[{ fontSize: 110 }, chest]}>🎁</Animated.Text>
+        <TreasureChest open={false} />
         <Text style={{ color: colors.text, fontFamily: font.handBold, fontSize: 32 }}>Der Schatz!</Text>
         <Txt variant="small">antippen zum Öffnen</Txt>
       </Pressable>
@@ -492,6 +509,9 @@ function Finale({ final, width, from, progress }: { final: NonNullable<ReturnTyp
     <View style={{ width, alignItems: 'center', gap: 16 }}>
       <View style={{ height: 0, alignItems: 'center', zIndex: 3 }}>
         <HeartBurst fire color="#f2b33d" />
+      </View>
+      <View style={{ marginTop: 34, marginBottom: -4 }}>
+        <TreasureChest open size={170} />
       </View>
       <LetterPaper heading="Dein Schatz 🎁" text={final.text || ' '} photo={final.photo} voice={final.voice} voiceSec={final.voiceSec} sign={from} width={width} accent="#b8863b" />
       {final.nav ? <HuntNavigator nav={final.nav} /> : null}

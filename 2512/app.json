@@ -2,7 +2,7 @@
   "expo": {
     "name": "2512",
     "slug": "app-2512",
-    "version": "1.10.0",
+    "version": "1.11.0",
     "owner": "cansakalli",
     "runtimeVersion": "native-1",
     "scheme": "app2512",
@@ -25,7 +25,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.ACCESS_MEDIA_LOCATION"
       ],
-      "versionCode": 12
+      "versionCode": 13
     },
     "ios": {
       "bundleIdentifier": "com.app2512.erinnerungen",

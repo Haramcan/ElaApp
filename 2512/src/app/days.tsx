@@ -64,6 +64,14 @@ export default function Days() {
     saveDay({ id: draft.id, title, date: `${y}-${String(draft.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, kind: draft.kind, person: draft.kind === 'geburtstag' ? draft.person : undefined });
     setDraft(null);
   };
+  const remove = (id: string) => {
+    const go = () => {
+      deleteDay(id);
+      setDraft(null);
+    };
+    if (Platform.OS === 'web') return go();
+    Alert.alert('Tag löschen?', undefined, [{ text: 'Abbrechen', style: 'cancel' }, { text: 'Löschen', style: 'destructive', onPress: go }]);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -140,7 +148,7 @@ export default function Days() {
                 <Field label={draft.kind === 'geburtstag' ? 'Geburtsjahr (optional – für das Alter)' : 'Seit welchem Jahr? (optional – zum Mitzählen)'} value={draft.year} onChangeText={(year) => setDraft({ ...draft, year: year.replace(/\D/g, '').slice(0, 4) })} keyboardType="number-pad" placeholder="z. B. 2001" />
                 <Txt variant="small">Wiederholt sich jedes Jahr automatisch – einmal eintragen reicht.</Txt>
                 <Button title="Speichern" icon="checkmark" onPress={save} />
-                {draft.id ? <Button title="Löschen" variant="danger" onPress={() => { deleteDay(draft.id!); setDraft(null); }} /> : null}
+                {draft.id ? <Button title="Löschen" variant="danger" onPress={() => remove(draft.id!)} /> : null}
               </>
             ) : null}
             </ScrollView>

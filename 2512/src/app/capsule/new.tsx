@@ -14,6 +14,7 @@ import { addPhotos, deletePhoto, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { CapsuleLook, Person } from '../../lib/types';
+import { useUnsaved } from '../../lib/unsaved';
 
 function addDays(n: number) {
   const d = new Date();
@@ -45,6 +46,7 @@ export default function NewCapsule() {
   const [look, setLook] = useState<CapsuleLook | 'zufall'>('zufall');
   const [photos, setPhotos] = useState<string[]>([]);
   const saved = useRef(false);
+  const allowLeave = useUnsaved('Zeitkapsel verwerfen?', [title, message, photos]);
   const photosRef = useRef<string[]>([]);
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export default function NewCapsule() {
     addCapsule({ title: title.trim(), message: message.trim() || undefined, photos, openAt, openTime, from, to, look: look === 'zufall' ? randomLook() : look });
     cue('page', 'success');
     saved.current = true;
+    allowLeave();
     router.back();
   };
 

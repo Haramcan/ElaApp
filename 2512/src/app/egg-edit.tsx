@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,10 +41,20 @@ export default function EggEdit() {
   const to = people[d.to];
   const live = data.eggs?.find((e) => e.id === d.id);
 
+  const latest = useRef(d);
+  const stored = useRef(d);
+  const flush = useCallback(() => {
+    if (stored.current === latest.current) return;
+    stored.current = latest.current;
+    saveEggDraft(latest.current);
+  }, []);
   useEffect(() => {
-    const t = setTimeout(() => saveEggDraft(d), 400);
+    latest.current = d;
+    const t = setTimeout(flush, 400);
     return () => clearTimeout(t);
-  }, [d]);
+  }, [d, flush]);
+  // beim Verlassen sofort sichern – sonst fehlte die letzte Änderung
+  useEffect(() => flush, [flush]);
 
   const set = (patch: Partial<EggDraft>) => setD((x) => ({ ...x, ...patch, updatedAt: Date.now() }));
   const setSecret = (i: number, patch: Partial<EggDraft['secrets'][number]>) => set({ secrets: d.secrets.map((s, n) => (n === i ? { ...s, ...patch } : s)) });

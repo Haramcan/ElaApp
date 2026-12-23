@@ -1,12 +1,14 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
+import { usePopupSlot } from '../lib/popups';
 import { usePeople, useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
+import { onMainPage } from './HuntHost';
 import { Mailbox } from './Mailbox';
 
 /** schon in dieser Sitzung gezeigte Briefe – "Später" fragt erst beim nächsten Start (oder neuer Post) wieder */
@@ -25,17 +27,19 @@ export function MailHost() {
   const fresh = unread.filter((m) => !shownThisSession.has(m.id));
   const freshKey = fresh.map((m) => m.id).join(',');
   const [open, setOpen] = useState<string[] | null>(null);
+  // der Willkommensbrief hat Vorrang; nach der Start-Animation zeigen
+  const mainPage = onMainPage(usePathname());
+  const turn = usePopupSlot('mail', !!open || (!!freshKey && !welcomeDue && mainPage));
 
   useEffect(() => {
-    // der Willkommensbrief hat Vorrang; nach der Start-Animation zeigen
-    if (!freshKey || welcomeDue) return;
+    if (!freshKey || !turn) return;
     const t = setTimeout(() => {
       freshKey.split(',').forEach((id) => shownThisSession.add(id));
       setOpen(freshKey.split(','));
       cue('pop', 'success');
-    }, 900);
+    }, 0);
     return () => clearTimeout(t);
-  }, [freshKey, welcomeDue]);
+  }, [freshKey, turn]);
 
   if (!open || !me) return null;
   const ids = unread.map((m) => m.id);

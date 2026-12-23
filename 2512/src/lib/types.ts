@@ -24,6 +24,12 @@ export interface GeoPoint {
   lng: number;
 }
 
+/**
+ * How often each phone has edited an entry. If one version contains all edits of the other,
+ * it simply replaces it; only when both phones changed something in the meantime are they combined.
+ */
+export type Rev = Record<string, number>;
+
 export interface Memory {
   id: string;
   title: string;
@@ -49,6 +55,7 @@ export interface Memory {
   perspectives?: Partial<Record<Person, Perspective>>;
   createdAt: number;
   updatedAt: number;
+  rev?: Rev;
 }
 
 export type BucketList = 'dates' | 'reisen' | 'orte';
@@ -142,6 +149,7 @@ export interface Idea {
   createdAt: number;
   updatedAt?: number;
   doneAt?: number;
+  rev?: Rev;
 }
 
 export type CapsuleLook = 'kapsel' | 'flasche' | 'brief' | 'glas';
@@ -172,6 +180,8 @@ export interface QuestionAnswer {
   question: string;
   a?: string;
   b?: string;
+  /** when each answer was last written – the newer version of an answer wins */
+  at?: Partial<Record<Person, number>>;
 }
 
 export type SpecialKind = 'geburtstag' | 'jahrestag' | 'sonstiges';
@@ -316,6 +326,8 @@ export interface Settings {
   /** legacy combined names, e.g. "Can & Ela" */
   names?: string;
   person1?: string;
+  /** random name of this installation – counts its edits (see Rev) */
+  device?: string;
   /** who uses this phone (a = person1, b = person2) – stays on the device */
   me?: Person;
   /** treasure hunts already announced on this phone */
@@ -476,6 +488,10 @@ export interface HuntProgress {
   pausedMs?: number;
   /** last change – the newer one wins when both phones are at the same station */
   at?: number;
+  /** keys of the solved stations (index = station) – to read them again */
+  past?: (string | null)[];
+  /** solved screens already closed with "Zur nächsten Station"; smaller than step = still to show */
+  ack?: number;
   finishedAt?: number;
 }
 

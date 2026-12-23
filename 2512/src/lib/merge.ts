@@ -3,13 +3,15 @@
  *
  * Rules (the same on both phones, so after a sync both end up identical):
  * - entries that only exist on one phone are added
+ * - changed on only one phone (see Rev): the changed version replaces the old one completely,
+ *   so shortened notes, removed photos or an un-ticked favourite stay that way
  * - the same entry changed on both phones is combined field by field:
  *   photos, notes, perspectives, checklists and expenses are ADDED together,
  *   single values (title, date, kind …) come from the more recently changed version,
  *   a value missing on one side is taken from the other
  * - something deleted on one phone stays deleted (remembered in `deleted`)
  */
-import type { AppData, Capsule, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought, Hunt } from './types';
+import type { AppData, Capsule, Rev, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought, Hunt } from './types';
 
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
@@ -45,6 +47,37 @@ function order<T extends { updatedAt?: number; createdAt?: number }>(a: T, b: T,
   return tie(a) <= tie(b) ? [a, b] : [b, a];
 }
 
+// ---------- who has seen which edits
+
+/** counts one more edit by this phone */
+export const bump = (rev: Rev | undefined, device: string): Rev => ({ ...rev, [device]: (rev?.[device] ?? 0) + 1 });
+
+function joinRev(a?: Rev, b?: Rev): Rev | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const out: Rev = {};
+  // sorted, so both phones end up with exactly the same text
+  for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) out[k] = Math.max(a[k] ?? 0, b[k] ?? 0);
+  return out;
+}
+
+/** the version that already contains all edits of the other one – null if both changed */
+function descendant<T extends { rev?: Rev }>(a: T, b: T): T | null {
+  const keys = new Set([...Object.keys(a.rev ?? {}), ...Object.keys(b.rev ?? {})]);
+  let aNew = false;
+  let bNew = false;
+  for (const k of keys) {
+    const x = a.rev?.[k] ?? 0;
+    const y = b.rev?.[k] ?? 0;
+    if (x > y) aNew = true;
+    if (y > x) bNew = true;
+  }
+  return aNew === bNew ? null : aNew ? a : b;
+}
+
+const syncMemory = (a: Memory, b: Memory): Memory => descendant(a, b) ?? mergeMemory(a, b);
+const syncIdea = (a: Idea, b: Idea): Idea => descendant(a, b) ?? mergeIdea(a, b);
+
 /** one memory edited on two phones (or two memories merged into one) */
 export function mergeMemory(a: Memory, b: Memory): Memory {
   const [older, newer] = order(a, b, (m) => JSON.stringify(m));
@@ -72,6 +105,7 @@ export function mergeMemory(a: Memory, b: Memory): Memory {
     perspectives: Object.keys(persp).length ? persp : undefined,
     createdAt: Math.min(older.createdAt ?? Date.now(), newer.createdAt ?? Date.now()),
     updatedAt: Math.max(older.updatedAt ?? 0, newer.updatedAt ?? 0),
+    rev: joinRev(older.rev, newer.rev),
   };
 }
 
@@ -114,6 +148,7 @@ export function mergeIdea(a: Idea, b: Idea): Idea {
     done: older.done || newer.done,
     doneAt: older.done || newer.done ? (newer.doneAt ?? older.doneAt) : undefined,
     updatedAt: Math.max(older.updatedAt ?? 0, newer.updatedAt ?? 0) || undefined,
+    rev: joinRev(older.rev, newer.rev),
   };
 }
 
@@ -127,11 +162,17 @@ function mergeDay(a: SpecialDay, b: SpecialDay): SpecialDay {
   return newer;
 }
 
-function byId<T extends { id: string }>(mine: T[], theirs: T[], merge: (a: T, b: T) => T, deleted: Record<string, number>): T[] {
+/** deleted – unless it was published again afterwards (treasure hunts, easter eggs keep their id) */
+const isGone = (x: { id: string; updatedAt?: number }, deleted: Record<string, number>, revivable?: boolean) => {
+  const t = deleted[x.id];
+  return !!t && !(revivable && (x.updatedAt ?? 0) > t);
+};
+
+function byId<T extends { id: string }>(mine: T[], theirs: T[], merge: (a: T, b: T) => T, deleted: Record<string, number>, revivable?: boolean): T[] {
   const map = new Map<string, T>();
-  for (const x of mine) if (!deleted[x.id]) map.set(x.id, x);
+  for (const x of mine) if (!isGone(x, deleted, revivable)) map.set(x.id, x);
   for (const x of theirs) {
-    if (deleted[x.id]) continue;
+    if (isGone(x, deleted, revivable)) continue;
     const m = map.get(x.id);
     map.set(x.id, m ? merge(m, x) : x);
   }
@@ -139,11 +180,30 @@ function byId<T extends { id: string }>(mine: T[], theirs: T[], merge: (a: T, b:
   return [...map.values()].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
 }
 
+/** each answer on its own: the one written last wins; ties are decided the same way on both phones */
+function mergeAnswer(x: QuestionAnswer, y: QuestionAnswer): QuestionAnswer {
+  const at: Partial<Record<Person, number>> = {};
+  const best = (who: Person): string | undefined => {
+    const tx = x.at?.[who] ?? 0;
+    const ty = y.at?.[who] ?? 0;
+    if (tx || ty) at[who] = Math.max(tx, ty);
+    if (!x[who] || !y[who]) return x[who] ?? y[who];
+    if (tx !== ty) return tx > ty ? x[who] : y[who];
+    return x[who]! >= y[who]! ? x[who] : y[who];
+  };
+  const a = best('a');
+  const b = best('b');
+  // different questions for the same day: the one that was answered first stays
+  const first = (q: QuestionAnswer) => (q.a || q.b ? Math.min(...(['a', 'b'] as const).filter((w) => q[w]).map((w) => q.at?.[w] ?? 0)) : Infinity);
+  const question = x.question === y.question ? x.question : first(x) !== first(y) ? (first(x) < first(y) ? x : y).question : x.question < y.question ? x.question : y.question;
+  return { date: x.date, question, a, b, at: at.a || at.b ? at : undefined };
+}
+
 function mergeAnswers(mine: QuestionAnswer[], theirs: QuestionAnswer[]): QuestionAnswer[] {
   const map = new Map(mine.map((a) => [a.date, a]));
   for (const a of theirs) {
     const m = map.get(a.date);
-    map.set(a.date, m ? { ...m, question: m.a || m.b ? m.question : a.question, a: m.a ?? a.a, b: m.b ?? a.b } : a);
+    map.set(a.date, m ? mergeAnswer(m, a) : a);
   }
   return [...map.values()].sort((p, q) => (p.date < q.date ? -1 : 1));
 }
@@ -172,8 +232,12 @@ function mergeHunt(a: Hunt, b: Hunt): Hunt {
   if (a.version !== b.version) return a.version > b.version ? a : b;
   const pa = a.progress?.version === a.version ? a.progress : undefined;
   const pb = b.progress?.version === b.version ? b.progress : undefined;
-  const newer = (x: typeof pa, y: typeof pa) => ((y?.at ?? 0) > (x?.at ?? 0) ? y : x);
-  const progress = !pa ? pb : !pb ? pa : pb.step !== pa.step ? (pb.step > pa.step ? pb : pa) : pb.finishedAt || pa.finishedAt ? (pb.finishedAt ? pb : pa) : { ...newer(pa, pb)!, hints: Math.max(pa.hints, pb.hints) };
+  let progress = pa ?? pb;
+  if (pa && pb) {
+    const ahead = pb.step !== pa.step ? pb.step > pa.step : !!pb.finishedAt !== !!pa.finishedAt ? !!pb.finishedAt : (pb.at ?? 0) > (pa.at ?? 0);
+    const [win, other] = ahead ? [pb, pa] : [pa, pb];
+    progress = win.step === other.step ? { ...win, hints: Math.max(pa.hints, pb.hints), ack: win.ack == null && other.ack == null ? undefined : Math.max(win.ack ?? 0, other.ack ?? 0) } : win;
+  }
   const base = (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
   return { ...base, progress };
 }
@@ -214,8 +278,8 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
   for (const [id, t] of Object.entries(theirs.deleted ?? {})) deleted[id] = Math.max(deleted[id] ?? 0, t);
   return {
     ...mine,
-    memories: byId(mine.memories, theirs.memories, mergeMemory, deleted),
-    ideas: byId(mine.ideas, theirs.ideas, mergeIdea, deleted),
+    memories: byId(mine.memories, theirs.memories, syncMemory, deleted),
+    ideas: byId(mine.ideas, theirs.ideas, syncIdea, deleted),
     capsules: byId(mine.capsules, theirs.capsules, mergeCapsule, deleted),
     days: byId(mine.days, theirs.days ?? [], mergeDay, deleted),
     songs: byId(mine.songs ?? [], theirs.songs ?? [], (a) => a, deleted),
@@ -223,8 +287,8 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     welcome: mergeWelcome(mine.welcome, theirs.welcome),
     letters: byId(mine.letters ?? [], theirs.letters ?? [], mergeLetter, deleted),
     mails: byId(mine.mails ?? [], theirs.mails ?? [], mergeMail, deleted),
-    hunts: byId(mine.hunts ?? [], theirs.hunts ?? [], mergeHunt, deleted),
-    eggs: byId(mine.eggs ?? [], theirs.eggs ?? [], (a, b) => ((b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a), deleted),
+    hunts: byId(mine.hunts ?? [], theirs.hunts ?? [], mergeHunt, deleted, true),
+    eggs: byId(mine.eggs ?? [], theirs.eggs ?? [], (a, b) => ((b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a), deleted, true),
     eggsFound: mergeFound(mine.eggsFound, theirs.eggsFound),
     eggLetters: { ...(theirs.eggLetters ?? {}), ...(mine.eggLetters ?? {}) },
     reunion: newerReunion(mine.reunion, theirs.reunion),

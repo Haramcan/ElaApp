@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { cloudConfig, markCloudResult, onCloudChange, pullCloud, pushCloud, syncMedia, type CloudConfig, type MediaProgress } from './cloud';
+import { cloudConfig, confirmPull, markCloudResult, onCloudChange, pullCloud, pushCloud, syncMedia, type CloudConfig, type MediaProgress } from './cloud';
 import { notifyNow } from './notifications';
 import type { AppData } from './types';
 
@@ -105,11 +105,12 @@ export function runCloudSync(deps: SyncDeps, opts: { media?: boolean; quiet?: bo
         let current = before;
         const incoming = await pullCloud();
         for (const d of incoming) current = deps.mergeData(d).data;
+        confirmPull();
         if (incoming.length) {
           const news = describeNews(before, current);
           if (news) {
             set({ news: `${partnerName(current)}: ${news.title ?? news.body}` });
-            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.startsWith('Post') ? '/mailbox' : news.title?.includes('Brief') ? '/letters' : '/');
+            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.startsWith('Post') ? '/mailbox' : news.title?.includes('Brief') ? '/letters' : /Schatz|Station/.test(news.title ?? '') ? '/hunt/edit' : '/');
           }
         }
         set({ phase: 'Senden …' });

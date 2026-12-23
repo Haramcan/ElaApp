@@ -11,7 +11,7 @@ import { formatShort, monthName, parseKey } from '../lib/date';
 import { kindInfo } from '../lib/kinds';
 import { memoriesIn, photosOf } from '../lib/selection';
 import { shareViewAsImage } from '../lib/shareImage';
-import { photoUri } from '../lib/storage';
+import { previewUri } from '../lib/storage';
 import { usePeople, useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import type { Memory } from '../lib/types';
@@ -104,7 +104,7 @@ export default function YearReview() {
   return (
     <View style={{ flex: 1, backgroundColor: '#100D0E' }}>
       <View ref={ref} collapsable={false} style={{ width, height, backgroundColor: '#100D0E' }}>
-        {s.photo ? <Image key={s.key} source={{ uri: photoUri(s.photo) }} style={{ position: 'absolute', width, height }} contentFit="cover" transition={500} /> : null}
+        {s.photo ? <Image key={s.key} source={{ uri: previewUri(s.photo) }} style={{ position: 'absolute', width, height }} contentFit="cover" transition={500} /> : null}
         <LinearGradient colors={['rgba(16,13,14,0.55)', 'rgba(16,13,14,0.15)', 'rgba(16,13,14,0.85)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width, height }} />
         <Animated.View key={`t-${s.key}`} entering={FadeIn.duration(700)} style={{ position: 'absolute', left: 28, right: 28, bottom: insets.bottom + 70, gap: 8 }}>
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.sansMedium, fontSize: 12, letterSpacing: 1.8 }}>{s.kicker.toUpperCase()}</Text>

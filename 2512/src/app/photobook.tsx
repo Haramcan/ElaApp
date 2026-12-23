@@ -8,7 +8,7 @@ import { HtmlView } from '../components/HtmlView';
 import { Button, Card, Field, IconButton, Txt } from '../components/ui';
 import { bookMemories, bookTrips, buildBookHtml, COVERS, DEFAULT_BOOK, DEFAULT_TITLE, FORMATS } from '../lib/book';
 import { bookImage, exportBook } from '../lib/photobook';
-import { photoUri } from '../lib/storage';
+import { thumbUri } from '../lib/thumbs';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { isVideo, type BookConfig, type BookFormat } from '../lib/types';
@@ -112,7 +112,7 @@ export default function Photobook() {
                 const on = (cfg.coverPhoto ?? null) === p;
                 return (
                   <Pressable key={p} onPress={() => set({ coverPhoto: on ? undefined : p })} style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? colors.primary : 'transparent', padding: 1 }}>
-                    <Image source={{ uri: photoUri(p) }} style={{ width: 62, height: 62, borderRadius: 8 }} contentFit="cover" />
+                    <Image source={{ uri: thumbUri(p) }} style={{ width: 62, height: 62, borderRadius: 8 }} contentFit="cover" />
                   </Pressable>
                 );
               })}
@@ -200,7 +200,7 @@ export default function Photobook() {
                   const on = !excluded.has(m.id);
                   return (
                     <Pressable key={m.id} onPress={() => toggle(m.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: on ? 1 : 0.45 }}>
-                      {cover ? <Image source={{ uri: photoUri(cover) }} style={{ width: 44, height: 44, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.card }} />}
+                      {cover ? <Image source={{ uri: thumbUri(cover) }} style={{ width: 44, height: 44, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.card }} />}
                       <View style={{ flex: 1 }}>
                         <Text numberOfLines={1} style={{ color: colors.text, fontFamily: font.sansMedium, fontSize: 15 }}>{m.title}</Text>
                         <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }}>{m.date.split('-').reverse().join('.')}</Text>

@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { daysBetween, dateKey } from '../lib/date';
 import { dueMilestone, matchExtra, momentKeys } from '../lib/eggs';
+import { popupsBusy } from '../lib/popups';
 import { usePeople, useStore } from '../lib/store';
 import { revealEgg, showEgg } from './EggOverlay';
 
@@ -22,6 +23,8 @@ export function EggHost() {
       // der Willkommensbrief hat Vorrang – danach geht es weiter
       const w = d.welcome;
       if (w && w.text.trim() && !w.seenAt && d.settings.me !== w.from) return;
+      // erst Post, Schatzsuche & Co. – in 20 s wird nochmal geschaut
+      if (popupsBusy()) return;
       const me = d.settings.me ?? 'a';
       const partner = names[me === 'a' ? 'b' : 'a'];
       const now = new Date();

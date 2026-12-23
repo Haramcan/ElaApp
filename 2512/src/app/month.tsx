@@ -74,7 +74,7 @@ export default function MonthCollage() {
         <>
           <View ref={ref} collapsable={false} style={{ width: W, backgroundColor: '#FFFDF9', padding: 12, paddingTop: 18 }}>
             <Text style={{ color: colors.primary, fontSize: 13, fontFamily: font.sansSemi, letterSpacing: 1.5 }}>MONATSRÜCKBLICK</Text>
-            <Text style={{ color: '#2A1C20', fontSize: 28, fontFamily: font.sansSemi, marginBottom: 12 }}>{title}</Text>
+            <Text style={{ color: '#2A1C20', fontSize: 32, lineHeight: 38, letterSpacing: -0.5, fontFamily: font.serif, marginTop: 2, marginBottom: 12 }}>{title}</Text>
             {n ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: G }}>
                 {photos.map((p, i) => {

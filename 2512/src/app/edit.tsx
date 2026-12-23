@@ -20,6 +20,7 @@ import { thumbUri } from '../lib/thumbs';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import { isVideo, type GeoPoint, type MemoryKind, type Person, type Perspective, type Song } from '../lib/types';
+import { useUnsaved } from '../lib/unsaved';
 
 function notify(title: string, msg: string) {
   if (Platform.OS === 'web') (globalThis as any).alert?.(`${title}\n${msg}`);
@@ -37,6 +38,7 @@ export default function EditMemory() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const existing = id ? data.memories.find((m) => m.id === id) : undefined;
+  const [opened] = useState(existing);
   const paramGeo = params.lat && params.lng ? { lat: Number(params.lat), lng: Number(params.lng) } : undefined;
 
   const [title, setTitle] = useState(existing?.title ?? params.title ?? '');
@@ -60,6 +62,7 @@ export default function EditMemory() {
   // media created during this edit; removed again if the edit is cancelled
   const added = useRef<Media[]>([]);
   const saved = useRef(false);
+  const allowLeave = useUnsaved(existing ? 'Änderungen verwerfen?' : 'Erinnerung verwerfen?', [title, date, time, kind, place, note, photos, cover, favorite, rating, song, persp]);
   const dateTouched = useRef(false);
 
   useEffect(() => {
@@ -155,14 +158,21 @@ export default function EditMemory() {
     const keepVoices = new Set(Object.values(cleanPersp).map((p) => p?.voice).filter(Boolean));
     if (existing) {
       // media removed while editing is deleted for good
-      existing.photos.filter((p) => !photos.includes(p)).forEach((p) => deleteMedia(p, 'photos'));
-      Object.values(existing.perspectives ?? {}).forEach((p) => { if (p?.voice && !keepVoices.has(p.voice)) deleteMedia(p.voice, 'audio'); });
-      updateMemory(existing.id, input);
+      (opened?.photos ?? []).filter((p) => !photos.includes(p)).forEach((p) => deleteMedia(p, 'photos'));
+      Object.values(opened?.perspectives ?? {}).forEach((p) => { if (p?.voice && !keepVoices.has(p.voice)) deleteMedia(p.voice, 'audio'); });
+      // nur wirklich Geändertes schreiben – falls währenddessen etwas vom anderen Handy ankam, bleibt es
+      const was = opened as Record<string, unknown> | undefined;
+      const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null) || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      // Fotos, die während des Bearbeitens dazukamen, bleiben dabei
+      if (opened) input.photos = [...photos, ...existing.photos.filter((p) => !opened.photos.includes(p) && !photos.includes(p))];
+      const changed = Object.fromEntries(Object.entries(input).filter(([k, v]) => !was || !same(was[k], v))) as Partial<typeof input>;
+      if (Object.keys(changed).length) updateMemory(existing.id, changed);
     }
     const newId = existing ? existing.id : addMemory(input);
     saved.current = true;
     added.current.forEach((m) => { if (!(m.folder === 'photos' ? photos.includes(m.name) : keepVoices.has(m.name))) deleteMedia(m.name, m.folder); });
     cue('heart', 'success');
+    allowLeave();
     if (existing) router.back();
     else router.replace({ pathname: '/memory/[id]', params: { id: newId } });
   };

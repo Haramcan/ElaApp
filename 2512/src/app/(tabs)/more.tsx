@@ -10,6 +10,7 @@ import { ListRow } from '../../components/ui';
 import { dateKey } from '../../lib/date';
 import { thumbUri } from '../../lib/thumbs';
 import { eggAlbum } from '../../lib/eggs';
+import { progressOf } from '../../lib/hunt';
 import { useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import { isVideo, type Memory } from '../../lib/types';
@@ -27,7 +28,7 @@ function huntTarget(data: ReturnType<typeof useStore>['data']): Href {
 function huntSub(data: ReturnType<typeof useStore>['data']): string {
   const me = data.settings.me;
   const play = (data.hunts ?? []).find((h) => h.to === me && h.from !== me && h.startsAt <= Date.now());
-  if (play) return `„${play.title}“ – weitersuchen 🧭`;
+  if (play) return progressOf(play).finishedAt ? `„${play.title}“ – geschafft 🎉` : progressOf(play).startedAt ? `„${play.title}“ – weitersuchen 🧭` : `„${play.title}“ wartet auf dich 🧭`;
   return 'Rätsel, Koordinaten & QR-Codes bis zum Geschenk';
 }
 
@@ -86,7 +87,7 @@ export default function More() {
       <Group title="App">
         <ListRow icon="color-palette-outline" title="Aussehen" sub="Farbe, Hintergründe, Herzchen-Effekt" onPress={() => router.push('/appearance')} />
         <ListRow icon="settings-outline" title="Einstellungen" sub="Namen, Benachrichtigungen, App-Sperre" onPress={() => router.push('/settings')} />
-        <ListRow icon="sync-outline" title="Mit Partner abgleichen" sub="Per WhatsApp, WLAN oder Hotspot" onPress={() => router.push('/sync')} />
+        <ListRow icon="sync-outline" title="Mit Partner abgleichen" sub="Online von selbst, per WLAN oder Hotspot" onPress={() => router.push('/sync')} />
         <ListRow icon="save-outline" title="Backup" sub="Alles sichern und wiederherstellen" onPress={() => router.push('/settings')} />
       </Group>
     </Page>

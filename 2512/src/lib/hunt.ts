@@ -24,15 +24,39 @@ export function normalize(type: HuntAnswer, raw: string): string {
   if (type === 'number') return s.replace(/\D/g, '');
   if (type === 'date') return s;
   if (type === 'none') return '';
-  return s
+  // das türkische ı (ohne Punkt) zählt wie i – "Anlamazdın" = "Anlamazdin"
+  return plain(s.replace(/[ıİ]/g, 'i'));
+}
+
+const plain = (s: string) =>
+  s
+    // manche Tastaturen schicken ä als a + Punkte
+    .normalize('NFC')
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')
     .replace(/ü/g, 'ue')
     .replace(/ß/g, 'ss')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
+
+/** alle Schreibweisen, die für eine Eingabe gelten sollen (in dieser Reihenfolge probiert) */
+export function variants(type: HuntAnswer, raw: string): string[] {
+  const out = [normalize(type, raw)];
+  if (type === 'text') {
+    // so wurde bis Version 1.10 verschlüsselt (ı fiel weg)
+    out.push(plain(raw.trim()));
+    // "die Kaffeemaschine", "Im Extrablatt" → auch ohne das kleine Wort davor
+    const m = raw.trim().match(/^(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|im|in|am|an|auf|bei|beim|vom|von|zum|zur)\s+(?:der|die|das|den|dem|einem|einer|ein|eine)?\s*(.{2,})$/i);
+    if (m) out.push(normalize(type, m[1]));
+  }
+  if (type === 'number') {
+    // "042" und "42", aber auch "1.250 €" ist nur die Zahl
+    const n = out[0].replace(/^0+(?=\d)/, '');
+    out.push(n);
+  }
+  return [...new Set(out)].filter(Boolean);
 }
 
 // ---------- Schlüssel
@@ -139,8 +163,8 @@ export function sealDraft(d: HuntDraft, version = Date.now()): Hunt {
   const { needsPlace: _f, ...final } = d.final;
   boxes.push(seal(keys[d.stations.length], final));
   const wraps = d.stations.map((s, i) => {
-    const variants = s.answer === 'none' ? [''] : [...new Set(s.answers.map((a) => normalize(s.answer, a)).filter(Boolean))];
-    return variants.map((a) => toB64(encrypt(answerKey(keys[i], a), keys[i + 1])));
+    const accepted = s.answer === 'none' ? [''] : [...new Set(s.answers.flatMap((a) => (s.answer === 'number' ? variants(s.answer, a) : [normalize(s.answer, a)])).filter(Boolean))];
+    return accepted.map((a) => toB64(encrypt(answerKey(keys[i], a), keys[i + 1])));
   });
   const media: Hunt['media'] = [];
   for (const s of [...d.stations, d.final]) {
@@ -182,13 +206,15 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
   const TYPES: HuntAnswer[] = ['text', 'number', 'date', 'qr', 'none'];
   const navOf = (p?: TemplateStation['place']) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? { lat: p.lat, lng: p.lng, radius: p.radius ?? 30, label: p.label } : undefined);
   const needOf = (p?: TemplateStation['place']) => (p && !navOf(p) ? { radius: p.radius ?? 30, label: p.label } : undefined);
+  // schon gedruckte QR-Codes behalten, wenn die Vorlage nochmal eingefügt wird
+  const oldCodes = base.stations.filter((s) => s.answer === 'qr' && s.answers[0]).map((s) => s.answers[0]);
   const stations: DraftStation[] = t.stations.map((s) => {
     const answer = TYPES.includes(s.answer as HuntAnswer) ? (s.answer as HuntAnswer) : 'text';
     const hints = [...(s.hints ?? []).map(String), '', '', ''].slice(0, 3);
     return {
       prompt: String(s.prompt ?? ''),
       answer,
-      answers: answer === 'qr' ? [newSecret()] : (s.answers ?? []).map(String).filter(Boolean),
+      answers: answer === 'qr' ? [oldCodes.shift() ?? newSecret()] : (s.answers ?? []).map(String).filter(Boolean),
       hints,
       found: s.found ? String(s.found) : undefined,
       onSite: s.onSite,
@@ -253,20 +279,38 @@ export function readFinal(h: Hunt, p: HuntProgress): HuntFinal | null {
 
 /** prüft eine Antwort – richtig: der neue Stand, falsch: null */
 export function tryAnswer(h: Hunt, p: HuntProgress, type: HuntAnswer, input: string): HuntProgress | null {
-  const answer = normalize(type, input);
-  if (type !== 'none' && !answer) return null;
   const key = unhex(p.key);
-  for (const w of h.wraps[p.step] ?? []) {
-    try {
-      const next = decrypt(answerKey(key, answer), fromB64(w));
+  for (const answer of type === 'none' ? [''] : variants(type, input)) {
+    const k = answerKey(key, answer);
+    for (const w of h.wraps[p.step] ?? []) {
+      let next: Uint8Array;
+      try {
+        next = decrypt(k, fromB64(w));
+      } catch {
+        continue; // nächste Variante
+      }
       const step = p.step + 1;
-      return { ...p, step, at: Date.now(), key: hex(next), shown: 0, solvedAt: [...p.solvedAt, Date.now()], finishedAt: step >= h.count ? Date.now() : undefined };
-    } catch {
-      // nächste Variante
+      const now = Date.now();
+      const past = Array.from({ length: step }, (_, i) => (i === p.step ? p.key : (p.past?.[i] ?? null)));
+      return { ...p, step, at: now, key: hex(next), shown: 0, solvedAt: [...p.solvedAt, now], finishedAt: step >= h.count ? now : undefined, past, ack: p.step };
     }
   }
   return null;
 }
+
+/** eine schon gelöste Station nochmal lesen (null, wenn ihr Schlüssel nicht gemerkt wurde) */
+export function readPast(h: Hunt, p: HuntProgress, i: number): HuntStation | null {
+  const key = p.past?.[i];
+  return key && i < p.step ? open<HuntStation>(unhex(key), h.boxes[i]) : null;
+}
+
+/** gerade gelöst, aber der Text danach wurde noch nicht weggetippt – auch nach einem Neustart der App */
+export function pendingSolved(h: Hunt, p: HuntProgress): HuntStation | null {
+  return p.ack != null && p.ack < p.step ? readPast(h, p, p.step - 1) : null;
+}
+
+/** "Zur nächsten Station" */
+export const ackSolved = (p: HuntProgress): HuntProgress => ({ ...p, ack: p.step, at: Date.now() });
 
 // ---------- Navigation
 
@@ -298,7 +342,7 @@ export function warmth(m: number, radius: number): { label: string; color: strin
 }
 
 export function formatDistance(m: number): string {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
+  return m < 999.5 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
 }
 
 /** eingefügte Koordinaten verstehen: "52.52, 13.40" oder ein Google-Maps-Link */

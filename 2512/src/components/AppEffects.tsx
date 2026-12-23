@@ -41,12 +41,18 @@ export function AppEffects() {
   useEffect(() => {
     if (!NATIVE) return;
     setupNotificationHandler();
-    const open = (url: unknown) => {
+    // beim Kaltstart meldet sich dieselbe Mitteilung zweimal – nur einmal öffnen
+    let handled = '';
+    const open = (r: Notifications.NotificationResponse) => {
+      const key = `${r.notification.request.identifier}:${r.notification.date}`;
+      const url = r.notification.request.content.data?.url;
+      if (key === handled) return;
+      handled = key;
       if (typeof url === 'string' && url.startsWith('/')) setTimeout(() => router.push(url as never), 300);
     };
     const last = Notifications.getLastNotificationResponse();
-    if (last) open(last.notification.request.content.data?.url);
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data?.url));
+    if (last) open(last);
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, []);
 
@@ -98,7 +104,10 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     busy.current = true;
     try {
       const r = await LocalAuthentication.authenticateAsync({ promptMessage: '2512 entsperren', cancelLabel: 'Abbrechen', disableDeviceFallback: false });
-      if (r.success) setLocked(false);
+      // ohne Code/Fingerabdruck auf dem Handy gibt es nichts zu prüfen – nicht aussperren
+      if (r.success || r.error === 'not_enrolled' || r.error === 'passcode_not_set' || r.error === 'not_available') setLocked(false);
+    } catch {
+      // "Entsperren" lässt sich nochmal antippen
     } finally {
       busy.current = false;
     }
@@ -117,7 +126,9 @@ export function LockGate({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => {
-    if (locked && enabled) void unlock();
+    if (!locked || !enabled) return;
+    const t = setTimeout(() => void unlock(), 0);
+    return () => clearTimeout(t);
   }, [locked, enabled, unlock]);
 
   return (

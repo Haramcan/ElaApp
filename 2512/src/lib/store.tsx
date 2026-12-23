@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { mergeAppData, mergeMemory } from './merge';
+import { bump, mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
-import { deleteMedia, loadData, saveData, uid } from './storage';
+import { deleteMedia, loadData, mediaFiles, saveData, uid } from './storage';
 import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress, EggSet } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
@@ -55,8 +55,15 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
+/** every installation has its own random name, so edits can be counted per phone (see Rev) */
+function loadWithDevice(): AppData {
+  const d = loadData();
+  return d.settings.device ? d : { ...d, settings: { ...d.settings, device: uid('').slice(-8) } };
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<AppData>(() => loadData());
+  const [data, setData] = useState<AppData>(loadWithDevice);
+  const device = data.settings.device!;
   const first = useRef(true);
   const dataRef = useRef(data);
 
@@ -76,13 +83,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addMemory = useCallback((m: MemoryInput) => {
     const id = uid('m_');
     const now = Date.now();
-    setData((d) => ({ ...d, memories: [...d.memories, { ...m, id, createdAt: now, updatedAt: now }] }));
+    setData((d) => ({ ...d, memories: [...d.memories, { ...m, id, createdAt: now, updatedAt: now, rev: bump(undefined, device) }] }));
     return id;
-  }, []);
+  }, [device]);
 
   const updateMemory = useCallback((id: string, patch: Partial<MemoryInput>) => {
-    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, ...patch, updatedAt: Date.now() } : m)) }));
-  }, []);
+    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, ...patch, updatedAt: Date.now(), rev: bump(m.rev, device) } : m)) }));
+  }, [device]);
 
   const deleteMemory = useCallback((id: string) => {
     const m = dataRef.current.memories.find((x) => x.id === id);
@@ -92,8 +99,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
-    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, favorite: !m.favorite, updatedAt: Date.now() } : m)) }));
-  }, []);
+    setData((d) => ({ ...d, memories: d.memories.map((m) => (m.id === id ? { ...m, favorite: !m.favorite, updatedAt: Date.now(), rev: bump(m.rev, device) } : m)) }));
+  }, [device]);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
@@ -107,19 +114,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const have = new Set(d.ideas.map((i) => key(i.list, i.text)));
       const fresh: Idea[] = withIds
         .filter((it) => it.text.trim() && !have.has(key(it.list, it.text)))
-        .map((it, n) => ({ id: it.id, list: it.list ?? 'dates', text: it.text.trim(), kind: it.kind, geo: it.geo, done: false, createdAt: now + n }));
+        .map((it, n) => ({ id: it.id, list: it.list ?? 'dates', text: it.text.trim(), kind: it.kind, geo: it.geo, done: false, createdAt: now + n, rev: bump(undefined, device) }));
       return { ...d, ideas: [...fresh, ...d.ideas] };
     });
     return withIds.map((it) => it.id);
-  }, []);
+  }, [device]);
 
   const updateIdea = useCallback((id: string, patch: Partial<Idea>) => {
-    setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, ...patch, updatedAt: Date.now() } : i)) }));
-  }, []);
+    setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, ...patch, updatedAt: Date.now(), rev: bump(i.rev, device) } : i)) }));
+  }, [device]);
 
   const setIdeaDone = useCallback((id: string, done: boolean) => {
-    setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, done, doneAt: done ? Date.now() : undefined, updatedAt: Date.now() } : i)) }));
-  }, []);
+    setData((d) => ({ ...d, ideas: d.ideas.map((i) => (i.id === id ? { ...i, done, doneAt: done ? Date.now() : undefined, updatedAt: Date.now(), rev: bump(i.rev, device) } : i)) }));
+  }, [device]);
 
   const deleteIdea = useCallback((id: string) => {
     const idea = dataRef.current.ideas.find((x) => x.id === id);
@@ -145,7 +152,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setAnswer = useCallback((date: string, question: string, person: Person, text: string) => {
     setData((d) => {
       const existing = d.answers.find((a) => a.date === date);
-      const next = { ...(existing ?? { date, question }), question, [person]: text.trim() || undefined };
+      const next = { ...(existing ?? { date, question }), question, [person]: text.trim() || undefined, at: text.trim() ? { ...existing?.at, [person]: Date.now() } : existing?.at };
       return { ...d, answers: existing ? d.answers.map((a) => (a.date === date ? next : a)) : [...d.answers, next] };
     });
   }, []);
@@ -175,14 +182,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const mergeData = useCallback((incoming: AppData) => {
     const before = dataRef.current;
     const merged = mergeAppData(before, incoming);
-    // media of entries the partner deleted
+    // media of entries the partner deleted – but only what is really not used anywhere else any more
+    // (when two memories are combined, the photos live on in the other one)
     const kept = new Set(merged.memories.map((m) => m.id));
+    const used = new Set(mediaFiles(merged).map((f) => f.name));
     for (const m of before.memories) {
       if (kept.has(m.id)) continue;
-      m.photos.forEach((p) => deleteMedia(p, 'photos'));
-      Object.values(m.perspectives ?? {}).forEach((p) => deleteMedia(p?.voice, 'audio'));
+      m.photos.filter((p) => !used.has(p)).forEach((p) => deleteMedia(p, 'photos'));
+      Object.values(m.perspectives ?? {}).forEach((p) => p?.voice && !used.has(p.voice) && deleteMedia(p.voice, 'audio'));
     }
-    setData(merged);
+    // something may have been typed in the meantime – then merge into that instead of overwriting it
+    setData((d) => (d === before ? merged : mergeAppData(d, incoming)));
     dataRef.current = merged;
     const news = questionNews(before, merged);
     if (news) void notifyNow(merged, news.title, news.body, '/question');
@@ -196,9 +206,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const other = d.memories.find((m) => m.id === otherId);
       if (!keep || !other) return d;
       const combined = { ...mergeMemory(keep, { ...other, id: keep.id }), id: keep.id, updatedAt: Date.now() };
+      combined.rev = bump(combined.rev, device);
       return { ...d, memories: d.memories.filter((m) => m.id !== otherId).map((m) => (m.id === keepId ? combined : m)), deleted: { ...d.deleted, [otherId]: Date.now() } };
     });
-  }, []);
+  }, [device]);
 
   const setWelcome = useCallback((w: Omit<Welcome, 'updatedAt' | 'seenAt'> | null) => {
     const old = dataRef.current.welcome;

@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { popupsReady } from '../lib/popups';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import { BookIntro } from './BookIntro';
@@ -14,16 +15,22 @@ export function StartAnimation() {
   const { data } = useStore();
   const { colors } = useTheme();
   const [style] = useState(data.settings.intro ?? 'book');
+  useEffect(() => {
+    if (style === 'off') popupsReady();
+  }, [style]);
   if (style === 'off') return null;
-  if (style === 'book') return <BookIntro />;
-  if (style === 'gate') return <GateIntro accent={colors.primary} />;
-  return <Intro />;
+  if (style === 'book') return <BookIntro onDone={popupsReady} />;
+  if (style === 'gate') return <GateIntro accent={colors.primary} onDone={popupsReady} />;
+  return <Intro onDone={popupsReady} />;
 }
 
 /** short, calm opening: the heart grows in, "2512" fades in, then everything fades away */
-export function Intro() {
+export function Intro({ onDone }: { onDone?: () => void }) {
   const { colors } = useTheme();
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) onDone?.();
+  }, [done, onDone]);
   const heart = useSharedValue(0);
   const word = useSharedValue(0);
   const veil = useSharedValue(1);

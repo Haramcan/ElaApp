@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -63,23 +64,23 @@ export default function ShareCard() {
         {layout === 'polaroid' ? (
           <View style={{ width: W, backgroundColor: '#FFFDF9', padding: 16, paddingBottom: 18 }}>
             <Image source={{ uri: previewUri(main) }} style={{ width: W - 32, height: W - 32 }} contentFit="cover" />
-            <Text style={{ marginTop: 14, color: '#2A1C20', fontSize: 22, fontFamily: font.sansSemi }}>{m.title}</Text>
+            <Text style={{ marginTop: 14, color: '#2A1C20', fontSize: 33, lineHeight: 38, fontFamily: font.handBold }}>{m.title}</Text>
             <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 14, marginTop: 2 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
             {footer(false)}
           </View>
         ) : layout === 'story' ? (
           <View style={{ width: W, height: W * 16 / 9, backgroundColor: '#000' }}>
             <Image source={{ uri: previewUri(main) }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22, paddingTop: 60, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+            <LinearGradient colors={['rgba(16,13,14,0)', 'rgba(16,13,14,0.55)', 'rgba(16,13,14,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22, paddingTop: 130 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 }}>
                 <Ionicons name={kind.icon} size={12} color="#fff" />
                 <Text style={{ color: '#fff', fontFamily: font.sansSemi, fontSize: 12 }}>{kind.label}</Text>
               </View>
-              <Text style={{ color: '#fff', fontSize: 30, fontFamily: font.sansSemi }}>{m.title}</Text>
+              <Text style={{ color: '#fff', fontSize: 34, lineHeight: 40, letterSpacing: -0.5, fontFamily: font.serif }}>{m.title}</Text>
               <Text style={{ fontFamily: font.sans, color: 'rgba(255,255,255,0.9)', fontSize: 15, marginTop: 4 }}>{formatLong(m.date)}</Text>
               {m.place ? <Text style={{ fontFamily: font.sans, color: 'rgba(255,255,255,0.9)', fontSize: 15 }}>{m.place}</Text> : null}
               {footer(true)}
-            </View>
+            </LinearGradient>
           </View>
         ) : (
           <View style={{ width: W, backgroundColor: '#FFFDF9', padding: 12 }}>
@@ -88,7 +89,7 @@ export default function ShareCard() {
                 <Image key={p} source={{ uri: previewUri(p) }} style={{ width: i === 0 && m.photos.length === 3 ? W - 24 : (W - 30) / 2, height: (W - 30) / 2 }} contentFit="cover" />
               ))}
             </View>
-            <Text style={{ marginTop: 12, color: '#2A1C20', fontSize: 20, fontFamily: font.sansSemi }}>{m.title}</Text>
+            <Text style={{ marginTop: 12, color: '#2A1C20', fontSize: 25, lineHeight: 30, letterSpacing: -0.3, fontFamily: font.serif }}>{m.title}</Text>
             <Text style={{ fontFamily: font.sans, color: '#8B777C', fontSize: 13.5 }}>{formatLong(m.date)}{m.place ? ` · ${m.place}` : ''}</Text>
             {footer(false)}
           </View>

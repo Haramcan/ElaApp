@@ -3,7 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { File, Paths } from 'expo-file-system';
 
 import { bytesToUtf8, decrypt, encrypt, fromB64, toB64, utf8ToBytes } from './cloud';
-import { normalize } from './hunt';
+import { normalize, variants } from './hunt';
 import { uid, WEB } from './storage';
 import type { AppData, EggEffect, EggExtra, EggMilestone, EggSet, Person } from './types';
 
@@ -41,8 +41,14 @@ export const normWord = (w: string) => normalize('text', w);
 
 /** prüft eine Sucheingabe gegen alle Geheimwörter für mich */
 export function matchSecret(data: AppData, me: Person | undefined, query: string): { set: EggSet; id: string; payload: SecretPayload } | null {
-  const word = normWord(query);
-  if (word.length < 3) return null;
+  for (const word of variants('text', query)) {
+    const hit = word.length < 3 ? null : matchWord(data, me, word);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function matchWord(data: AppData, me: Person | undefined, word: string): { set: EggSet; id: string; payload: SecretPayload } | null {
   for (const set of data.eggs ?? []) {
     if (me && set.to !== me) continue;
     const hash = secretHash(set.id, word);

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
 import { offerNotifications } from '../lib/permissions';
+import { inPopupSlot, usePopupSlot } from '../lib/popups';
 import { DEFAULT_NOTIFY } from '../lib/types';
 import { File } from 'expo-file-system';
 
@@ -57,6 +58,7 @@ export function WelcomeHost() {
   const w = data.welcome;
   const me = data.settings.me;
   const due = !!w && !!w.text.trim() && !w.seenAt && me !== w.from && !dismissed;
+  const turn = usePopupSlot('welcome', due);
   // kurz auf Foto/Sprachnachricht warten – höchstens 30 s, dann geht der Brief trotzdem auf
   const [waited, setWaited] = useState(0);
   const ready = !due || !w || waited >= 30 || mediaReady(w);
@@ -65,7 +67,7 @@ export function WelcomeHost() {
     const t = setTimeout(() => setWaited((n) => n + 1), 1000);
     return () => clearTimeout(t);
   }, [ready, waited]);
-  const show = preview ?? (due && ready ? w : null);
+  const show = preview ?? (due && ready && turn ? w : null);
   if (!show) return null;
   return (
     <Ceremony
@@ -81,7 +83,7 @@ export function WelcomeHost() {
         }
         markWelcomeSeen();
         // danach einmal anbieten, Benachrichtigungen einzuschalten
-        setTimeout(() => void offerNotifications(!!data.settings.notify?.enabled, people[show.from], () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })), 1500);
+        void inPopupSlot('notify', () => offerNotifications(!!data.settings.notify?.enabled, people[show.from], () => updateSettings({ notify: { ...DEFAULT_NOTIFY, ...data.settings.notify, enabled: true } })));
       }}
     />
   );

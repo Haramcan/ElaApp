@@ -14,6 +14,7 @@ import { addPhotos, deleteMedia, photoUri } from '../lib/storage';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import type { Person } from '../lib/types';
+import { useUnsaved } from '../lib/unsaved';
 
 const IDEAS = [
   'Willkommen in unserer kleinen Welt 💞 Hier sammeln wir ab heute alles, was wir zusammen erleben …',
@@ -34,6 +35,8 @@ export default function WelcomeEdit() {
   const [photo, setPhoto] = useState<string | undefined>(w?.photo);
   const [voice, setVoice] = useState<{ name: string; sec: number } | undefined>(w?.voice ? { name: w.voice, sec: w.voiceSec ?? 0 } : undefined);
 
+  const allowLeave = useUnsaved('Änderungen am Brief verwerfen?', [from, text, photo, voice?.name]);
+
   const draft = () => ({ from, to, text: text.trim(), photo, voice: voice?.name, voiceSec: voice?.sec });
 
   const pickPhoto = async () => {
@@ -47,11 +50,13 @@ export default function WelcomeEdit() {
   const save = () => {
     setWelcome(draft());
     cue('chime', 'success');
+    allowLeave();
     router.back();
   };
   const remove = () => {
     const go = () => {
       setWelcome(null);
+      allowLeave();
       router.back();
     };
     if (Platform.OS === 'web') go();

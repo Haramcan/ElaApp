@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STAMPS, Stamp } from '../../components/Mailbox';
@@ -14,6 +14,7 @@ import { addPhotos, deleteMedia, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
 import { font, radius, useTheme } from '../../lib/theme';
 import type { Person } from '../../lib/types';
+import { useUnsaved } from '../../lib/unsaved';
 
 const MAX_PHOTOS = 6;
 
@@ -33,6 +34,10 @@ export default function MailNew() {
   const [voice, setVoice] = useState<{ name: string; sec: number } | undefined>(old?.voice ? { name: old.voice, sec: old.voiceSec ?? 0 } : undefined);
   const [added] = useState(() => new Set<string>());
   const ok = !!text.trim() || photos.length > 0;
+  const allowLeave = useUnsaved('Brief verwerfen?', [text, photos, voice?.name]);
+  // frisch hinzugefügte, nicht verschickte Fotos beim Verlassen wieder wegräumen
+  const sent = useRef(false);
+  useEffect(() => () => { if (!sent.current) added.forEach((p) => deleteMedia(p, 'photos')); }, [added]);
 
   const addPhoto = async () => {
     const src = await choosePhotoSource('Fotos für den Brief');
@@ -49,18 +54,10 @@ export default function MailNew() {
     if (!data.settings.me) updateSettings({ me: from });
     sendMail({ id: old?.id, from, to, stamp, text: text.trim(), photos, voice: voice?.name, voiceSec: voice?.sec });
     cue('chime', 'success');
+    sent.current = true;
+    allowLeave();
     router.back();
   };
-  const cancel = () => {
-    // frisch hinzugefügte, nicht verschickte Fotos wieder wegräumen
-    const leave = () => {
-      added.forEach((p) => deleteMedia(p, 'photos'));
-      router.back();
-    };
-    if (!ok || old || Platform.OS === 'web') return leave();
-    Alert.alert('Brief verwerfen?', undefined, [{ text: 'Weiterschreiben', style: 'cancel' }, { text: 'Verwerfen', style: 'destructive', onPress: leave }]);
-  };
-
   return (
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -125,7 +122,7 @@ export default function MailNew() {
       </View>
 
       <Button title={old ? 'Speichern' : 'Abschicken 📮'} disabled={!ok} onPress={send} />
-      <Button title="Abbrechen" variant="ghost" onPress={cancel} />
+      <Button title="Abbrechen" variant="ghost" onPress={() => router.back()} />
     </ScrollView>
   );
 }

@@ -316,8 +316,15 @@ export async function pullCloud(): Promise<AppData[]> {
       throw new Error('Daten vom anderen Handy konnten nicht entschlüsselt werden – ist es derselbe Code?');
     }
   }
-  if (out.length) patchConfig({ seen });
+  pulled = out.length ? seen : null;
   return out;
+}
+
+let pulled: Record<string, string> | null = null;
+/** erst nach dem Zusammenführen merken – sonst ginge ein Stand verloren, wenn dazwischen etwas schiefgeht */
+export function confirmPull() {
+  if (pulled) patchConfig({ seen: pulled });
+  pulled = null;
 }
 
 /** schreibt den eigenen Stand, wenn er sich geändert hat */

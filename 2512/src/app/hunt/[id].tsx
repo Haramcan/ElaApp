@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { HuntPlay } from '../../components/HuntPlay';
+import { MapIcon } from '../../components/TreasureArt';
 import { Button, Txt } from '../../components/ui';
 import { loadDraft, progressOf, sealDraft, startProgress } from '../../lib/hunt';
 import { useStore } from '../../lib/store';
@@ -58,7 +59,7 @@ function Empty({ text, children }: { text: string; children?: React.ReactNode })
   const { colors } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 14 }}>
-      <Text style={{ fontSize: 40 }}>🗺️</Text>
+      <MapIcon size={110} />
       <Txt variant="small" style={{ textAlign: 'center' }}>
         {text}
       </Txt>

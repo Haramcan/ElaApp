@@ -76,7 +76,7 @@ export function TogetherCard({ today }: { today: string }) {
                 <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: days > 1 ? 44 : 34, lineHeight: days > 1 ? 50 : 40 }}>{headline}</Text>
                 <Text style={{ color: colors.muted, fontFamily: font.hand, fontSize: 21 }}>{hand}</Text>
               </View>
-              <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5 }} numberOfLines={1}>
+              <Text style={{ color: colors.muted, fontFamily: font.sans, fontSize: 12.5, lineHeight: 18 }} numberOfLines={2}>
                 {[formatShort(r.date), r.time ? `${r.time} Uhr` : null, r.place].filter(Boolean).join(' · ')}
               </Text>
             </>
