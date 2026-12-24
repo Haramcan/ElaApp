@@ -8,7 +8,7 @@ export interface HtmlViewHandle {
 }
 
 /** renders a full HTML page; messages from the page arrive in onMessage (native: WebView, web: iframe) */
-export function HtmlView({ html, onMessage, ref }: { html: string; onMessage?: (data: string) => void; ref?: Ref<HtmlViewHandle> }) {
+export function HtmlView({ html, onMessage, onDead, ref }: { html: string; onMessage?: (data: string) => void; /** the page was killed by the system (native only) */ onDead?: () => void; ref?: Ref<HtmlViewHandle> }) {
   const web = useRef<WebView<object>>(null);
   const frame = useRef<{ contentWindow?: { eval?: (js: string) => void } } | null>(null);
 
@@ -41,6 +41,8 @@ export function HtmlView({ html, onMessage, ref }: { html: string; onMessage?: (
       originWhitelist={['*']}
       source={{ html, baseUrl: 'https://app2512.local/' }}
       onMessage={(e) => onMessage?.(e.nativeEvent.data)}
+      onContentProcessDidTerminate={onDead}
+      onRenderProcessGone={onDead}
       javaScriptEnabled
       domStorageEnabled
       allowFileAccess

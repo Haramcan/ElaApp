@@ -88,6 +88,7 @@ function ThemedApp() {
             <Stack.Screen name="appearance" options={{ title: 'Aussehen' }} />
             <Stack.Screen name="slideshow" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="story" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+            <Stack.Screen name="story-new" options={{ title: 'Neue Story', presentation: 'modal' }} />
             <Stack.Screen name="year" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#100D0E' } }} />
             <Stack.Screen name="photobook" options={{ title: 'Fotobuch' }} />
             <Stack.Screen name="sync" options={{ title: 'Abgleichen' }} />

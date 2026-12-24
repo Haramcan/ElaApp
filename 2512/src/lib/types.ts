@@ -80,6 +80,8 @@ export interface Memory {
   draft?: boolean;
   /** each person's own view of the day */
   perspectives?: Partial<Record<Person, Perspective>>;
+  /** als eigene Story angelegt – bekommt einen eigenen Kreis auf der Startseite */
+  story?: boolean;
   /** der Weg, den ihr an dem Tag gegangen seid */
   route?: Route;
   createdAt: number;

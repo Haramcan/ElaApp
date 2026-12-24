@@ -2,20 +2,28 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HtmlView, type HtmlViewHandle } from '../components/HtmlView';
 import { cue } from '../lib/feedback';
 import { photoUri } from '../lib/storage';
 import { storyMemories, storySlides, type StorySlide } from '../lib/stories';
+import { INTRO_SEC, STORY_HTML } from '../lib/storyHtml';
+import { storyPhoto } from '../lib/storyPhoto';
 import { usePeople, useStore } from '../lib/store';
 import { font } from '../lib/theme';
 
 const MS = { title: 5200, photo: 4200, quote: 7500 } as const;
+/** der erste Auftakt läuft in Ruhe, bei weiteren Erinnerungen derselben Story etwas flotter */
+const speedOf = (n: number) => (n === 0 ? 1 : 1.35);
+
+/** wartet = Zeichenfläche lädt noch, bunt = Animationen je Anlass, schlicht = nur Fotos (Bewegung reduziert oder Zeichenfläche nicht verfügbar) */
+type Mode = 'wartet' | 'bunt' | 'schlicht';
 
 /** Erinnerungen wie Stories: tippen = weiter/zurück, halten = Pause, nach unten wischen = schließen */
 export default function StoryScreen() {
@@ -34,7 +42,72 @@ export default function StoryScreen() {
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
   const slide = slides[i];
-  const dur = slide ? MS[slide.type] : 0;
+
+  // Zeichenfläche: meldet sich, sobald ein Bild steht – erst dann läuft die Zeit
+  const reduced = useReducedMotion();
+  const [mode, setMode] = useState<Mode>(reduced ? 'schlicht' : 'wartet');
+  const [round, setRound] = useState(0);
+  const [running, setRunning] = useState('');
+  const canvas = useRef<HtmlViewHandle>(null);
+  const sent = useRef(new Map<string, Promise<void>>());
+  const tok = `${round}-${i}`;
+  const live = mode === 'schlicht' || (mode === 'bunt' && running === tok);
+  const intro = mode === 'bunt' && slide?.type === 'title';
+  const introMs = intro ? (INTRO_SEC * 1000) / speedOf(i) : 0;
+  const dur = slide ? (intro ? introMs + 3400 : MS[slide.type]) : 0;
+
+  const onMessage = useCallback((m: string) => {
+    if (!m.startsWith('story:')) return;
+    if (m === 'story:ready') setMode((x) => (x === 'wartet' ? 'bunt' : x));
+    else if (m === 'story:error') setMode('schlicht');
+    else if (m === 'story:hit') cue('heart', 'light');
+    else if (m.startsWith('story:go:')) setRunning(m.slice(9));
+  }, []);
+  const onDead = useCallback(() => setMode('schlicht'), []);
+
+  useEffect(() => {
+    if (mode !== 'wartet') return;
+    const id = setTimeout(() => setMode((x) => (x === 'wartet' ? 'schlicht' : x)), 3500);
+    return () => clearTimeout(id);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'bunt') return;
+    const s1 = slides[i];
+    if (!s1) return;
+    let on = true;
+    const send = (name?: string): Promise<void> => {
+      if (!name) return Promise.resolve();
+      let p = sent.current.get(name);
+      if (!p) {
+        p = storyPhoto(name).then((url) => {
+          if (url) canvas.current?.run(`S2512.photo(${JSON.stringify(name)},${JSON.stringify(url)})`);
+        });
+        sent.current.set(name, p);
+      }
+      return p;
+    };
+    const near = [slides[i - 1], s1, slides[i + 1]].map((x) => x?.photo).filter((x): x is string => !!x);
+    void (async () => {
+      await send(s1.photo);
+      if (!on) return;
+      const isTitle = s1.type === 'title';
+      const speed = speedOf(i);
+      const sec = (isTitle ? (INTRO_SEC * 1000) / speed + 3400 : MS[s1.type]) / 1000;
+      canvas.current?.run(`S2512.go(${JSON.stringify({ tok: `${round}-${i}`, n: i, kind: s1.kind, type: s1.type, photo: s1.photo, intro: isTitle, speed, dur: sec })})`);
+      // nur die Nachbarbilder im Speicher halten
+      canvas.current?.run(`S2512.keep(${JSON.stringify(near)})`);
+      for (const k of [...sent.current.keys()]) if (!near.includes(k)) sent.current.delete(k);
+      await send(slides[i + 1]?.photo);
+    })();
+    return () => {
+      on = false;
+    };
+  }, [mode, i, round, slides]);
+
+  useEffect(() => {
+    if (mode === 'bunt') canvas.current?.run(`S2512.hold(${held || end})`);
+  }, [mode, held, end]);
 
   const next = () => {
     if (i >= slides.length - 1) {
@@ -48,12 +121,16 @@ export default function StoryScreen() {
     setI((x) => Math.max(0, x - 1));
   };
 
-  const lastI = useRef(-1);
+  const last = useRef('');
   useEffect(() => {
     if (!slide || end) return;
-    const fresh = lastI.current !== i;
+    if (!live) {
+      progress.set(0);
+      return;
+    }
+    const fresh = last.current !== `${tok}${mode}`;
     if (fresh) {
-      lastI.current = i;
+      last.current = `${tok}${mode}`;
       progress.set(0);
     }
     if (held) {
@@ -62,12 +139,12 @@ export default function StoryScreen() {
     }
     const from = fresh ? 0 : progress.get();
     progress.set(
-      withTiming(1, { duration: Math.max(1, dur * (1 - from)), easing: Easing.linear }, (done) => {
+      withTiming(1, { duration: Math.max(1, dur * (1 - from)), easing: Easing.linear, reduceMotion: ReduceMotion.Never }, (done) => {
         if (done) scheduleOnRN(next);
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, held, end]);
+  }, [tok, held, end, live, mode]);
 
   const close = () => router.back();
   const pan = Gesture.Pan()
@@ -98,7 +175,15 @@ export default function StoryScreen() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000' }}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1, overflow: 'hidden', backgroundColor: '#100D0E' }, sheet]}>
-          {slide ? <Slide key={slide.key} s={slide} width={width} height={height} bottom={insets.bottom} dur={dur} paused={held || end} /> : null}
+          {mode !== 'schlicht' ? (
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <HtmlView ref={canvas} html={STORY_HTML} onMessage={onMessage} onDead={onDead} />
+            </View>
+          ) : null}
+          {slide && live && !(end && slide.type === 'quote') ? <Slide key={`${tok}${mode}`} s={slide} width={width} height={height} bottom={insets.bottom} dur={dur} paused={held || end} bare={mode === 'bunt'} wait={introMs} /> : null}
+
+          {/* Balken und Titel bleiben auch auf hellen Bildern lesbar */}
+          <LinearGradient pointerEvents="none" colors={['rgba(16,13,14,0.55)', 'transparent']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 110 }} />
 
           {/* Tippen links/rechts, Halten = Pause */}
           <View style={StyleSheet.absoluteFill}>
@@ -134,7 +219,7 @@ export default function StoryScreen() {
               <Text style={{ color: '#fff', fontFamily: font.handBold, fontSize: 40 }}>Das war’s 💞</Text>
               <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.sans, fontSize: 14.5, textAlign: 'center' }}>{list.length === 1 ? '1 Erinnerung' : `${list.length} Erinnerungen`} · {slides.length} Seiten</Text>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                <Pressable onPress={() => { lastI.current = -1; setEnd(false); setI(0); cue('page', 'light'); }} style={styles.endBtn}>
+                <Pressable onPress={() => { setRound((x) => x + 1); setEnd(false); setI(0); cue('page', 'light'); }} style={styles.endBtn}>
                   <Ionicons name="refresh" size={17} color="#2a1c1e" />
                   <Text style={styles.endTxt}>Nochmal</Text>
                 </Pressable>
@@ -152,8 +237,8 @@ export default function StoryScreen() {
   );
 }
 
-/** ein Bild der Story: langsamer Zoom auf dem Foto, Text weich eingeblendet */
-function Slide({ s, width, height, bottom, dur, paused }: { s: StorySlide; width: number; height: number; bottom: number; dur: number; paused: boolean }) {
+/** ein Bild der Story: langsamer Zoom auf dem Foto, Text weich eingeblendet. bare = das Foto malt die Zeichenfläche, wait = Text erst nach dem Auftakt */
+function Slide({ s, width, height, bottom, dur, paused, bare, wait }: { s: StorySlide; width: number; height: number; bottom: number; dur: number; paused: boolean; bare: boolean; wait: number }) {
   const zoom = useSharedValue(0);
   useEffect(() => {
     if (paused) {
@@ -166,16 +251,16 @@ function Slide({ s, width, height, bottom, dur, paused }: { s: StorySlide; width
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      {s.photo ? (
+      {s.photo && !bare ? (
         <Animated.View entering={FadeIn.duration(450)} style={[StyleSheet.absoluteFill, kb]}>
           <Image source={{ uri: photoUri(s.photo) }} style={{ width, height }} contentFit="cover" blurRadius={s.type === 'quote' ? 28 : 0} />
         </Animated.View>
       ) : null}
       {s.type === 'quote' ? (
         <>
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,12,14,0.45)' }]} />
+          {bare ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,12,14,0.45)' }]} />}
           <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 30 }}>
-            <Animated.View entering={FadeInDown.delay(150).duration(700)} style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 24, gap: 10, transform: [{ rotate: '-1.5deg' }], shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 10 }}>
+            <Animated.View entering={FadeInDown.delay(bare ? 600 : 150).duration(700)} style={{ backgroundColor: '#fbf6ee', borderRadius: 6, padding: 24, gap: 10, transform: [{ rotate: '-1.5deg' }], shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 10 }}>
               <Text style={{ color: '#c25b6a', fontFamily: font.serif, fontSize: 44, lineHeight: 40, marginBottom: -12 }}>“</Text>
               <Text style={{ color: '#3b2a26', fontFamily: font.hand, fontSize: 25, lineHeight: 31 }}>{s.quote}</Text>
               {s.by ? <Text style={{ color: '#8a7a72', fontFamily: font.hand, fontSize: 20, textAlign: 'right' }}>— {s.by}</Text> : null}
@@ -185,9 +270,11 @@ function Slide({ s, width, height, bottom, dur, paused }: { s: StorySlide; width
         </>
       ) : (
         <>
-          <LinearGradient colors={['rgba(16,13,14,0.45)', 'transparent', 'rgba(16,13,14,0.82)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
+          <Animated.View entering={FadeIn.delay(wait).duration(bare ? 600 : 1)} style={StyleSheet.absoluteFill}>
+            <LinearGradient colors={['rgba(16,13,14,0.45)', 'transparent', 'rgba(16,13,14,0.82)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
+          </Animated.View>
           {s.type === 'title' ? (
-            <Animated.View entering={FadeInDown.delay(200).duration(800)} style={{ position: 'absolute', left: 26, right: 26, bottom: bottom + 56, gap: 6 }}>
+            <Animated.View entering={FadeInDown.delay(wait + 200).duration(800)} style={{ position: 'absolute', left: 26, right: 26, bottom: bottom + 56, gap: 6 }}>
               <Text style={{ color: 'rgba(255,255,255,0.78)', fontFamily: font.sansMedium, fontSize: 11.5, letterSpacing: 1.6 }}>{s.kicker?.toUpperCase()}</Text>
               <Text style={{ color: '#fff', fontFamily: font.serif, fontSize: 38, lineHeight: 44 }}>{s.title}</Text>
               {s.sub ? (

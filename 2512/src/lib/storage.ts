@@ -62,7 +62,7 @@ function fixPerspectives(v: unknown): Memory['perspectives'] {
 /** repariert einzelne kaputte Einträge, statt dass sie später einen Bildschirm abstürzen lassen */
 function fixMemory(m: Memory): Memory {
   const photos = strList(m.photos);
-  return { ...m, place: optStr(m.place), note: optStr(m.note), time: optStr(m.time), geo: fixGeo(m.geo), song: fixSong(m.song), perspectives: fixPerspectives(m.perspectives), rating: optNum(m.rating), route: fixRoute(m.route), title: str(m.title), date: day(m.date), kind: (str(m.kind) || 'date') as Memory['kind'], photos, cover: Math.min(Math.max(0, Math.floor(num(m.cover))), Math.max(0, photos.length - 1)), favorite: !!m.favorite, createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)) };
+  return { ...m, place: optStr(m.place), note: optStr(m.note), time: optStr(m.time), geo: fixGeo(m.geo), song: fixSong(m.song), perspectives: fixPerspectives(m.perspectives), rating: optNum(m.rating), route: fixRoute(m.route), story: m.story ? true : undefined, title: str(m.title), date: day(m.date), kind: (str(m.kind) || 'date') as Memory['kind'], photos, cover: Math.min(Math.max(0, Math.floor(num(m.cover))), Math.max(0, photos.length - 1)), favorite: !!m.favorite, createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)) };
 }
 function fixCapsule(c: Capsule): Capsule {
   return { ...c, message: optStr(c.message), openTime: optStr(c.openTime), title: str(c.title), photos: strList(c.photos), openAt: day(c.openAt), createdAt: num(c.createdAt) };

@@ -1,7 +1,7 @@
 import { dateKey, formatLong, monthName, parseKey } from './date';
 import { kindInfo } from './kinds';
 import { sortMemories } from './store';
-import { isVideo, type AppData, type Memory, type Person } from './types';
+import { isVideo, type AppData, type Memory, type MemoryKind, type Person } from './types';
 
 /** one story bubble on the home screen */
 export interface StoryBubble {
@@ -11,11 +11,15 @@ export interface StoryBubble {
   /** changes when new memories join – then it counts as unseen again */
   sig: string;
   params: { s: string };
+  /** selbst angelegte Story: die Erinnerung dazu */
+  own?: string;
 }
 
 export interface StorySlide {
   key: string;
   memoryId: string;
+  /** der Anlass bestimmt die Animation */
+  kind: MemoryKind;
   photo?: string;
   /** big title page / quiet photo page / handwritten quote page */
   type: 'title' | 'photo' | 'quote';
@@ -56,7 +60,7 @@ export function storyMemories(data: AppData, s: string): { title: string; list: 
   return { title, list: sortMemories(list).reverse() };
 }
 
-/** bubbles for the home screen: on this day, favourites, the last months */
+/** bubbles for the home screen: own stories, on this day, favourites, the last months */
 export function storyBubbles(data: AppData): StoryBubble[] {
   const past = pastOf(data);
   if (!past.length) return [];
@@ -67,6 +71,8 @@ export function storyBubbles(data: AppData): StoryBubble[] {
     const sorted = sortMemories(list);
     out.push({ key, label, cover: sorted.map(coverOf).find(Boolean), sig: sig(list), params: { s: key } });
   };
+  const own = past.filter((m) => m.story).sort((a, b) => b.createdAt - a.createdAt).slice(0, 12);
+  for (const m of own) out.push({ key: `id:${m.id}`, label: m.title || 'Story', cover: coverOf(m), sig: '1', params: { s: `id:${m.id}` }, own: m.id });
   const today = dateKey();
   add('day', 'Heute vor …', past.filter((m) => m.date.slice(5) === today.slice(5) && m.date < today));
   const fav = past.filter((m) => m.favorite);
@@ -82,19 +88,19 @@ export function storyBubbles(data: AppData): StoryBubble[] {
   return out;
 }
 
-/** slides: per memory a title page, up to 3 more photos, and a quote page when there are words */
+/** slides: per memory a title page, up to 3 more photos (own stories: 11), and a quote page when there are words */
 export function storySlides(list: Memory[], names: Record<Person, string>): StorySlide[] {
   const slides: StorySlide[] = [];
   for (const m of list) {
     const photos = m.photos.filter((p) => !isVideo(p));
     const cover = photos[Math.min(m.cover, photos.length - 1)] ?? photos[0];
-    const rest = photos.filter((p) => p !== cover).slice(0, 3);
-    slides.push({ key: `${m.id}-t`, memoryId: m.id, type: 'title', photo: cover, kicker: `${kindInfo(m.kind).label} · ${formatLong(m.date)}`, title: m.title || 'Ohne Titel', sub: m.place });
-    rest.forEach((p, i) => slides.push({ key: `${m.id}-p${i}`, memoryId: m.id, type: 'photo', photo: p, sub: m.title }));
+    const rest = photos.filter((p) => p !== cover).slice(0, m.story ? 11 : 3);
+    slides.push({ key: `${m.id}-t`, memoryId: m.id, kind: m.kind, type: 'title', photo: cover, kicker: `${kindInfo(m.kind).label} · ${formatLong(m.date)}`, title: m.title || 'Ohne Titel', sub: m.place });
+    rest.forEach((p, i) => slides.push({ key: `${m.id}-p${i}`, memoryId: m.id, kind: m.kind, type: 'photo', photo: p, sub: m.title }));
     const words = [m.perspectives?.a?.text ? { t: m.perspectives.a.text, by: names.a } : null, m.perspectives?.b?.text ? { t: m.perspectives.b.text, by: names.b } : null].filter((x): x is { t: string; by: string } => !!x && !!x.t.trim());
     if (!words.length && m.note?.trim()) words.push({ t: m.note, by: '' });
     for (const [i, w] of words.slice(0, 2).entries()) {
-      slides.push({ key: `${m.id}-q${i}`, memoryId: m.id, type: 'quote', photo: rest[i] ?? cover, quote: w.t.trim().slice(0, 320), by: w.by, title: m.title });
+      slides.push({ key: `${m.id}-q${i}`, memoryId: m.id, kind: m.kind, type: 'quote', photo: rest[i] ?? cover, quote: w.t.trim().slice(0, 320), by: w.by, title: m.title });
     }
   }
   return slides;

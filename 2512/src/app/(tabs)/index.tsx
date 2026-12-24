@@ -222,6 +222,10 @@ export default function Home() {
       ) : (
         <>
           <Rise index={0}>
+            <StoryRow />
+          </Rise>
+
+          <Rise index={0}>
           <View style={{ gap: 14 }}>
             {data.settings.greeting !== false ? (
               <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 19 }}>
@@ -238,10 +242,6 @@ export default function Home() {
           </Rise>
 
           <SigningBanner />
-
-          <Rise index={1}>
-            <StoryRow />
-          </Rise>
 
           <Rise index={1}>
             <RunCard />
