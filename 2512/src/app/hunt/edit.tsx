@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import makeQr from 'qrcode-generator';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LinearGradient } from 'expo-linear-gradient';
@@ -158,7 +158,7 @@ export default function HuntEdit() {
         <View style={{ flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 28, gap: 12 }}>
           <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 24 }}>Vorlage einfügen</Text>
           <Txt variant="small">Den ganzen Vorlage-Text hier einfügen. Achtung: Die Stationen im Entwurf werden ersetzt.</Txt>
-          <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder='{ "vorlage": "2512", … }' placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, color: colors.text, fontFamily: font.sans, fontSize: 12.5, textAlignVertical: 'top' }} />
+          {/* Knöpfe über dem Feld: unten lägen sie hinter der Tastatur */}
           <Button
             title="Übernehmen"
             disabled={!importing?.trim()}
@@ -168,6 +168,7 @@ export default function HuntEdit() {
                 Alert.alert('Vorlage', 'Das ist keine gültige 2512-Vorlage. Bitte den ganzen Text einfügen – von { bis }.');
                 return;
               }
+              Keyboard.dismiss();
               setD(next);
               setImporting(null);
               setOpen(0);
@@ -175,6 +176,7 @@ export default function HuntEdit() {
             }}
           />
           <Button title="Abbrechen" variant="ghost" onPress={() => setImporting(null)} />
+          <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder='{ "vorlage": "2512", … }' placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, color: colors.text, fontFamily: font.sans, fontSize: 12.5, textAlignVertical: 'top' }} />
         </View>
       </Modal>
 
