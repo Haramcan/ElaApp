@@ -1,10 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cue } from '../lib/feedback';
+import { GIFT } from '../lib/gift';
 import { offerNotifications } from '../lib/permissions';
 import { inPopupSlot, usePopupSlot } from '../lib/popups';
 import { DEFAULT_NOTIFY } from '../lib/types';
@@ -44,7 +45,7 @@ const WINE = ['#2a1218', '#4a1d2a', '#6b2a3a'] as const;
 
 /** zeigt den Willkommensbrief, wenn er für dieses Handy ist und noch nicht geöffnet wurde */
 export function WelcomeHost() {
-  const { data, markWelcomeSeen, updateSettings } = useStore();
+  const { data, markWelcomeSeen, setWelcome, updateSettings } = useStore();
   const people = usePeople();
   const [preview, setPreview] = useState<Welcome | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -57,6 +58,15 @@ export function WelcomeHost() {
 
   const w = data.welcome;
   const me = data.settings.me;
+
+  // mit dem Update geliefert: einmal einsetzen, nie einen eigenen oder später gelöschten Brief ersetzen
+  const deliver = Platform.OS === 'ios' && !!GIFT.text && !w?.text.trim() && (w?.updatedAt ?? 0) < GIFT.at;
+  useEffect(() => {
+    if (!deliver) return;
+    const from = me ?? (/^can\b/i.test(people.b) ? 'b' : 'a');
+    if (!me) updateSettings({ me: from });
+    setWelcome({ from, to: from === 'a' ? 'b' : 'a', text: decodeURIComponent(GIFT.text) });
+  }, [deliver, me, people.b, setWelcome, updateSettings]);
   const due = !!w && !!w.text.trim() && !w.seenAt && me !== w.from && !dismissed;
   const turn = usePopupSlot('welcome', due);
   // kurz auf Foto/Sprachnachricht warten – höchstens 30 s, dann geht der Brief trotzdem auf
