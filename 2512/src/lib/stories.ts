@@ -1,7 +1,6 @@
 import { dateKey, formatLong, monthName, parseKey } from './date';
-import { kindInfo } from './kinds';
 import { sortMemories } from './store';
-import { isVideo, type AppData, type Memory, type MemoryKind, type Person } from './types';
+import { isVideo, type AppData, type Memory, type StoryMusic, type StoryText } from './types';
 
 /** one story bubble on the home screen */
 export interface StoryBubble {
@@ -18,21 +17,18 @@ export interface StoryBubble {
 export interface StorySlide {
   key: string;
   memoryId: string;
-  /** der Anlass bestimmt die Animation */
-  kind: MemoryKind;
-  photo?: string;
-  /** big title page / quiet photo page / handwritten quote page */
-  type: 'title' | 'photo' | 'quote';
-  kicker?: string;
-  title?: string;
-  sub?: string;
-  quote?: string;
-  by?: string;
+  photo: string;
+  title: string;
+  sub: string;
+  texts: StoryText[];
+  music?: StoryMusic;
+  own: boolean;
 }
 
 const pastOf = (data: AppData) => {
   const today = dateKey();
-  return data.memories.filter((m) => m.date <= today);
+  // ohne Foto gibt es nichts zu zeigen
+  return data.memories.filter((m) => m.date <= today && m.photos.some((p) => !isVideo(p)));
 };
 const coverOf = (m: Memory) => m.photos.find((p) => !isVideo(p)) ?? undefined;
 
@@ -88,20 +84,22 @@ export function storyBubbles(data: AppData): StoryBubble[] {
   return out;
 }
 
-/** slides: per memory a title page, up to 3 more photos (own stories: 11), and a quote page when there are words */
-export function storySlides(list: Memory[], names: Record<Person, string>): StorySlide[] {
-  const slides: StorySlide[] = [];
-  for (const m of list) {
+/** eine Seite pro Foto – bei Monaten & Favoriten höchstens vier je Erinnerung */
+export function storySlides(list: Memory[]): StorySlide[] {
+  return list.flatMap((m) => {
     const photos = m.photos.filter((p) => !isVideo(p));
-    const cover = photos[Math.min(m.cover, photos.length - 1)] ?? photos[0];
-    const rest = photos.filter((p) => p !== cover).slice(0, m.story ? 11 : 3);
-    slides.push({ key: `${m.id}-t`, memoryId: m.id, kind: m.kind, type: 'title', photo: cover, kicker: `${kindInfo(m.kind).label} · ${formatLong(m.date)}`, title: m.title || 'Ohne Titel', sub: m.place });
-    rest.forEach((p, i) => slides.push({ key: `${m.id}-p${i}`, memoryId: m.id, kind: m.kind, type: 'photo', photo: p, sub: m.title }));
-    const words = [m.perspectives?.a?.text ? { t: m.perspectives.a.text, by: names.a } : null, m.perspectives?.b?.text ? { t: m.perspectives.b.text, by: names.b } : null].filter((x): x is { t: string; by: string } => !!x && !!x.t.trim());
-    if (!words.length && m.note?.trim()) words.push({ t: m.note, by: '' });
-    for (const [i, w] of words.slice(0, 2).entries()) {
-      slides.push({ key: `${m.id}-q${i}`, memoryId: m.id, kind: m.kind, type: 'quote', photo: rest[i] ?? cover, quote: w.t.trim().slice(0, 320), by: w.by, title: m.title });
-    }
-  }
-  return slides;
+    const cover = m.photos[m.cover];
+    // eigene Storys genau in der gewählten Reihenfolge, sonst das Titelbild zuerst
+    const order = m.story || !photos.includes(cover) ? photos : [cover, ...photos.filter((p) => p !== cover)];
+    return (m.story || list.length === 1 ? order : order.slice(0, 4)).map((photo) => ({
+      key: `${m.id}-${photo}`,
+      memoryId: m.id,
+      photo,
+      title: m.title || 'Ohne Titel',
+      sub: [formatLong(m.date), m.place].filter(Boolean).join(' · '),
+      texts: m.storyTexts?.[photo] ?? [],
+      music: m.storyMusic,
+      own: !!m.story,
+    }));
+  });
 }

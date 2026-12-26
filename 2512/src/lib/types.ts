@@ -19,6 +19,37 @@ export interface Song {
   thumb?: string;
 }
 
+/** text placed on a story photo (position = centre, as a share of the 9:16 picture) */
+export interface StoryText {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  /** size factor */
+  s: number;
+  /** rotation in radians */
+  r: number;
+  color: string;
+  /** coloured box behind the text */
+  box?: boolean;
+  font: 'sans' | 'serif' | 'hand';
+}
+
+/** song of a story: an online 30 s excerpt or one of your own files */
+export interface StoryMusic {
+  title: string;
+  artist?: string;
+  cover?: string;
+  /** excerpt (online) */
+  url?: string;
+  /** Apple catalogue number – finds the excerpt again if its address changes */
+  track?: number;
+  /** own file in the audio folder */
+  file?: string;
+  /** start in seconds (own files) */
+  start?: number;
+}
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -82,6 +113,9 @@ export interface Memory {
   perspectives?: Partial<Record<Person, Perspective>>;
   /** als eigene Story angelegt – bekommt einen eigenen Kreis auf der Startseite */
   story?: boolean;
+  /** texts on the story photos (photo name → texts) */
+  storyTexts?: Record<string, StoryText[]>;
+  storyMusic?: StoryMusic;
   /** der Weg, den ihr an dem Tag gegangen seid */
   route?: Route;
   createdAt: number;

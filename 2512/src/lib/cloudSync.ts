@@ -91,6 +91,8 @@ function describeNews(before: Known, after: AppData): { title?: string; body: st
   const oldMails = had(before.mails);
   const mails = (after.mails ?? []).filter((x) => !oldMails.has(x.id) && (!me || x.to === me)).length;
   if (mails) return { title: `Post von ${partner} 📬`, body: mails > 1 ? `${mails} neue Briefe im Briefkasten` : 'Ein neuer Brief liegt im Briefkasten' };
+  const posted = after.memories.find((x) => x.story && !had(before.memories).has(x.id));
+  if (posted) return { title: `${partner} hat eine neue Story ✨`, body: 'Tipp auf den Kreis oben auf der Startseite.' };
   if (letters) return { title: `Ein Brief von ${partner} 💌`, body: letters > 1 ? `${letters} neue „Öffne mich, wenn …“-Briefe` : 'Ein neuer „Öffne mich, wenn …“-Brief wartet' };
   if (openedMine.length) return { title: `${partner} hat deinen Brief geöffnet 💌`, body: 'Ob er gerade gebraucht wurde?' };
   const parts: string[] = [];

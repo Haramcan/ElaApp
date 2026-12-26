@@ -163,7 +163,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addSong = useCallback((t: Track) => setData((x) => ({ ...x, songs: [...(x.songs ?? []), t] })), []);
   const removeSong = useCallback((id: string) => {
     const t = dataRef.current.songs?.find((x) => x.id === id);
-    if (t) deleteMedia(t.file, 'audio');
+    if (t && !dataRef.current.memories.some((m) => m.storyMusic?.file === t.file)) deleteMedia(t.file, 'audio');
     setData((x) => ({ ...x, songs: (x.songs ?? []).filter((y) => y.id !== id), deleted: { ...x.deleted, [id]: Date.now() } }));
   }, []);
 

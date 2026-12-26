@@ -132,7 +132,8 @@ export function MusicSettings() {
     }
   };
   const removeOwn = (t: Track) => {
-    deleteMedia(t.file, 'audio');
+    // steckt das Lied noch in einer Story, bleibt die Datei
+    if (!data.memories.some((x) => x.storyMusic?.file === t.file)) deleteMedia(t.file, 'audio');
     set({ own: own.filter((x) => x.id !== t.id) });
   };
 

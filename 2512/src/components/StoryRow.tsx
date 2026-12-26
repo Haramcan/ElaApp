@@ -13,13 +13,12 @@ import { font, useTheme } from '../lib/theme';
 
 /** Story-Kreise auf der Startseite: neue Story anlegen, dann alle Storys – ungesehene mit farbigem Ring */
 export function StoryRow() {
-  const { data, updateSettings, updateMemory } = useStore();
+  const { data, updateMemory } = useStore();
   const bubbles = useMemo(() => storyBubbles(data), [data]);
   if (data.settings.stories === false) return null;
   const seen = data.settings.storiesSeen ?? {};
   const open = (b: StoryBubble) => {
     cue('pop', 'light');
-    updateSettings({ storiesSeen: { ...seen, [b.key]: b.sig } });
     router.push({ pathname: '/story', params: b.params });
   };
   // lange drücken: den Kreis wegnehmen, die Erinnerung bleibt

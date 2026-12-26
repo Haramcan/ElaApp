@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { usePathname } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -80,7 +81,9 @@ export function TouchEffects({ children }: { children: React.ReactNode }) {
   const lite = useLite();
   // während der Start-Animation gibt es keine – das Handy hat dann genug zu tun
   const intro = useIntroRunning();
-  const count = mode === 'off' || intro ? 0 : lite ? POOL_LITE : POOL;
+  // Storys bleiben schlicht
+  const story = usePathname().startsWith('/story');
+  const count = mode === 'off' || intro || story ? 0 : lite ? POOL_LITE : POOL;
   const launchers = useRef<(Launch | null)[]>([]);
   const register = useMemo(() => (i: number, launch: Launch | null) => {
     launchers.current[i] = launch;

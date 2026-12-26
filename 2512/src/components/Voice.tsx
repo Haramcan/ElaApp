@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { duckMusic, muteForRecording } from '../lib/music';
+import { duckMusic, hearAloud, muteForRecording } from '../lib/music';
 import { RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
@@ -75,8 +75,12 @@ export function VoicePlayer({ name, sec, onDelete, tint }: { name: string; sec?:
   const color = tint ?? colors.text;
   // background music steps back while the voice note plays
   useEffect(() => {
-    duckMusic(status.playing);
-    return () => duckMusic(false);
+    if (!status.playing) return;
+    duckMusic(true);
+    return () => {
+      duckMusic(false);
+      hearAloud(false);
+    };
   }, [status.playing]);
 
   const toggle = () => {
@@ -84,6 +88,7 @@ export function VoicePlayer({ name, sec, onDelete, tint }: { name: string; sec?:
       player.pause();
       return;
     }
+    hearAloud(true);
     if (status.didJustFinish || (total && status.currentTime >= total - 0.05)) void player.seekTo(0);
     player.play();
   };

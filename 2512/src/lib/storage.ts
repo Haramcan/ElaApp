@@ -59,10 +59,24 @@ function fixPerspectives(v: unknown): Memory['perspectives'] {
   return out;
 }
 
+function fixTexts(v: unknown): Memory['storyTexts'] {
+  if (!isObj(v)) return undefined;
+  const out: NonNullable<Memory['storyTexts']> = {};
+  for (const [photo, list] of Object.entries(v)) {
+    const good = (Array.isArray(list) ? list : []).filter((t) => isObj(t) && typeof t.id === 'string' && typeof t.text === 'string');
+    if (good.length) out[photo] = good.map((t) => ({ id: t.id, text: t.text, x: num(t.x, 0.5), y: num(t.y, 0.5), s: num(t.s, 1), r: num(t.r), color: str(t.color) || '#ffffff', box: t.box ? true : undefined, font: t.font === 'serif' || t.font === 'hand' ? t.font : 'sans' }));
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+function fixStoryMusic(v: unknown): Memory['storyMusic'] {
+  if (!isObj(v) || typeof v.title !== 'string' || (typeof v.url !== 'string' && typeof v.file !== 'string')) return undefined;
+  return { title: v.title, artist: optStr(v.artist), cover: optStr(v.cover), url: optStr(v.url), track: optNum(v.track), file: optStr(v.file), start: optNum(v.start) };
+}
+
 /** repariert einzelne kaputte Einträge, statt dass sie später einen Bildschirm abstürzen lassen */
 function fixMemory(m: Memory): Memory {
   const photos = strList(m.photos);
-  return { ...m, place: optStr(m.place), note: optStr(m.note), time: optStr(m.time), geo: fixGeo(m.geo), song: fixSong(m.song), perspectives: fixPerspectives(m.perspectives), rating: optNum(m.rating), route: fixRoute(m.route), story: m.story ? true : undefined, title: str(m.title), date: day(m.date), kind: (str(m.kind) || 'date') as Memory['kind'], photos, cover: Math.min(Math.max(0, Math.floor(num(m.cover))), Math.max(0, photos.length - 1)), favorite: !!m.favorite, createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)) };
+  return { ...m, place: optStr(m.place), note: optStr(m.note), time: optStr(m.time), geo: fixGeo(m.geo), song: fixSong(m.song), perspectives: fixPerspectives(m.perspectives), rating: optNum(m.rating), route: fixRoute(m.route), story: m.story ? true : undefined, storyTexts: fixTexts(m.storyTexts), storyMusic: fixStoryMusic(m.storyMusic), title: str(m.title), date: day(m.date), kind: (str(m.kind) || 'date') as Memory['kind'], photos, cover: Math.min(Math.max(0, Math.floor(num(m.cover))), Math.max(0, photos.length - 1)), favorite: !!m.favorite, createdAt: num(m.createdAt), updatedAt: num(m.updatedAt, num(m.createdAt)) };
 }
 function fixCapsule(c: Capsule): Capsule {
   return { ...c, message: optStr(c.message), openTime: optStr(c.openTime), title: str(c.title), photos: strList(c.photos), openAt: day(c.openAt), createdAt: num(c.createdAt) };
@@ -429,6 +443,7 @@ export function mediaFiles(data: Pick<AppData, 'memories' | 'capsules'> & { idea
       if (isVideo(name)) out.push({ folder: 'photos', name: thumbName(name) });
     });
     for (const p of Object.values(m.perspectives ?? {})) if (p?.voice) out.push({ folder: 'audio', name: p.voice });
+    if (m.storyMusic?.file) out.push({ folder: 'audio', name: m.storyMusic.file });
   }
   for (const c of data.capsules) c.photos.forEach((name) => out.push({ folder: 'photos', name }));
   for (const i of data.ideas ?? []) for (const b of i.trip?.bookings ?? []) for (const name of b.docs ?? []) out.push({ folder: 'photos', name });

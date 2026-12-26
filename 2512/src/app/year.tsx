@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatShort, monthName, parseKey } from '../lib/date';
@@ -104,16 +103,16 @@ export default function YearReview() {
   return (
     <View style={{ flex: 1, backgroundColor: '#100D0E' }}>
       <View ref={ref} collapsable={false} style={{ width, height, backgroundColor: '#100D0E' }}>
-        {s.photo ? <Image key={s.key} source={{ uri: previewUri(s.photo) }} style={{ position: 'absolute', width, height }} contentFit="cover" transition={500} /> : null}
+        {s.photo ? <Image key={s.key} source={{ uri: previewUri(s.photo) }} style={{ position: 'absolute', width, height }} contentFit="cover" /> : null}
         <LinearGradient colors={['rgba(16,13,14,0.55)', 'rgba(16,13,14,0.15)', 'rgba(16,13,14,0.85)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width, height }} />
-        <Animated.View key={`t-${s.key}`} entering={FadeIn.duration(700)} style={{ position: 'absolute', left: 28, right: 28, bottom: insets.bottom + 70, gap: 8 }}>
+        <View style={{ position: 'absolute', left: 28, right: 28, bottom: insets.bottom + 70, gap: 8 }}>
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.sansMedium, fontSize: 12, letterSpacing: 1.8 }}>{s.kicker.toUpperCase()}</Text>
           {s.big ? <Text style={{ color: '#fff', fontFamily: font.serif, fontSize: s.big.length > 6 ? 54 : 88, lineHeight: s.big.length > 6 ? 60 : 92, letterSpacing: -2 }}>{s.big}</Text> : null}
           <Text style={{ color: '#fff', fontFamily: s.big ? font.serifItalic : font.serif, fontSize: s.big ? 24 : 34, lineHeight: s.big ? 30 : 40 }}>{s.title}</Text>
           {s.lines?.map((l) => (
             <Text key={l} style={{ color: 'rgba(255,255,255,0.85)', fontFamily: font.sans, fontSize: 15.5 }}>{l}</Text>
           ))}
-        </Animated.View>
+        </View>
         <View style={{ position: 'absolute', bottom: insets.bottom + 24, left: 28, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Ionicons name="heart" size={12} color={colors.primary} />
           <Text style={{ color: 'rgba(255,255,255,0.6)', fontFamily: font.sansMedium, fontSize: 11.5, letterSpacing: 1.2 }}>2512 · {year}</Text>

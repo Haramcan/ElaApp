@@ -1,6 +1,6 @@
 // ganz oben: die Weg-Aufzeichnung muss bekannt sein, bevor irgendetwas anderes startet
 import { resumeTracking } from '../lib/track';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
 import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
 import { Fraunces_500Medium } from '@expo-google-fonts/fraunces/500Medium';
@@ -61,6 +61,8 @@ export default function RootLayout() {
 
 function ThemedApp() {
   const { colors, isDark } = useTheme();
+  // Storys sind schwarz – Uhrzeit und Akku dann hell
+  const dark = usePathname().startsWith('/story');
   // solange die Start-Animation alles verdeckt, wird die App dahinter nicht gezeichnet
   const [hidden, setHidden] = useState(true);
   const reveal = useCallback(() => setHidden(false), []);
@@ -70,7 +72,7 @@ function ThemedApp() {
     <ThemeProvider value={navTheme}>
       <LockGate>
         <TouchEffects>
-          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <StatusBar style={isDark || dark ? 'light' : 'dark'} />
           <AppEffects />
           <PerfMonitor />
           <View style={{ flex: 1, opacity: hidden ? 0 : 1 }}>
@@ -95,7 +97,7 @@ function ThemedApp() {
             <Stack.Screen name="appearance" options={{ title: 'Aussehen' }} />
             <Stack.Screen name="slideshow" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="story" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
-            <Stack.Screen name="story-new" options={{ title: 'Neue Story', presentation: 'modal' }} />
+            <Stack.Screen name="story-new" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
             <Stack.Screen name="year" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#100D0E' } }} />
             <Stack.Screen name="photobook" options={{ title: 'Fotobuch' }} />
             <Stack.Screen name="sync" options={{ title: 'Abgleichen' }} />

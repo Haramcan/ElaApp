@@ -1,4 +1,4 @@
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 import { audioUri } from './storage';
 import type { Track } from './types';
@@ -22,6 +22,8 @@ let duck = false;
 let away = false;
 /** während einer Sprachaufnahme ganz still */
 let recording = false;
+/** eine Story mit eigener Musik läuft */
+let story = false;
 let level = 0;
 let fadeTimer: ReturnType<typeof setInterval> | null = null;
 let current: Track | undefined;
@@ -43,7 +45,7 @@ export function subscribeMusic(l: Listener) {
  */
 export const loudness = (slider: number) => (slider <= 0.005 ? 0 : Math.min(1, Math.pow(slider, 3)));
 
-const wanted = () => (enabled && !away && !recording && list.length ? (duck ? target * 0.25 : target) : 0);
+const wanted = () => (enabled && !away && !recording && !story && list.length ? (duck ? target * 0.25 : target) : 0);
 
 /** smoothly moves the volume to where it should be; pauses at 0 */
 function fade() {
@@ -145,6 +147,29 @@ export function previewVolume(slider: number) {
 export function muteForRecording(on: boolean) {
   recording = on;
   fade();
+}
+
+let aloudTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * iPhone auf lautlos: was man bewusst abspielt (Sprachnachricht, Story-Lied), soll trotzdem zu hören sein.
+ * Danach gilt der Schalter wieder. `mixWithOthers`, damit ein laufendes Gespräch nicht gestört wird.
+ */
+export function hearAloud(on: boolean) {
+  if (aloudTimer) clearTimeout(aloudTimer);
+  aloudTimer = null;
+  const set = (playsInSilentMode: boolean) => {
+    if (!recording) setAudioModeAsync({ playsInSilentMode, interruptionMode: 'mixWithOthers' }).catch(() => {});
+  };
+  if (on) set(true);
+  else aloudTimer = setTimeout(() => set(false), 500);
+}
+
+/** Hintergrundmusik aus, solange eine Story ihr eigenes Lied spielt */
+export function muteForStory(on: boolean) {
+  story = on;
+  hearAloud(on);
+  if (on) fade();
+  else ensurePlaying();
 }
 
 export function duckMusic(on: boolean) {
