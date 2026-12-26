@@ -125,6 +125,7 @@ function ThemedApp() {
             <Stack.Screen name="letter/new" options={{ title: 'Brief schreiben' }} />
             <Stack.Screen name="letter/[id]" options={{ title: '' }} />
             <Stack.Screen name="reunion" options={{ title: 'Nächstes Wiedersehen', presentation: 'modal' }} />
+            <Stack.Screen name="push" options={{ title: 'Sofort-Mitteilungen' }} />
             <Stack.Screen name="lost" options={{ title: 'Verlorene Fotos' }} />
             <Stack.Screen name="rescue" options={{ title: 'Notfall-Schlüssel', presentation: 'modal' }} />
           </Stack>

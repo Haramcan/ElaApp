@@ -341,6 +341,8 @@ export interface Settings {
   /** 'auto': weniger Effekte, wenn das Handy langsam wird */
   quality?: 'auto' | 'schoen' | 'leicht';
   /** Hinweis auf verlorene Fotos weggetippt oder erledigt (ms) */
+  /** card "Sofort-Mitteilungen" on the home screen closed */
+  pushSeen?: number;
   lostSeen?: number;
   /** opening animation (default: book) */
   intro?: IntroStyle;
@@ -586,6 +588,19 @@ export interface Thought {
   at: number;
 }
 
+/** where notifications for one person go (web push of the little home-screen page) */
+export interface PushSub {
+  url: string;
+  p: string;
+  s: string;
+  /** sender key this registration belongs to */
+  k: string;
+  /** when it was set up – the newer one wins */
+  at: number;
+  /** the push service says it no longer exists */
+  gone?: boolean;
+}
+
 /** a personal letter shown once, as a little ceremony, when the other person opens the app */
 export interface Welcome {
   from: Person;
@@ -622,6 +637,7 @@ export interface AppData {
   eggLetters?: Record<string, { pos: number; ch: string }[]>;
   reunion?: Reunion;
   thoughts?: Thought[];
+  push?: Partial<Record<Person, PushSub>>;
   settings: Settings;
 }
 

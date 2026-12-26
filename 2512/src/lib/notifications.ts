@@ -200,7 +200,7 @@ export async function notifyNow(data: AppData, title: string, body: string, url:
 }
 
 /** after a sync: tell me when my partner answered today's question */
-export function questionNews(before: AppData, after: AppData): { title: string; body: string } | null {
+export function questionNews(before: Pick<AppData, 'answers'>, after: AppData): { title: string; body: string } | null {
   const me = after.settings.me;
   if (!me) return null;
   const partner = me === 'a' ? 'b' : 'a';

@@ -1,0 +1,67 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>2512 Post</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="2512 Post"><meta name="theme-color" content="#F6F2EC">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100vh;min-height:100dvh;background:#F6F2EC;color:#2b2224;font:17px/1.5 -apple-system,system-ui,Roboto,sans-serif;display:grid;place-items:center;padding:calc(28px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))}
+main{width:100%;max-width:400px}img{width:84px;height:84px;border-radius:20px;display:block;margin-bottom:22px}
+h1{font:500 30px/1.2 Georgia,serif;margin-bottom:10px;text-wrap:balance}p{color:#6d5f61}ol{padding-left:22px;display:grid;gap:12px;margin-top:18px}li::marker{color:#B4566A;font-weight:600}
+button,a.b{display:block;width:100%;margin-top:24px;padding:16px;border:0;border-radius:999px;background:#B4566A;color:#fff;font:600 17px/1.3 inherit;font-family:inherit;text-align:center;text-decoration:none}
+button.q,a.q{background:none;color:#8d3f51;margin-top:8px;font-weight:500}button:disabled{opacity:.6}
+input{width:100%;margin-top:18px;padding:14px;border:1px solid #d9cfc6;border-radius:14px;font:16px inherit;background:#fff;color:inherit}[hidden]{display:none!important}
+</style></head><body><main><img src="icon-192.png" alt=""><h1 id="h"></h1><p id="t"></p><ol id="l" hidden></ol><input id="i" hidden placeholder="Code aus 2512 einfügen" autocapitalize="none"><a class="b" id="a" hidden></a><button id="b" hidden></button><button class="q" id="c" hidden></button></main>
+<script>
+const $ = (x) => document.getElementById(x), q = new URLSearchParams(location.search);
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const goodKey = (k) => /^B[A-Za-z0-9_-]{86}$/.test(k || '');
+if (goodKey(q.get('k'))) store.set('k', q.get('k'));
+let key = store.get('k'), install = null;
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const url64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function show({ h, t = '', list, a, b, c, input }) {
+  $('h').textContent = h; $('t').textContent = t;
+  $('l').hidden = !list; $('l').replaceChildren(...(list || []).map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+  $('i').hidden = !input;
+  $('a').hidden = !a; if (a) { $('a').textContent = a[0]; $('a').href = a[1]; }
+  for (const [id, v] of [['b', b], ['c', c]]) { $(id).hidden = !v; $(id).disabled = false; if (v) { $(id).textContent = v[0]; $(id).onclick = v[1]; } }
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install = e; });
+const code = (s) => { const j = s.toJSON(); return url64(new TextEncoder().encode(JSON.stringify({ u: j.endpoint, p: j.keys.p256dh, s: j.keys.auth, k: key }))); };
+function done(s) {
+  const c = code(s);
+  show({ h: 'Fast fertig', t: 'Jetzt nur noch mit der App verbinden.', a: ['Mit 2512 verbinden', 'app2512:///push?sub=' + c],
+    b: null, c: ['Code kopieren, falls 2512 nicht aufgeht', async () => { try { await navigator.clipboard.writeText(c); $('c').textContent = 'Kopiert – in 2512 unter „Sofort-Mitteilungen“ einfügen'; } catch { prompt('Code kopieren', c); } }] });
+}
+async function on() {
+  $('b').disabled = true;
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return show({ h: 'Mitteilungen sind nicht erlaubt', t: ios ? 'Erlaube sie unter Einstellungen → Mitteilungen → 2512 Post.' : 'Tippe oben neben der Adresse auf das Symbol → Berechtigungen → Benachrichtigungen erlauben.', b: ['Nochmal versuchen', on] });
+    const reg = await navigator.serviceWorker.ready;
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe();
+    const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+    if (install) { const p = install; install = null; try { await p.prompt(); await p.userChoice; } catch {} }
+    done(s);
+  } catch (e) { show({ h: 'Das hat nicht geklappt', t: String((e && e.message) || e), b: ['Nochmal versuchen', on] }); }
+}
+async function start() {
+  const go = q.get('go');
+  if (go && go.startsWith('/') && !go.startsWith('//')) {
+    const link = 'app2512://' + go;
+    show({ h: 'Öffne 2512 …', t: 'Falls nichts passiert, tippe hier.', a: ['2512 öffnen', link] });
+    setTimeout(() => { location.href = link; }, 250);
+    return;
+  }
+  if (ios && !app) return show({ h: 'Zum Home-Bildschirm', t: 'Damit Herzen und Briefe sofort auf dem iPhone ankommen.', list: ['Tippe in Safari auf Teilen ⬆️ (eventuell erst auf •••).', 'Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.', 'Öffne das neue Symbol „2512 Post“.'] });
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return show({ h: 'Dieser Browser kann das nicht', t: ios ? 'Es braucht mindestens iOS 16.4.' : 'Öffne die Seite bitte in Chrome.' });
+  await navigator.serviceWorker.register('sw.js');
+  if (!key) return show({ h: 'Fast geschafft', t: 'Öffne diese Seite noch einmal aus 2512: Einstellungen → Sofort-Mitteilungen.', input: true, b: ['Weiter', () => { const m = $('i').value.match(/B[A-Za-z0-9_-]{86}/); if (m) { key = m[0]; store.set('k', key); start(); } }] });
+  const s = Notification.permission === 'granted' && (await (await navigator.serviceWorker.ready).pushManager.getSubscription());
+  if (s && s.options && s.options.applicationServerKey && url64(s.options.applicationServerKey) === key) {
+    if (!q.has('k') || app) return show({ h: 'Mitteilungen sind an', t: 'Dieses Symbol muss auf dem Handy bleiben, damit Herzen und Briefe ankommen.', a: ['2512 öffnen', 'app2512:///'], c: ['Nochmal mit 2512 verbinden', () => done(s)] });
+    return done(s);
+  }
+  show({ h: 'Sofort Bescheid bekommen', t: 'Herzen und Briefe kommen dann auch an, wenn 2512 geschlossen ist.', b: ['Mitteilungen einschalten', on] });
+}
+start();
+</script></body></html>

@@ -12,6 +12,7 @@ import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { HuntCard, RunCard } from '../../components/HuntHost';
 import { revealEgg, showEgg } from '../../components/EggOverlay';
+import { PushCard } from '../../components/PushCard';
 import { LostCard } from '../../components/LostCard';
 import { MailButton } from '../../components/MailButton';
 import { SigningBanner } from '../../components/SigningBanner';
@@ -245,6 +246,7 @@ export default function Home() {
           <SigningBanner />
 
           <Rise index={1}>
+            <PushCard />
             <LostCard />
             <RunCard />
             <HuntCard />

@@ -13,6 +13,19 @@
  */
 import type { AppData, Capsule, Rev, Idea, IntroBook, TripDay, Memory, Perspective, Person, QuestionAnswer, SpecialDay, TripPlan, Welcome, Letter, Mail, Reunion, Thought, Hunt } from './types';
 
+/** je Person gilt die neuere Anmeldung; bei gleicher Zeit gewinnt "abgelaufen" */
+function mergePush(a: AppData['push'], b: AppData['push']): AppData['push'] {
+  if (!a || !b) return a ?? b;
+  const out: NonNullable<AppData['push']> = {};
+  for (const who of ['a', 'b'] as Person[]) {
+    const x = a[who];
+    const y = b[who];
+    const best = !x || !y ? (x ?? y) : y.at > x.at || (y.at === x.at && y.gone) ? y : x;
+    if (best) out[who] = best;
+  }
+  return out;
+}
+
 /** union keeping the first list's order, then new items from the second */
 export function unionList<T>(first: T[], second: T[], key: (x: T) => string = (x) => String(x)): T[] {
   const seen = new Set(first.map(key));
@@ -294,6 +307,7 @@ export function mergeAppData(mine: AppData, theirs: AppData): AppData {
     eggLetters: { ...(theirs.eggLetters ?? {}), ...(mine.eggLetters ?? {}) },
     reunion: newerReunion(mine.reunion, theirs.reunion),
     thoughts: mergeThoughts(mine.thoughts, theirs.thoughts),
+    push: mergePush(mine.push, theirs.push),
     deleted,
     settings: { ...theirs.settings, ...mine.settings, introBook: newerBook(mine.settings.introBook, theirs.settings?.introBook) },
   };

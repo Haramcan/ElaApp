@@ -184,6 +184,17 @@ function keys(c: CloudConfig): Keys {
   return k;
 }
 
+/** Absender-Schlüssel für Mitteilungen – auf beiden Handys derselbe, verlässt sie nie */
+export function pushSecret(): Uint8Array | null {
+  const c = cloudConfig();
+  return c ? derive(c.master, 'push') : null;
+}
+
+/** was das andere Handy schon gemeldet bekommen hat */
+const knownFile = () => new File(Paths.document, 'push-known.json');
+export const readKnown = <T,>(): T | null => readJson<T | null>(knownFile, 'app2512-known', null);
+export const writeKnown = (v: unknown) => writeJson(knownFile, 'app2512-known', v);
+
 export function encrypt(key: Uint8Array, plain: Uint8Array): Uint8Array {
   const nonce = randomBytes(24);
   const ct = xchacha20poly1305(key, nonce).encrypt(plain);

@@ -19,18 +19,21 @@ export function CloudHost() {
 
   const deps = useMemo(() => ({ getData: () => dataRef.current, mergeData: (d: Parameters<typeof mergeData>[0]) => mergeRef.current(d) }), []);
 
-  // beim Öffnen, beim Zurückkommen und alle 30 s, solange die App offen ist
+  const dirty = useRef(false);
+  // beim Öffnen, beim Zurückkommen und alle 6 s, solange die App offen ist (kostet nur eine winzige Anfrage)
   useEffect(() => {
     if (!on) return;
     const stopWaiting = afterIntro(() => void runCloudSync(deps), 800);
     let active = AppState.currentState === 'active';
     const timer = setInterval(() => {
-      if (active) void runCloudSync(deps);
-    }, 30000);
+      if (active) void runCloudSync(deps, { poll: true });
+    }, 6000);
     const sub = AppState.addEventListener('change', (s) => {
       const was = active;
       active = s === 'active';
       if (active && !was) void runCloudSync(deps);
+      // App wird verlassen: noch schnell wegschicken, was gerade getippt wurde
+      if (!active && was && dirty.current) void runCloudSync(deps);
     });
     return () => {
       stopWaiting();
@@ -47,7 +50,11 @@ export function CloudHost() {
       first.current = false;
       return;
     }
-    return afterIntro(() => void runCloudSync(deps), 4000);
+    dirty.current = true;
+    return afterIntro(() => {
+      dirty.current = false;
+      void runCloudSync(deps);
+    }, 1200);
   }, [data, on, deps]);
 
   return null;

@@ -96,6 +96,12 @@ function fixThoughts(v: unknown): Thought[] {
   return Array.isArray(v) ? v.filter((t): t is Thought => isObj(t) && typeof t.id === 'string' && typeof t.at === 'number').map((t) => ({ id: t.id, from: t.from === 'b' ? 'b' : 'a', at: t.at })) : [];
 }
 
+function fixPush(v: unknown): AppData['push'] {
+  if (!isObj(v)) return undefined;
+  const good = Object.entries(v).filter(([who, s]) => (who === 'a' || who === 'b') && isObj(s) && ['url', 'p', 's', 'k'].every((f) => typeof (s as Record<string, unknown>)[f] === 'string') && typeof (s as { at?: unknown }).at === 'number');
+  return good.length ? (Object.fromEntries(good) as AppData['push']) : undefined;
+}
+
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
   const ok = <T extends { id?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? (list as T[]).filter((x) => x && typeof x === 'object' && typeof x.id === 'string') : []);
@@ -118,6 +124,7 @@ export function normalize(raw: unknown): AppData {
     eggsFound: isObj(d.eggsFound) ? Object.fromEntries(Object.entries(d.eggsFound).filter(([, v]) => typeof v === 'number')) : {},
     reunion: fixReunion(d.reunion),
     thoughts: fixThoughts(d.thoughts),
+    push: fixPush(d.push),
     settings: migrateSettings(d.settings && typeof d.settings === 'object' ? d.settings : {}),
   };
 }

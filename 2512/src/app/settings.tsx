@@ -135,6 +135,7 @@ export default function Settings() {
 
       <Card style={{ gap: 12 }}>
         <Txt variant="h2">Benachrichtigungen</Txt>
+        <Button title="Sofort-Mitteilungen einrichten" icon="flash-outline" variant="secondary" onPress={() => router.push('/push')} />
         <Row label="Benachrichtigungen an" value={nfy.enabled} onChange={(v) => void setNotify({ enabled: v })} />
         {nfy.enabled ? (
           <>

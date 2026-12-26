@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-import { cloudConfig, confirmPull, markCloudResult, onCloudChange, pullCloud, pushCloud, syncMedia, type CloudConfig, type MediaProgress } from './cloud';
-import { notifyNow } from './notifications';
-import type { AppData } from './types';
+import { cloudConfig, confirmPull, markCloudResult, onCloudChange, pullCloud, pushCloud, readKnown, syncMedia, writeKnown, type CloudConfig, type MediaProgress } from './cloud';
+import { notifyNow, questionNews } from './notifications';
+import { activeSub, sendPush } from './push';
+import type { AppData, HuntProgress, Person, QuestionAnswer } from './types';
 
 /** läuft gerade ein Abgleich, und wie weit ist er */
 export interface CloudState {
@@ -46,8 +47,22 @@ function partnerName(d: AppData): string {
   return (me === 'a' ? d.settings.person2 : d.settings.person1)?.trim() || 'Dein Schatz';
 }
 
+type Ids = { id: string }[];
+/** das Nötigste, um später zu sehen, was neu ist */
+interface Known {
+  memories: Ids;
+  capsules: Ids;
+  ideas: Ids;
+  letters?: { id: string; openedAt?: number }[];
+  thoughts?: Ids;
+  mails?: Ids;
+  hunts?: { id: string; version: number; progress?: HuntProgress }[];
+  reunion?: { updatedAt: number };
+  answers: QuestionAnswer[];
+}
+
 /** was ist neu dazugekommen – für eine kleine Nachricht */
-function describeNews(before: AppData, after: AppData): { title?: string; body: string } | null {
+function describeNews(before: Known, after: AppData): { title?: string; body: string } | null {
   const me = after.settings.me;
   const partner = partnerName(after);
   const had = (list: { id: string }[] = []) => new Set(list.map((x) => x.id));
@@ -86,47 +101,155 @@ function describeNews(before: AppData, after: AppData): { title?: string; body: 
   return parts.length ? { body: parts.join(' · ') } : null;
 }
 
+const newsUrl = (title?: string) => (title?.startsWith('Post') ? '/mailbox' : title?.includes('Brief') ? '/letters' : /Schatz|Station/.test(title ?? '') ? '/hunt/edit' : '/');
+
+// ---------- dem anderen Handy Bescheid geben
+
+const ids = (l: Ids = []): Ids => l.map(({ id }) => ({ id }));
+const other = (p: Person): Person => (p === 'a' ? 'b' : 'a');
+function knownOf(d: AppData): Known {
+  return {
+    memories: ids(d.memories),
+    capsules: ids(d.capsules),
+    ideas: ids(d.ideas),
+    letters: (d.letters ?? []).map(({ id, openedAt }) => ({ id, openedAt })),
+    thoughts: ids(d.thoughts),
+    mails: ids(d.mails),
+    hunts: (d.hunts ?? []).map(({ id, version, progress }) => ({ id, version, progress })),
+    reunion: d.reunion && { updatedAt: d.reunion.updatedAt },
+    answers: d.answers.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5),
+  };
+}
+/** was vom anderen Handy kam, muss man dort nicht melden */
+function addKnown(k: Known, d: AppData): Known {
+  const n = knownOf(d);
+  const plus = <T extends { id: string }>(a: T[] = [], b: T[] = []) => {
+    const have = new Set(a.map((x) => x.id));
+    return [...a, ...b.filter((x) => !have.has(x.id))];
+  };
+  const answers = new Map(k.answers.map((a) => [a.date, a]));
+  for (const a of n.answers) answers.set(a.date, { ...a, ...answers.get(a.date) });
+  return {
+    memories: plus(k.memories, n.memories),
+    capsules: plus(k.capsules, n.capsules),
+    ideas: plus(k.ideas, n.ideas),
+    letters: plus(k.letters, n.letters),
+    thoughts: plus(k.thoughts, n.thoughts),
+    mails: plus(k.mails, n.mails),
+    hunts: plus(k.hunts, n.hunts),
+    reunion: (n.reunion?.updatedAt ?? 0) > (k.reunion?.updatedAt ?? 0) ? n.reunion : k.reunion,
+    answers: [...answers.values()],
+  };
+}
+
+let known: Known | null | undefined;
+let told: AppData | null = null;
+let tellAgain = 0;
+function saveKnown(k: Known) {
+  known = k;
+  writeKnown(k);
+}
+
+/** nach dem Senden: Mitteilung direkt an das andere Handy, auch wenn die App dort zu ist */
+async function tellPartner(d: AppData, deps: SyncDeps) {
+  const me = d.settings.me;
+  if (!me || told === d || Date.now() < tellAgain) return;
+  if (known === undefined) known = readKnown<Known>();
+  const to = other(me);
+  const sub = known ? activeSub(d, to) : null;
+  if (known && sub) {
+    const seenByThem: AppData = { ...d, settings: { ...d.settings, me: to } };
+    const news = describeNews(known, seenByThem);
+    const q = news ? null : questionNews(known, seenByThem);
+    const sender = partnerName(seenByThem);
+    const msg = news ? { title: news.title ?? `Neu von ${sender} 💞`, body: news.body, url: newsUrl(news.title) } : q ? { ...q, url: '/question' } : null;
+    if (msg) {
+      const r = await sendPush(sub, msg.title, msg.body, msg.url);
+      if (r === 'later') {
+        tellAgain = Date.now() + 30000; // gleich nochmal
+        return;
+      }
+      if (r === 'gone') deps.mergeData({ ...d, push: { ...d.push, [to]: { ...sub, gone: true } } });
+    }
+  }
+  saveKnown(knownOf(d));
+  told = d;
+}
+
 let pending: Promise<void> | null = null;
 let again = false;
+let media: Promise<void> | null = null;
+let mediaAt = 0;
 
-/** holt, führt zusammen, schickt den eigenen Stand, gleicht Fotos ab. Läuft nie doppelt. */
-export function runCloudSync(deps: SyncDeps, opts: { media?: boolean; quiet?: boolean } = {}): Promise<void> {
-  if (!cloudConfig()) return Promise.resolve();
-  if (pending) {
-    again = true;
-    return pending;
-  }
-  pending = (async () => {
+/** Fotos laufen für sich – ein Herz oder Brief wartet nicht mehr auf sie */
+function runMedia(deps: SyncDeps): Promise<void> {
+  if (media) return media;
+  mediaAt = Date.now();
+  media = (async () => {
     try {
+      let d: AppData;
       do {
-        again = false;
-        set({ running: true, phase: 'Abgleich …' });
-        const before = deps.getData();
-        let current = before;
-        const incoming = await pullCloud();
-        for (const d of incoming) current = deps.mergeData(d).data;
-        confirmPull();
-        if (incoming.length) {
-          const news = describeNews(before, current);
-          if (news) {
-            set({ news: `${partnerName(current)}: ${news.title ?? news.body}` });
-            if (!opts.quiet) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, news.title?.startsWith('Post') ? '/mailbox' : news.title?.includes('Brief') ? '/letters' : /Schatz|Station/.test(news.title ?? '') ? '/hunt/edit' : '/');
-          }
-        }
-        set({ phase: 'Senden …' });
-        await pushCloud(current);
-        if (opts.media !== false) {
-          set({ phase: 'Fotos …' });
-          await syncMedia(current, (media) => set({ media }));
-        }
-        markCloudResult(true);
-      } while (again);
+        d = deps.getData();
+        await syncMedia(d, (m) => set({ media: m.up < m.upTotal || m.down < m.downTotal ? m : null }));
+      } while (deps.getData() !== d);
     } catch (e) {
       markCloudResult(false, e instanceof Error ? e.message : String(e));
     } finally {
-      set({ running: false, phase: '', media: null });
-      pending = null;
+      set({ media: null });
+      media = null;
     }
   })();
-  return pending;
+  return media;
+}
+
+/**
+ * Holt, führt zusammen, schickt den eigenen Stand – danach die Fotos. Läuft nie doppelt.
+ * poll: das regelmäßige Nachsehen, meldet sich nur, wenn sich etwas tut.
+ */
+export async function runCloudSync(deps: SyncDeps, opts: { quiet?: boolean; poll?: boolean } = {}): Promise<void> {
+  if (!cloudConfig()) return;
+  if (pending) {
+    if (opts.poll) return;
+    again = true;
+  } else pending = syncState(deps, opts);
+  await pending;
+  if (!opts.poll) await runMedia(deps);
+  else if (Date.now() - mediaAt > 30000) void runMedia(deps);
+}
+
+async function syncState(deps: SyncDeps, opts: { quiet?: boolean; poll?: boolean }): Promise<void> {
+  try {
+    do {
+      again = false;
+      if (!opts.poll) set({ running: true, phase: 'Abgleich …' });
+      const before = deps.getData();
+      let current = before;
+      const incoming = await pullCloud();
+      if (incoming.length && known === undefined) known = readKnown<Known>();
+      for (const d of incoming) {
+        current = deps.mergeData(d).data;
+        if (known) saveKnown(addKnown(known, d));
+      }
+      confirmPull();
+      if (incoming.length) {
+        const news = describeNews(before, current);
+        if (news) {
+          set({ news: `${partnerName(current)}: ${news.title ?? news.body}` });
+          // ist dieses Handy für Sofort-Mitteilungen angemeldet, kam die Nachricht schon darüber
+          if (!opts.quiet && !activeSub(current, current.settings.me)) void notifyNow(current, news.title ?? `Neu von ${partnerName(current)} 💞`, news.body, newsUrl(news.title));
+        }
+      }
+      if (!opts.poll) set({ phase: 'Senden …' });
+      const sent = await pushCloud(current);
+      await tellPartner(current, deps);
+      const c = cloudConfig();
+      if (!opts.poll || sent || incoming.length || c?.lastError || Date.now() - (c?.lastSync ?? 0) > 60000) markCloudResult(true);
+    } while (again);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!opts.poll || cloudConfig()?.lastError !== msg) markCloudResult(false, msg);
+  } finally {
+    if (state.running) set({ running: false, phase: '' });
+    pending = null;
+  }
 }

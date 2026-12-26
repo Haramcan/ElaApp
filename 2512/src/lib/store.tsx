@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { bump, mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
 import { deleteMedia, loadData, mediaFiles, saveSoon, uid } from './storage';
-import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress, EggSet } from './types';
+import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, PushSub, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress, EggSet } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
 export type CapsuleInput = Omit<Capsule, 'id' | 'createdAt'>;
@@ -49,6 +49,7 @@ interface Store {
   deleteHunt: (id: string) => void;
   /** null removes it (also on the other phone) */
   setReunion: (r: Omit<Reunion, 'updatedAt'> | null) => void;
+  setPush: (who: Person, s: PushSub) => void;
   /** "Ich denk an dich" */
   addThought: (from: Person) => void;
 }
@@ -287,13 +288,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setReunion = useCallback((r: Omit<Reunion, 'updatedAt'> | null) => {
     setData((d) => ({ ...d, reunion: r ? { ...r, updatedAt: Date.now() } : d.reunion ? { date: '', updatedAt: Date.now() } : undefined }));
   }, []);
+  const setPush = useCallback((who: Person, s: PushSub) => {
+    setData((d) => ({ ...d, push: { ...d.push, [who]: s } }));
+  }, []);
   const addThought = useCallback((from: Person) => {
     setData((d) => ({ ...d, thoughts: [{ id: uid('t_'), from, at: Date.now() }, ...(d.thoughts ?? [])].slice(0, 100) }));
   }, []);
 
   const value = useMemo(
-    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought }),
-    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought],
+    () => ({ data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought, setPush }),
+    [data, addMemory, updateMemory, deleteMemory, toggleFavorite, updateSettings, addIdeas, updateIdea, setIdeaDone, deleteIdea, addCapsule, updateCapsule, deleteCapsule, setAnswer, saveDay, deleteDay, addSong, removeSong, saveGift, deleteGift, mergeData, combineMemories, setWelcome, markWelcomeSeen, saveLetter, deleteLetter, openLetter, sendMail, deleteMail, readMail, publishEggs, findEgg, publishHunt, setHuntProgress, deleteHunt, setReunion, addThought, setPush],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
