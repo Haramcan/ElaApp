@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useLoops } from '../lib/perf';
 import { mix, useTheme } from '../lib/theme';
 import type { CapsuleLook } from '../lib/types';
 
@@ -49,14 +50,20 @@ function useMotion(mode: Mode, onOpened?: () => void, duration = 1700) {
   const wiggle = useSharedValue(0);
   const glow = useSharedValue(0);
   const open = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return float.set(withTiming(0, { duration: 400 }));
     float.set(withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [float]);
+  }, [float, loops]);
   useEffect(() => {
     if (mode !== 'ready') return;
+    if (!loops) {
+      wiggle.set(withTiming(0, { duration: 200 }));
+      return glow.set(withTiming(0.7, { duration: 400 }));
+    }
     wiggle.set(withRepeat(withSequence(withTiming(1, { duration: 90 }), withTiming(-1, { duration: 120 }), withTiming(0.6, { duration: 110 }), withTiming(0, { duration: 140 }), withTiming(0, { duration: 1800 })), -1, false));
     glow.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [mode, wiggle, glow]);
+  }, [mode, wiggle, glow, loops]);
   useEffect(() => {
     if (mode !== 'opening') return;
     open.set(withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) }, (done) => {
@@ -172,9 +179,11 @@ function Brief({ size, open, accent }: { size: number; open: SharedValue<number>
 
 function Twinkle({ x, y, d }: { x: number; y: number; d: number }) {
   const t = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return t.set(withTiming(0.8, { duration: 400 }));
     t.set(withRepeat(withSequence(withTiming(0, { duration: d }), withTiming(1, { duration: 700 }), withTiming(0.2, { duration: 900 })), -1, false));
-  }, [t, d]);
+  }, [t, d, loops]);
   const st = useAnimatedStyle(() => ({ opacity: 0.35 + t.get() * 0.65 }));
   return <Animated.View style={[{ position: 'absolute', left: x, top: y, width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFE3A1', shadowColor: '#FFD27A', shadowOpacity: 1, shadowRadius: 5 }, st]} />;
 }

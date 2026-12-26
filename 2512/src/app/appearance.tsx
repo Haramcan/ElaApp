@@ -12,6 +12,7 @@ import { cue, sound } from '../lib/feedback';
 import { Txt } from '../components/ui';
 import { APP_ICONS, appIconsSupported, applyAppIcon } from '../lib/appIcon';
 import { addPhotos, deletePhoto, introBookPhotos, photoUri } from '../lib/storage';
+import type { Quality } from '../lib/perf';
 import { useStore } from '../lib/store';
 import { ACCENTS, font, radius, useTheme } from '../lib/theme';
 import { isVideo, type BgPage, type CounterStyle, type IntroStyle, type PageBackground, type ThemeMode, type TouchEffect } from '../lib/types';
@@ -134,6 +135,10 @@ export default function Appearance() {
           ))}
         </View>
         <Txt variant="small">Antippen zum Probehören. Die Klänge folgen der Medien-Lautstärke deines Handys.</Txt>
+      </Section>
+
+      <Section title="Flüssigkeit" hint="Automatisch: Wird das Handy langsam, z. B. bei einem Videoanruf, macht die App weniger Effekte.">
+        <Segment<Quality> value={s.quality ?? 'auto'} onChange={(v) => updateSettings({ quality: v })} options={[['auto', 'Automatisch'], ['schoen', 'Alle Effekte'], ['leicht', 'Schnell']]} />
       </Section>
 
       <Section title="Start-Animation" hint="Was beim Öffnen der App passiert. Antippen überspringt sie.">

@@ -1,5 +1,7 @@
 import * as Updates from 'expo-updates';
 
+import { flushSave } from './storage';
+
 /** when the running version was published (undefined in development) */
 export const updateDate = (): Date | undefined => (Updates.isEnabled ? Updates.createdAt ?? undefined : undefined);
 export const updatesAvailable = !__DEV__ && Updates.isEnabled;
@@ -18,5 +20,6 @@ export async function checkNow(): Promise<'none' | 'ready' | 'error'> {
 }
 
 export async function restartIntoUpdate() {
+  flushSave();
   await Updates.reloadAsync();
 }

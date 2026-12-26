@@ -1,4 +1,5 @@
-import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { poly1305 } from '@noble/ciphers/_poly1305.js';
+import { xchacha20, xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { fetch as expoFetch } from 'expo/fetch';
@@ -195,6 +196,45 @@ export function decrypt(key: Uint8Array, box: Uint8Array): Uint8Array {
   return xchacha20poly1305(key, box.subarray(0, 24)).decrypt(box.subarray(24));
 }
 
+const tick = () => new Promise((r) => setTimeout(r, 0));
+/** so viel wird am Stück gerechnet, danach darf die App kurz etwas anderes tun (durch 64 teilbar) */
+const CHUNK = 32768;
+
+/** XChaCha20-Poly1305 in Häppchen – gleiches Ergebnis wie encrypt/decrypt, aber ohne die App anzuhalten */
+async function sealing(key: Uint8Array, nonce: Uint8Array, input: Uint8Array, decrypting: boolean): Promise<{ out: Uint8Array; tag: Uint8Array }> {
+  const mac = poly1305.create(xchacha20(key, nonce, new Uint8Array(32)));
+  const out = new Uint8Array(input.length);
+  for (let i = 0; i < input.length; i += CHUNK) {
+    const part = input.subarray(i, i + CHUNK);
+    const target = out.subarray(i, i + part.length);
+    xchacha20(key, nonce, part, target, 1 + i / 64);
+    mac.update(decrypting ? part : target);
+    await tick();
+  }
+  if (input.length % 16) mac.update(new Uint8Array(16 - (input.length % 16)));
+  const lengths = new DataView(new ArrayBuffer(16));
+  lengths.setUint32(8, input.length, true);
+  mac.update(new Uint8Array(lengths.buffer));
+  return { out, tag: mac.digest() };
+}
+export async function encryptSlowly(key: Uint8Array, plain: Uint8Array): Promise<Uint8Array> {
+  const nonce = randomBytes(24);
+  const { out, tag } = await sealing(key, nonce, plain, false);
+  const box = new Uint8Array(40 + out.length);
+  box.set(nonce);
+  box.set(out, 24);
+  box.set(tag, 24 + out.length);
+  return box;
+}
+export async function decryptSlowly(key: Uint8Array, box: Uint8Array): Promise<Uint8Array> {
+  if (box.length < 40) throw new Error('zu kurz');
+  const { out, tag } = await sealing(key, box.slice(0, 24), box.subarray(24, box.length - 16), true);
+  let diff = 0;
+  for (let i = 0; i < 16; i++) diff |= tag[i] ^ box[box.length - 16 + i];
+  if (diff) throw new Error('invalid tag');
+  return out;
+}
+
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 export function toB64(bytes: Uint8Array): string {
   let s = '';
@@ -204,12 +244,15 @@ export function toB64(bytes: Uint8Array): string {
   }
   return s;
 }
+const B64_VALUE = Uint8Array.from({ length: 128 }, (_, c) => Math.max(0, B64.indexOf(String.fromCharCode(c))));
 export function fromB64(s: string): Uint8Array {
   const clean = s.replace(/[^A-Za-z0-9+/]/g, '');
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let o = 0;
   for (let i = 0; i < clean.length; i += 4) {
-    const n = (B64.indexOf(clean[i]) << 18) | (B64.indexOf(clean[i + 1]) << 12) | ((B64.indexOf(clean[i + 2]) & 63) << 6) | (B64.indexOf(clean[i + 3]) & 63);
+    // hinter dem Ende steht NaN – das zählt als 0
+    const at = (k: number) => B64_VALUE[clean.charCodeAt(i + k)] | 0;
+    const n = (at(0) << 18) | (at(1) << 12) | (at(2) << 6) | at(3);
     if (o < out.length) out[o++] = (n >> 16) & 255;
     if (o < out.length) out[o++] = (n >> 8) & 255;
     if (o < out.length) out[o++] = n & 255;
@@ -301,15 +344,20 @@ export async function pullCloud(): Promise<AppData[]> {
   const c = cloudConfig();
   if (!c) return [];
   const k = keys(c);
-  const res = await call(`/rest/v1/sync_state?space=eq.${k.space}&device=neq.${c.device}&select=device,body,updated_at`);
-  if (!res.ok) throw new Error(`Server antwortet nicht (${res.status})`);
-  const rows = (await res.json()) as Row[];
+  const rowsOf = async (select: string): Promise<Row[]> => {
+    const res = await call(`/rest/v1/sync_state?space=eq.${k.space}&device=neq.${c.device}&select=${select}`);
+    if (!res.ok) throw new Error(`Server antwortet nicht (${res.status})`);
+    return (await res.json()) as Row[];
+  };
   const seen = { ...(c.seen ?? {}) };
+  // erst nur schauen, ob es etwas Neues gibt – die ganzen Daten kommen nur dann
+  const news = (await rowsOf('device,updated_at')).some((r) => seen[r.device] !== r.updated_at);
+  const rows = news ? await rowsOf('device,body,updated_at') : [];
   const out: AppData[] = [];
   for (const r of rows) {
     if (seen[r.device] === r.updated_at) continue;
     try {
-      const plain = decrypt(k.enc, fromB64(r.body));
+      const plain = await decryptSlowly(k.enc, fromB64(r.body));
       out.push(normalize(JSON.parse(bytesToUtf8(plain))));
       seen[r.device] = r.updated_at;
     } catch {
@@ -327,15 +375,21 @@ export function confirmPull() {
   pulled = null;
 }
 
+let pushed: { data: AppData; master: string } | null = null;
 /** schreibt den eigenen Stand, wenn er sich geändert hat */
 export async function pushCloud(data: AppData): Promise<boolean> {
   const c = cloudConfig();
   if (!c) return false;
+  // seit dem letzten Mal nichts geändert
+  if (pushed?.data === data && pushed.master === c.master) return false;
   const k = keys(c);
   const json = utf8ToBytes(JSON.stringify(cloudPayload(data)));
   const hash = bytesToHex(sha256(json));
-  if (hash === c.lastPushHash) return false;
-  const body = toB64(encrypt(k.enc, json));
+  if (hash === c.lastPushHash) {
+    pushed = { data, master: c.master };
+    return false;
+  }
+  const body = toB64(await encryptSlowly(k.enc, json));
   const res = await call('/rest/v1/sync_state', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -343,6 +397,7 @@ export async function pushCloud(data: AppData): Promise<boolean> {
   });
   if (!res.ok) throw new Error(`Hochladen fehlgeschlagen (${res.status})`);
   patchConfig({ lastPushHash: hash });
+  pushed = { data, master: c.master };
   return true;
 }
 
@@ -371,8 +426,6 @@ async function photoBytes(f: File): Promise<Uint8Array> {
   }
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
-
 export interface MediaProgress {
   up: number;
   upTotal: number;
@@ -380,10 +433,16 @@ export interface MediaProgress {
   downTotal: number;
 }
 
+/** Pause zwischen zwei Fotos, damit die App dabei benutzbar bleibt */
+const breathe = () => new Promise((r) => setTimeout(r, 120));
+let mediaChecked: { data: AppData; master: string; until: number } | null = null;
+
 /** lädt eigene neue Fotos hoch und holt die fehlenden vom anderen Handy */
 export async function syncMedia(data: AppData, onProgress?: (p: MediaProgress) => void): Promise<{ uploaded: number; downloaded: number; waiting: number }> {
   const c = cloudConfig();
   if (!c || WEB) return { uploaded: 0, downloaded: 0, waiting: 0 };
+  // nichts geändert und alles schon da: nicht wieder jede Datei einzeln prüfen
+  if (mediaChecked?.data === data && mediaChecked.master === c.master && Date.now() < mediaChecked.until) return { uploaded: 0, downloaded: 0, waiting: 0 };
   const k = keys(c);
   const done = new Set(readJson<string[]>(upFile, `${WEB_KEY}-up`, []));
   const seen = new Set<string>();
@@ -403,8 +462,8 @@ export async function syncMedia(data: AppData, onProgress?: (p: MediaProgress) =
   for (const { folder, name } of toUp) {
     const f = local(folder, name);
     const plain = folder === 'photos' ? await photoBytes(f) : await f.bytes();
-    await tick();
-    const box = encrypt(k.enc, plain);
+    await breathe();
+    const box = await encryptSlowly(k.enc, plain);
     const res = await call(`/storage/v1/object/vault/${objectPath(k.space, folder, name)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
@@ -435,9 +494,9 @@ export async function syncMedia(data: AppData, onProgress?: (p: MediaProgress) =
       continue;
     }
     const box = new Uint8Array(await res.arrayBuffer());
-    await tick();
+    await breathe();
     try {
-      const plain = decrypt(k.enc, box);
+      const plain = await decryptSlowly(k.enc, box);
       const target = local(folder, name);
       if (!target.exists) target.create();
       target.writeSync(plain);
@@ -449,6 +508,8 @@ export async function syncMedia(data: AppData, onProgress?: (p: MediaProgress) =
     onProgress?.({ ...p });
   }
   writeJson(upFile, `${WEB_KEY}-up`, [...done]);
+  // fehlt drüben noch etwas, in einer Minute nochmal schauen – sonst nach zehn
+  mediaChecked = { data, master: c.master, until: Date.now() + (waiting || uploaded < toUp.length ? 60000 : 600000) };
   return { uploaded, downloaded, waiting };
 }
 

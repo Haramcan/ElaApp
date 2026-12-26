@@ -3,7 +3,7 @@ import { isCapsuleLocked } from '../../lib/capsule';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { EmptyHome } from '../../components/EmptyHome';
 import { MemoryCard } from '../../components/MemoryCard';
 import { HuntCard, RunCard } from '../../components/HuntHost';
 import { revealEgg, showEgg } from '../../components/EggOverlay';
+import { LostCard } from '../../components/LostCard';
 import { MailButton } from '../../components/MailButton';
 import { SigningBanner } from '../../components/SigningBanner';
 import { StoryRow } from '../../components/StoryRow';
@@ -25,7 +26,7 @@ import { countdown, dateKey, daysBetween, durationParts, formatLong, formatMonth
 import { upcomingDays } from '../../lib/days';
 import { KINDS } from '../../lib/kinds';
 import { currentPlace, reverseGeocode } from '../../lib/geo';
-import { normalize, pickMedia, previewUri } from '../../lib/storage';
+import { normalize, pickMedia } from '../../lib/storage';
 import { thumbUri, useThumbs } from '../../lib/thumbs';
 import { matchExtra, matchSecret, tapKey } from '../../lib/eggs';
 import { cue } from '../../lib/feedback';
@@ -244,6 +245,7 @@ export default function Home() {
           <SigningBanner />
 
           <Rise index={1}>
+            <LostCard />
             <RunCard />
             <HuntCard />
           </Rise>
@@ -268,7 +270,7 @@ export default function Home() {
             <Rise index={2}>
             <Pressable onPress={() => router.push({ pathname: '/memory/[id]', params: { id: hero.m.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
               <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
-                <DriftImage source={{ uri: previewUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.cardAlt }} contentFit="cover" transition={400} />
+                <DriftImage source={{ uri: thumbUri(hero.p) }} style={{ width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.cardAlt }} contentFit="cover" transition={400} />
               </View>
               <LinearGradient colors={['transparent', 'rgba(15,12,13,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl }} />
               <View style={{ position: 'absolute', left: 20, right: 20, bottom: 20, gap: 4 }}>
@@ -318,19 +320,12 @@ export default function Home() {
             <Text style={{ color: colors.muted, fontFamily: font.serifItalic, fontSize: 17, marginTop: 30, marginBottom: 16 }}>{section.title}</Text>
           )}
           extraData={thumbs}
+          initialNumToRender={3}
+          maxToRenderPerBatch={4}
+          windowSize={7}
           renderItem={({ item }) => {
             const idx = position.get(item.id) ?? 0;
-            return (
-            <Rise index={Math.min(4 + idx, 9)} style={{ marginBottom: homeStyle === 'faden' ? 0 : homeStyle === 'album' ? 40 : 30 }}>
-              {homeStyle === 'album' ? (
-                <AlbumCard memory={item} index={idx} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
-              ) : homeStyle === 'faden' ? (
-                <ThreadCard memory={item} index={idx} first={idx === 0} last={idx === filtered.length - 1} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
-              ) : (
-                <MemoryCard memory={item} onPress={() => router.push({ pathname: '/memory/[id]', params: { id: item.id } })} />
-              )}
-            </Rise>
-            );
+            return <MemoryRow memory={item} idx={idx} last={idx === filtered.length - 1} look={homeStyle} thumbs={thumbs} />;
           }}
         />
       ) : (
@@ -358,6 +353,24 @@ export default function Home() {
     </View>
   );
 }
+
+const openMemory = (id: string) => router.push({ pathname: '/memory/[id]', params: { id } });
+
+/** ein Eintrag im Zeitstrahl – wird nur neu gezeichnet, wenn sich an ihm selbst etwas ändert */
+const MemoryRow = memo(function MemoryRow({ memory, idx, last, look }: { memory: Memory; idx: number; last: boolean; look: string; /** neue Vorschaubilder sind da */ thumbs: number }) {
+  const open = () => openMemory(memory.id);
+  const style = { marginBottom: look === 'faden' ? 0 : look === 'album' ? 40 : 30 };
+  const card =
+    look === 'album' ? <AlbumCard memory={memory} index={idx} onPress={open} /> : look === 'faden' ? <ThreadCard memory={memory} index={idx} first={idx === 0} last={last} onPress={open} /> : <MemoryCard memory={memory} onPress={open} />;
+  // nur die ersten schweben herein – beim Scrollen soll nichts bremsen
+  return idx < 3 ? (
+    <Rise index={4 + idx} style={style}>
+      {card}
+    </Rise>
+  ) : (
+    <View style={style}>{card}</View>
+  );
+});
 
 /** Easter Egg: die gemeinsame Zeit in Sekunden – tickt live */
 function Seconds({ since }: { since: string }) {

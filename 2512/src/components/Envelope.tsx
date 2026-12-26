@@ -5,17 +5,20 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import type { MoodInfo } from '../lib/letters';
 
+import { useLoops } from '../lib/perf';
+
 /** kleiner Umschlag in der Farbe der Stimmung, mit Siegel; zu = Klappe unten, offen = Klappe hoch */
 export function Envelope({ mood, width, open, wiggle, index = 0 }: { mood: MoodInfo; width: number; open?: boolean; wiggle?: boolean; index?: number }) {
   const h = Math.round(width * 0.66);
   const flapH = h * 0.56;
   const r = 7;
   const t = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
-    if (!wiggle) return;
+    if (!wiggle || !loops) return t.set(withTiming(0, { duration: 200 }));
     // ab und zu ein kleines Wackeln – "mich gibt es noch zu öffnen"
     t.set(withDelay(800 + index * 350, withRepeat(withSequence(withTiming(1, { duration: 140 }), withTiming(-1, { duration: 140 }), withTiming(0.6, { duration: 120 }), withTiming(0, { duration: 160, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 3600 })), -1)));
-  }, [t, wiggle, index]);
+  }, [t, wiggle, index, loops]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${t.get() * 3}deg` }] }));
 
   const darker = 'rgba(0,0,0,0.07)';

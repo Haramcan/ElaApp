@@ -2,10 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, type ImageProps } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+
+import { introRunning, isLite, useLoops } from '../lib/perf';
 
 /** content that softly rises in when it first appears (staggered by `index`) */
 export function Rise({ index = 0, children, style }: { index?: number; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  // hinter der Start-Animation sieht es niemand, und auf langsamen Handys stört es nur
+  const [still] = useState(() => introRunning() || isLite());
+  if (still) return <View style={style}>{children}</View>;
   return (
     <Animated.View entering={FadeInDown.duration(520).delay(Math.min(index, 8) * 70).easing(Easing.out(Easing.cubic))} style={style}>
       {children}
@@ -15,8 +20,10 @@ export function Rise({ index = 0, children, style }: { index?: number; children:
 
 /** a number that counts up once, e.g. the days together */
 export function CountUp({ value, style, format = (n) => n.toLocaleString('de-DE'), duration = 1100 }: { value: number; style?: StyleProp<TextStyle>; format?: (n: number) => string; duration?: number }) {
+  const [still] = useState(() => introRunning() || isLite());
   const [shown, setShown] = useState(0);
   useEffect(() => {
+    if (still) return;
     let raf = 0;
     const start = Date.now();
     const tick = () => {
@@ -27,8 +34,8 @@ export function CountUp({ value, style, format = (n) => n.toLocaleString('de-DE'
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
-  return <Text style={style}>{format(shown)}</Text>;
+  }, [value, duration, still]);
+  return <Text style={style}>{format(still ? value : shown)}</Text>;
 }
 
 const AnimatedImage = Animated.createAnimatedComponent(Image);
@@ -36,9 +43,11 @@ const AnimatedImage = Animated.createAnimatedComponent(Image);
 /** photo with a very slow, endless zoom ("Ken Burns") */
 export function DriftImage(props: ImageProps) {
   const s = useSharedValue(1);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return cancelAnimation(s);
     s.set(withRepeat(withTiming(1.07, { duration: 14000, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [s]);
+  }, [s, loops]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   return <AnimatedImage {...props} style={[props.style, style]} />;
 }

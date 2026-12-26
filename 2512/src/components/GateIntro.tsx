@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -8,6 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { photoUri } from '../lib/storage';
 import { font } from '../lib/theme';
+import { useCalmStart } from './intros/useCalmStart';
 import { useIntroPhoto } from './intros/useIntroPhoto';
 
 const OPEN_AT = 600;
@@ -87,7 +88,7 @@ function GateWing({ width, height, accent }: { width: number; height: number; ac
 function Pillar({ side, top, width }: { side: 'left' | 'right'; top: number; width: number }) {
   const colors = side === 'left' ? (['#CFC3B6', '#E6DCD1', '#BFB2A4'] as const) : (['#BFB2A4', '#E6DCD1', '#CFC3B6'] as const);
   return (
-    <View style={{ position: 'absolute', [side]: 0, top, bottom: 0, width, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, elevation: 6 }}>
+    <View style={{ position: 'absolute', [side]: 0, top, bottom: 0, width }}>
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       <View style={{ position: 'absolute', left: -6, right: -6, top: -18, height: 22, backgroundColor: '#D9CEC2', borderRadius: 3 }} />
       <View style={{ position: 'absolute', left: width / 2 - 8, top: -46, width: 16, height: 28, borderRadius: 5, backgroundColor: '#2C2527', shadowColor: '#FFE2B4', shadowOpacity: 0.9, shadowRadius: 14 }} />
@@ -96,7 +97,7 @@ function Pillar({ side, top, width }: { side: 'left' | 'right'; top: number; wid
 }
 
 /** opening animation: a garden gate swings open and you walk into your own photo */
-export function GateIntro({ accent, onDone }: { accent: string; onDone?: () => void }) {
+export function GateIntro({ accent, onReveal, onDone }: { accent: string; onReveal?: () => void; onDone?: () => void }) {
   const { width, height } = useWindowDimensions();
   const photo = useIntroPhoto();
   const [done, setDone] = useState(false);
@@ -107,7 +108,8 @@ export function GateIntro({ accent, onDone }: { accent: string; onDone?: () => v
   const walk = useSharedValue(0);
   const sign = useSharedValue(1);
 
-  useEffect(() => {
+  const start = useCallback(() => {
+    onReveal?.();
     open.set(withDelay(OPEN_AT, withTiming(1, { duration: OPEN_MS, easing: Easing.bezier(0.6, 0.05, 0.3, 1) })));
     sign.set(withDelay(WALK_AT - 150, withTiming(0, { duration: 500 })));
     walk.set(
@@ -115,7 +117,8 @@ export function GateIntro({ accent, onDone }: { accent: string; onDone?: () => v
         if (finished) scheduleOnRN(setDone, true);
       })),
     );
-  }, [open, walk, sign]);
+  }, [open, walk, sign, onReveal]);
+  const photoReady = useCalmStart(photo ? 1 : 0, start);
 
   const pillarW = Math.round(width * 0.15);
   const pillarTop = Math.round(height * 0.18);
@@ -136,7 +139,7 @@ export function GateIntro({ accent, onDone }: { accent: string; onDone?: () => v
         <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
           {photo ? (
             <>
-              <Image source={{ uri: photoUri(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Image source={{ uri: photoUri(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" onLoad={photoReady} onError={photoReady} />
               <LinearGradient colors={['rgba(243,201,181,0.25)', 'rgba(20,14,16,0)', 'rgba(20,14,16,0.25)']} style={StyleSheet.absoluteFill} />
             </>
           ) : (

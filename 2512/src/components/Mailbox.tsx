@@ -3,16 +3,21 @@ import { Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { useLoops } from '../lib/perf';
+
 export const STAMPS = ['💌', '🌹', '☀️', '🌙', '🧸', '🍕', '✈️', '🌻', '🧭', '⭐'];
 
 /** gezeichneter Briefkasten – das Fähnchen geht hoch, wenn Post da ist */
 export function Mailbox({ size = 120, flag, color = '#c25b6a', count = 0 }: { size?: number; flag: boolean; color?: string; count?: number }) {
   const up = useSharedValue(flag ? 1 : 0);
   const bob = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
     up.set(flag ? withDelay(250, withSpring(1, { damping: 7, stiffness: 140 })) : withTiming(0, { duration: 300 }));
-    bob.set(flag ? withRepeat(withSequence(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), withTiming(0, { duration: 900, easing: Easing.inOut(Easing.quad) })), -1) : withTiming(0));
-  }, [flag, up, bob]);
+  }, [flag, up]);
+  useEffect(() => {
+    bob.set(flag && loops ? withRepeat(withSequence(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), withTiming(0, { duration: 900, easing: Easing.inOut(Easing.quad) })), -1) : withTiming(0));
+  }, [flag, bob, loops]);
   const s = size / 120;
   // Fähnchen dreht sich um seinen Fuß nach oben
   const flagStyle = useAnimatedStyle(() => ({ transform: [{ translateX: 4 * s }, { translateY: 26 * s }, { rotate: `${-90 + up.get() * 90}deg` }, { translateX: -4 * s }, { translateY: -26 * s }] }));

@@ -246,6 +246,7 @@ export default function Settings() {
           })}
         />
         <Txt variant="small">Beim Wiederherstellen den Ordner „2512-Backup-…“ selbst auswählen. Vorhandene Erinnerungen bleiben erhalten.</Txt>
+        <Button title="Verlorene Fotos suchen" icon="search-outline" variant="ghost" onPress={() => router.push('/lost')} />
       </Card>
 
       <AppVersion />

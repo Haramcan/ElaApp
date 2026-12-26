@@ -95,7 +95,7 @@ async function work() {
       }
       queued.delete(name);
       // kleine Pause, damit Scrollen & Animationen flüssig bleiben
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 200));
     }
   } finally {
     working = false;

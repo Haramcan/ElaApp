@@ -1,27 +1,39 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { introOver } from '../lib/perf';
 import { popupsReady } from '../lib/popups';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
 import { BookIntro } from './BookIntro';
 import { GateIntro } from './GateIntro';
 
+function over() {
+  introOver();
+  popupsReady();
+}
+
 /** the opening animation chosen in "Aussehen" */
-export function StartAnimation() {
+export function StartAnimation({ onReveal }: { /** ab jetzt schimmert die App dahinter durch */ onReveal: () => void }) {
   const { data } = useStore();
   const { colors } = useTheme();
   const [style] = useState(data.settings.intro ?? 'book');
   useEffect(() => {
-    if (style === 'off') popupsReady();
-  }, [style]);
+    // die schlichte Animation deckt nichts ab, die App darf sofort gezeichnet werden
+    if (style === 'off' || style === 'simple') onReveal();
+    if (style === 'off') over();
+  }, [style, onReveal]);
+  const done = useCallback(() => {
+    onReveal();
+    over();
+  }, [onReveal]);
   if (style === 'off') return null;
-  if (style === 'book') return <BookIntro onDone={popupsReady} />;
-  if (style === 'gate') return <GateIntro accent={colors.primary} onDone={popupsReady} />;
-  return <Intro onDone={popupsReady} />;
+  if (style === 'book') return <BookIntro onReveal={onReveal} onDone={done} />;
+  if (style === 'gate') return <GateIntro accent={colors.primary} onReveal={onReveal} onDone={done} />;
+  return <Intro onDone={done} />;
 }
 
 /** short, calm opening: the heart grows in, "2512" fades in, then everything fades away */

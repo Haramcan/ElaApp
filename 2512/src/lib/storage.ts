@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { EMPTY_DATA, isVideo, type AppData, type Capsule, type GeoPoint, type Idea, type IntroBook, type Memory, type Person, type Settings, type SpecialDay, type Track, type Welcome, type Letter, type Mail, type Reunion, type Thought, type Hunt, type EggSet } from './types';
 import { ensurePermission } from './permissions';
@@ -148,12 +148,15 @@ export function loadData(): AppData {
     const main = dataFile();
     const ok = readDataFile(main);
     if (ok) {
-      // bekannt guter Stand → als Sicherung für den nächsten Start ablegen
-      try {
-        backupFile('memories.prev.json').writeSync(main.textSync());
-      } catch {
-        // nicht schlimm
-      }
+      // bekannt guter Stand → als Sicherung für den nächsten Start ablegen (in Ruhe, nicht beim Öffnen)
+      const good = main.textSync();
+      setTimeout(() => {
+        try {
+          backupFile('memories.prev.json').writeSync(good);
+        } catch {
+          // nicht schlimm
+        }
+      }, 20000);
       return ok;
     }
     const fallback = readDataFile(backupFile('memories.tmp.json')) ?? readDataFile(backupFile('memories.prev.json'));
@@ -170,7 +173,39 @@ export function loadData(): AppData {
   }
 }
 
-export function saveData(data: AppData) {
+let unsaved: AppData | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let waitingSince = 0;
+
+/** schreibt einen noch offenen Stand sofort */
+export function flushSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  const data = unsaved;
+  if (!data) return;
+  try {
+    saveData(data);
+    unsaved = null;
+  } catch (e) {
+    console.warn('save failed', e);
+  }
+}
+
+/** sammelt mehrere Änderungen kurz hintereinander, damit Tippen und Animationen nicht auf den Speicher warten */
+export function saveSoon(data: AppData) {
+  if (!unsaved) waitingSince = Date.now();
+  unsaved = data;
+  if (WEB || Date.now() - waitingSince > 1000) return flushSave();
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 250);
+}
+
+// beim Verlassen der App bleibt nichts liegen
+AppState.addEventListener('change', (s) => {
+  if (s !== 'active') flushSave();
+});
+
+function saveData(data: AppData) {
   const json = JSON.stringify(data);
   if (WEB) {
     (globalThis as any).localStorage?.setItem(WEB_KEY, json);

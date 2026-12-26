@@ -99,6 +99,7 @@ export interface HuntDraft {
 
 const DRAFT_KEY = 'app2512-hunt-draft';
 const draftFile = () => new File(Paths.document, 'hunt-draft.json');
+const oldDraftFile = () => new File(Paths.document, 'hunt-draft.prev.json');
 
 export function loadDraft(): HuntDraft | null {
   try {
@@ -122,7 +123,28 @@ export function saveDraft(d: HuntDraft | null) {
   }
   const f = draftFile();
   if (d) f.writeSync(text);
-  else if (f.exists) f.delete();
+  else if (f.exists) {
+    keepOldDraft();
+    f.delete();
+  }
+}
+
+/** legt den Entwurf zur Seite, bevor er ersetzt oder gelöscht wird – so geht nichts endgültig verloren */
+export function keepOldDraft() {
+  if (WEB) return;
+  try {
+    const f = draftFile();
+    if (f.exists) oldDraftFile().writeSync(f.textSync());
+  } catch {
+    // dann eben ohne Sicherung
+  }
+}
+export function loadOldDraft(): HuntDraft | null {
+  try {
+    return !WEB && oldDraftFile().exists ? (JSON.parse(oldDraftFile().textSync()) as HuntDraft) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** zufälliger, gut lesbarer Code für einen ausgedruckten QR-Code oder Zettel */
@@ -213,7 +235,9 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
   const needOf = (p?: TemplateStation['place']) => (p && !navOf(p) ? { radius: p.radius ?? 30, label: p.label } : undefined);
   // schon gedruckte QR-Codes behalten, wenn die Vorlage nochmal eingefügt wird
   const oldCodes = base.stations.filter((s) => s.answer === 'qr' && s.answers[0]).map((s) => s.answers[0]);
-  const stations: DraftStation[] = t.stations.map((s) => {
+  const stations: DraftStation[] = t.stations.map((s, i) => {
+    // Fotos, Sprachnachrichten und vor Ort markierte Standorte aus dem Entwurf bleiben an ihrer Station
+    const old = base.stations.find((o) => !!o.name && o.name === s.name) ?? (base.stations[i]?.prompt === s.prompt ? base.stations[i] : undefined);
     const answer = TYPES.includes(s.answer as HuntAnswer) ? (s.answer as HuntAnswer) : 'text';
     const hints = [...(s.hints ?? []).map(String), '', '', ''].slice(0, 3);
     return {
@@ -224,8 +248,14 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
       hints,
       found: s.found ? String(s.found) : undefined,
       onSite: s.onSite,
-      nav: navOf(s.place),
-      needsPlace: needOf(s.place),
+      nav: navOf(s.place) ?? old?.nav,
+      needsPlace: old?.nav ? undefined : needOf(s.place),
+      photo: old?.photo,
+      voice: old?.voice,
+      voiceSec: old?.voiceSec,
+      foundPhoto: old?.foundPhoto,
+      hintPhotos: old?.hintPhotos,
+      opensAt: old?.opensAt,
     };
   });
   return {
@@ -233,7 +263,7 @@ export function parseTemplate(text: string, base: HuntDraft): HuntDraft | null {
     title: t.title ? String(t.title) : base.title,
     intro: t.intro ? String(t.intro) : base.intro,
     stations,
-    final: { text: String(t.final?.text ?? ''), nav: navOf(t.final?.place), needsPlace: needOf(t.final?.place) },
+    final: { ...base.final, text: String(t.final?.text ?? ''), nav: navOf(t.final?.place) ?? base.final.nav, needsPlace: base.final.nav ? undefined : needOf(t.final?.place) },
     updatedAt: Date.now(),
   };
 }

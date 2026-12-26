@@ -19,7 +19,7 @@ import { Button, Txt } from '../../components/ui';
 import { VoicePlayer, VoiceRecorder } from '../../components/Voice';
 import { dateKey } from '../../lib/date';
 import { cue } from '../../lib/feedback';
-import { draftProblems, parseTemplate, type DraftStation, loadDraft, newDraft, newSecret, newStation, parseCoords, progressOf, qrPayload, saveDraft, sealDraft, type HuntDraft } from '../../lib/hunt';
+import { draftProblems, parseTemplate, type DraftStation, loadDraft, keepOldDraft, newDraft, newSecret, newStation, parseCoords, progressOf, qrPayload, saveDraft, sealDraft, type HuntDraft } from '../../lib/hunt';
 import { choosePhotoSource } from '../../lib/photoSource';
 import { addPhotos, photoUri } from '../../lib/storage';
 import { usePeople, useStore } from '../../lib/store';
@@ -157,7 +157,7 @@ export default function HuntEdit() {
       <Modal visible={importing !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setImporting(null)}>
         <View style={{ flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 28, gap: 12 }}>
           <Text style={{ color: colors.text, fontFamily: font.serif, fontSize: 24 }}>Vorlage einfügen</Text>
-          <Txt variant="small">Den ganzen Vorlage-Text hier einfügen. Achtung: Die Stationen im Entwurf werden ersetzt.</Txt>
+          <Txt variant="small">Den ganzen Vorlage-Text hier einfügen. Die Stationen im Entwurf werden ersetzt; Fotos und Standorte gleichnamiger Stationen bleiben.</Txt>
           {/* Knöpfe über dem Feld: unten lägen sie hinter der Tastatur */}
           <Button
             title="Übernehmen"
@@ -169,6 +169,8 @@ export default function HuntEdit() {
                 return;
               }
               Keyboard.dismiss();
+              flush();
+              keepOldDraft();
               setD(next);
               setImporting(null);
               setOpen(0);

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { bump, mergeAppData, mergeMemory } from './merge';
 import { notifyNow, questionNews } from './notifications';
-import { deleteMedia, loadData, mediaFiles, saveData, uid } from './storage';
+import { deleteMedia, loadData, mediaFiles, saveSoon, uid } from './storage';
 import type { AppData, BucketList, Capsule, GeoPoint, GiftIdea, Idea, Memory, MemoryKind, Person, Settings, SpecialDay, Track, Welcome, Letter, Mail, Reunion, Hunt, HuntProgress, EggSet } from './types';
 
 export type MemoryInput = Omit<Memory, 'id' | 'createdAt' | 'updatedAt'>;
@@ -73,11 +73,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       first.current = false;
       return;
     }
-    try {
-      saveData(data);
-    } catch (e) {
-      console.warn('save failed', e);
-    }
+    saveSoon(data);
   }, [data]);
 
   const addMemory = useCallback((m: MemoryInput) => {
@@ -181,7 +177,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const mergeData = useCallback((incoming: AppData) => {
     const before = dataRef.current;
-    const merged = mergeAppData(before, incoming);
+    const next = mergeAppData(before, incoming);
+    // nichts Neues dabei: alles so lassen, dann muss auch nichts neu gezeichnet und gespeichert werden
+    const merged = JSON.stringify(next) === JSON.stringify(before) ? before : next;
     // media of entries the partner deleted – but only what is really not used anywhere else any more
     // (when two memories are combined, the photos live on in the other one)
     const kept = new Set(merged.memories.map((m) => m.id));

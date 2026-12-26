@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useLoops } from '../lib/perf';
 import { mix, useTheme } from '../lib/theme';
 
 type Mode = 'idle' | 'ready' | 'opening';
@@ -40,15 +41,21 @@ export function GiftBox({ size = 120, mode = 'idle', onOpened }: { size?: number
   const glow = useSharedValue(0);
   const open = useSharedValue(0);
 
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return float.set(withTiming(0, { duration: 400 }));
     float.set(withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [float]);
+  }, [float, loops]);
   useEffect(() => {
     if (mode !== 'ready') return;
+    if (!loops) {
+      wiggle.set(withTiming(0, { duration: 200 }));
+      return glow.set(withTiming(0.7, { duration: 400 }));
+    }
     const shake = withSequence(withTiming(1, { duration: 90 }), withTiming(-1, { duration: 120 }), withTiming(0.7, { duration: 110 }), withTiming(-0.5, { duration: 110 }), withTiming(0, { duration: 140 }), withTiming(0, { duration: 1700 }));
     wiggle.set(withRepeat(shake, -1, false));
     glow.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [mode, wiggle, glow]);
+  }, [mode, wiggle, glow, loops]);
   useEffect(() => {
     if (mode !== 'opening') return;
     open.set(
@@ -108,9 +115,11 @@ export function GiftBox({ size = 120, mode = 'idle', onOpened }: { size?: number
 /** a few small sparkles around a ready present */
 export function Sparkles({ size = 120 }: { size?: number }) {
   const p = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return p.set(withTiming(0.5, { duration: 400 }));
     p.set(withRepeat(withDelay(300, withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) })), -1, true));
-  }, [p]);
+  }, [p, loops]);
   const a = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.6 + p.get() * 0.5 }] }));
   const b = useAnimatedStyle(() => ({ opacity: 1 - p.get(), transform: [{ scale: 1.1 - p.get() * 0.5 }] }));
   return (

@@ -7,6 +7,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withSe
 import Svg, { Path } from 'react-native-svg';
 
 import { cue } from '../lib/feedback';
+import { useLoops } from '../lib/perf';
 import { useStore } from '../lib/store';
 import { font, mix, useTheme } from '../lib/theme';
 
@@ -257,14 +258,16 @@ function Wheel({ items, bottom }: { items: Item[]; bottom: number }) {
     }
   }, [open, p]);
   // the closed heart gently "breathes" so it invites a tap
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return;
     const loop = () => {
       breathe.set(withSequence(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 1300, easing: Easing.inOut(Easing.sin) })));
     };
     loop();
     const id = setInterval(loop, 2700);
     return () => clearInterval(id);
-  }, [breathe]);
+  }, [breathe, loops]);
   const veil = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get()) * 0.9 }));
   const fab = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.min(1.1, p.get()) * 135}deg` }, { scale: 1 + (1 - Math.min(1, p.get())) * breathe.get() * 0.05 }] }));
   const toggle = () => {

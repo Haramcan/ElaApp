@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useLoops } from '../lib/perf';
 import { font } from '../lib/theme';
 
 /** Farben der Schatzkarte – in hell und dunkel gleich, es ist ja Papier */
@@ -233,11 +234,12 @@ export function TreasureChest({ open, size = 190 }: { open: boolean; size?: numb
   const bob = useSharedValue(0);
   const pop = useSharedValue(open ? 1 : 0);
   const shine = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
-    bob.set(open ? withTiming(0.5, { duration: 150 }) : withRepeat(withSequence(withDelay(700, withTiming(1, { duration: 90 })), withTiming(0, { duration: 90 }), withTiming(1, { duration: 90 }), withTiming(0.5, { duration: 120 })), -1));
+    bob.set(open || !loops ? withTiming(0.5, { duration: 150 }) : withRepeat(withSequence(withDelay(700, withTiming(1, { duration: 90 })), withTiming(0, { duration: 90 }), withTiming(1, { duration: 90 }), withTiming(0.5, { duration: 120 })), -1));
     pop.set(open ? withSpring(1, { damping: 9, stiffness: 130 }) : 0);
-    shine.set(open ? withRepeat(withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.quad) }), -1, true) : 0);
-  }, [open, bob, pop, shine]);
+    shine.set(open && loops ? withRepeat(withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.quad) }), -1, true) : open ? withTiming(0.6, { duration: 400 }) : 0);
+  }, [open, bob, pop, shine, loops]);
   const wrap = useAnimatedStyle(() => ({ transform: [{ rotate: `${(bob.get() - 0.5) * 5}deg` }, { scale: 0.92 + 0.08 * (open ? pop.get() : 1) }] }));
   const rays = useAnimatedStyle(() => ({ opacity: open ? 0.45 + 0.4 * shine.get() : 0, transform: [{ scale: 0.7 + 0.3 * pop.get() }, { rotate: `${shine.get() * 9}deg` }] }));
   return (
@@ -298,9 +300,11 @@ function curve(pts: P[], i: number): string {
 export function TreasurePath({ count, step, width, label }: { count: number; step: number; width: number; label: string }) {
   const { pts, height } = layout(count + 1, width);
   const pulse = useSharedValue(0);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return pulse.set(withTiming(0.3, { duration: 300 }));
     pulse.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }), -1));
-  }, [pulse]);
+  }, [pulse, loops]);
   const ring = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - pulse.get()), transform: [{ scale: 0.8 + pulse.get() * 0.9 }] }));
   const here = pts[Math.min(step, count)];
   return (

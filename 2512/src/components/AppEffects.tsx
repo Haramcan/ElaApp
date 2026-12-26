@@ -8,6 +8,7 @@ import { AppState, Platform, Text, View } from 'react-native';
 import { dateKey } from '../lib/date';
 import { setupNotificationHandler, syncNotifications } from '../lib/notifications';
 import { runAutoBackup } from '../lib/storage';
+import { afterIntro } from '../lib/perf';
 import { backfillThumbs } from '../lib/thumbs';
 import { useStore } from '../lib/store';
 import { font, useTheme } from '../lib/theme';
@@ -33,10 +34,7 @@ export function AppEffects() {
 
   // kleine Vorschaubilder für ältere Fotos einmal im Hintergrund nachholen
   const photoNames = useMemo(() => data.memories.flatMap((m) => m.photos), [data.memories]);
-  useEffect(() => {
-    const t = setTimeout(() => backfillThumbs(photoNames), 4000);
-    return () => clearTimeout(t);
-  }, [photoNames]);
+  useEffect(() => afterIntro(() => backfillThumbs(photoNames), 6000), [photoNames]);
 
   useEffect(() => {
     if (!NATIVE) return;
@@ -58,11 +56,10 @@ export function AppEffects() {
 
   useEffect(() => {
     if (!NATIVE) return;
-    const t = setTimeout(() => {
+    return afterIntro(() => {
       void syncNotifications(data);
       void updateWidget(data, colors.primary);
-    }, 1500);
-    return () => clearTimeout(t);
+    }, 2500);
   }, [data, colors.primary, today]);
 
   // automatic backup: once a day / week, a few seconds after start or after returning to the app

@@ -11,6 +11,7 @@ import { huntState, progressOf } from '../lib/hunt';
 import { formatMetres } from '../lib/route';
 import { useRun } from '../lib/track';
 import { usePopupSlot } from '../lib/popups';
+import { useLoops } from '../lib/perf';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import type { AppData, Hunt } from '../lib/types';
@@ -69,9 +70,11 @@ export function HuntHost() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [h, turn]);
+  const loops = useLoops() && !!open;
   useEffect(() => {
+    if (!loops) return spin.set(withTiming(0, { duration: 200 }));
     spin.set(withRepeat(withSequence(withTiming(1, { duration: 1200 }), withTiming(-1, { duration: 1200 })), -1, true));
-  }, [spin]);
+  }, [spin, loops]);
   const wobble = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get() * 6}deg` }] }));
 
   if (!open) return null;

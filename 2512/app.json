@@ -220,7 +220,8 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "reactCompiler": true
     },
     "updates": {
       "url": "https://u.expo.dev/7ad5d0c5-a3e8-413d-b094-9b0b029968e6",

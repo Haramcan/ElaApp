@@ -338,6 +338,10 @@ export interface Settings {
   soundVolume?: number;
   /** vibration feedback (default on) */
   haptics?: boolean;
+  /** 'auto': weniger Effekte, wenn das Handy langsam wird */
+  quality?: 'auto' | 'schoen' | 'leicht';
+  /** Hinweis auf verlorene Fotos weggetippt oder erledigt (ms) */
+  lostSeen?: number;
   /** opening animation (default: book) */
   intro?: IntroStyle;
   introBook?: IntroBook;

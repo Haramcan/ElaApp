@@ -13,13 +13,15 @@ import { Caveat_600SemiBold } from '@expo-google-fonts/caveat/600SemiBold';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppEffects, LockGate } from '../components/AppEffects';
 import { StartAnimation } from '../components/Intro';
 import { CloudHost } from '../components/CloudHost';
+import { PerfMonitor } from '../components/PerfMonitor';
 import { SafeScreen } from '../components/SafeScreen';
 import { installGlobalErrorLog } from '../lib/errors';
 import { MusicHost } from '../components/MusicHost';
@@ -59,6 +61,9 @@ export default function RootLayout() {
 
 function ThemedApp() {
   const { colors, isDark } = useTheme();
+  // solange die Start-Animation alles verdeckt, wird die App dahinter nicht gezeichnet
+  const [hidden, setHidden] = useState(true);
+  const reveal = useCallback(() => setHidden(false), []);
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, primary: colors.primary, background: colors.bg, card: colors.bg, text: colors.text, border: colors.border } };
   return (
@@ -67,6 +72,8 @@ function ThemedApp() {
         <TouchEffects>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <AppEffects />
+          <PerfMonitor />
+          <View style={{ flex: 1, opacity: hidden ? 0 : 1 }}>
           <SafeScreen>
           <Stack
             screenOptions={{
@@ -118,9 +125,11 @@ function ThemedApp() {
             <Stack.Screen name="letter/new" options={{ title: 'Brief schreiben' }} />
             <Stack.Screen name="letter/[id]" options={{ title: '' }} />
             <Stack.Screen name="reunion" options={{ title: 'Nächstes Wiedersehen', presentation: 'modal' }} />
+            <Stack.Screen name="lost" options={{ title: 'Verlorene Fotos' }} />
             <Stack.Screen name="rescue" options={{ title: 'Notfall-Schlüssel', presentation: 'modal' }} />
           </Stack>
           </SafeScreen>
+          </View>
           <UpdateBanner />
           <MusicHost />
           <CloudHost />
@@ -129,7 +138,7 @@ function ThemedApp() {
           <EggHost />
           <ThoughtToast />
           <WelcomeHost />
-          <StartAnimation />
+          <StartAnimation onReveal={reveal} />
           <EggOverlay />
         </TouchEffects>
       </LockGate>

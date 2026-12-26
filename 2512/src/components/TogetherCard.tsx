@@ -8,6 +8,7 @@ import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, wi
 import { daysBetween, formatShort } from '../lib/date';
 import { cue } from '../lib/feedback';
 import { showEgg } from './EggOverlay';
+import { useLoops } from '../lib/perf';
 import { usePeople, useStore } from '../lib/store';
 import { font, radius, useTheme } from '../lib/theme';
 import type { Person, Reunion } from '../lib/types';
@@ -106,9 +107,11 @@ function ThinkHeart({ onPress, sent }: { onPress: () => void; sent: number }) {
   const { colors } = useTheme();
   const beat = useSharedValue(0);
   const pop = useSharedValue(1);
+  const loops = useLoops();
   useEffect(() => {
+    if (!loops) return beat.set(withTiming(0, { duration: 200 }));
     beat.set(withRepeat(withSequence(withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260 }), withTiming(0.6, { duration: 200 }), withTiming(0, { duration: 300 }), withTiming(0, { duration: 1600 })), -1));
-  }, [beat]);
+  }, [beat, loops]);
   useEffect(() => {
     if (!sent) return;
     pop.set(withSequence(withTiming(1.35, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 220 })));

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { runCloudSync, useCloud } from '../lib/cloudSync';
+import { afterIntro } from '../lib/perf';
 import { useStore } from '../lib/store';
 
 /** gleicht automatisch online ab: beim Öffnen, regelmäßig und kurz nach jeder Änderung */
@@ -21,7 +22,7 @@ export function CloudHost() {
   // beim Öffnen, beim Zurückkommen und alle 30 s, solange die App offen ist
   useEffect(() => {
     if (!on) return;
-    void runCloudSync(deps);
+    const stopWaiting = afterIntro(() => void runCloudSync(deps), 800);
     let active = AppState.currentState === 'active';
     const timer = setInterval(() => {
       if (active) void runCloudSync(deps);
@@ -32,6 +33,7 @@ export function CloudHost() {
       if (active && !was) void runCloudSync(deps);
     });
     return () => {
+      stopWaiting();
       clearInterval(timer);
       sub.remove();
     };
@@ -45,8 +47,7 @@ export function CloudHost() {
       first.current = false;
       return;
     }
-    const t = setTimeout(() => void runCloudSync(deps), 4000);
-    return () => clearTimeout(t);
+    return afterIntro(() => void runCloudSync(deps), 4000);
   }, [data, on, deps]);
 
   return null;
